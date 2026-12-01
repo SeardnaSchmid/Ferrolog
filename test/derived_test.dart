@@ -69,9 +69,22 @@ void main() {
         reason: 'other systems get English, asking for an answer in their language');
     expect(store.toJson().containsKey('derived'), isFalse, reason: 'never stored, only exported');
 
+    final partial = Session.start(a);
+    final partialBench = partial.exercises.first;
+    partialBench.reps.setAll(0, [5, 5, null]);
+    await store.finishSession(partial);
+    final withPartial = jsonDecode(store.exportJson());
+    final updated = withPartial['derived'];
+    final updatedBench = (updated['exercises'] as List).firstWhere((e) => e['name'] == 'Bankdrücken');
+    expect(updated['periods']['all']['volume'], d['periods']['all']['volume'] + partialBench.volume.round());
+    for (final field in ['trend', 'trendChangePct', 'setbacks90d', 'e1rmNow', 'e1rmBest']) {
+      expect(updatedBench[field], bench[field], reason: field);
+    }
+    expect(withPartial['format'], contains('"limit" means no progression increase was applied'));
+
     store.exportExtras = () => throw StateError('kaputt');
     final broken = jsonDecode(store.exportJson()) as Map<String, dynamic>;
-    expect((broken['sessions'] as List).length, 2);
+    expect((broken['sessions'] as List).length, 3);
     expect(broken['derivedError'], contains('kaputt'));
   });
 }

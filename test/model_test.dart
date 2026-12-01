@@ -163,6 +163,23 @@ void main() {
     expect(trendOf(pullUps, now)?.$1, Trend.up, reason: 'bodyweight: more reps is progress');
   });
 
+  test('partial exercise logs keep volume and do not enter strength comparisons', () {
+    ExerciseLog press(List<int?> reps, {Progression? progression}) =>
+        ExerciseLog(name: 'Schulterdrücken', weight: 50, targetReps: 5, reps: reps, progression: progression);
+    final now = DateTime(2026, 12, 1);
+    final partial = press([5, 5, null]);
+    final removed = press([5, 5], progression: Progression.fewer);
+    final completed = [
+      (now.subtract(const Duration(days: 7)), press([5, 5, 5])),
+      (now.subtract(const Duration(days: 3)), press([5, 5, 5])),
+    ];
+    final all = [...completed, (now.subtract(const Duration(days: 1)), partial), (now, removed)];
+    expect((partial.volume, removed.volume, estimated1rm(partial), estimated1rm(removed)), (500.0, 500.0, 0.0, 0.0));
+    expect(trendOf(all, now), (Trend.flat, 0.0));
+    expect(setbacks(all), isEmpty);
+    expect(setbacks([...all, (now, press([5, 5, 3]))]), {4});
+  });
+
   test('assisted trend uses per-set help and measured body weight; backoff is excluded', () async {
     SharedPreferences.setMockInitialValues({});
     final store = await Store.open();

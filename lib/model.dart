@@ -52,31 +52,33 @@ List<(DateTime, int, int)> weeklySummary(List<Session> sessions, DateTime now, {
   ];
 }
 
-/// Estimated one-rep max (Epley) from all sets: the average reps at the working weight, skipped
-/// sets counting 0. Missed reps lower it, so it shows how a training went, not just the plan.
+/// Estimated one-rep max (Epley) from the average reps at the working weight.
+/// A missed rep lowers the estimate. An incomplete exercise has no estimate.
 double estimated1rm(ExerciseLog log) {
-  if (log.cardio || log.timed || log.weight <= 0 || log.reps.isEmpty || log.assisted) return 0;
-  final avg = log.reps.fold(0, (n, r) => n + (r ?? 0)) / log.reps.length;
+  if (log.cardio || log.timed || log.weight <= 0 || log.incomplete || log.assisted) return 0;
+  final avg = log.reps.fold(0, (n, r) => n + r!) / log.reps.length;
   return avg == 0 ? 0 : log.weight * (1 + avg / 30);
 }
 
 /// Trainings of [history] (oldest first, by index) that went backwards: reps missed although the
-/// weight wasn't new, i.e. a lower 1RM than last time at the same or a heavier weight, or a weight
+/// weight wasn't new, i.e. a lower 1RM than the previous complete log at the same or a heavier weight, or a weight
 /// managed before. Deloads and restarts after a break are lighter and succeed, so they don't count.
 Set<int> setbacks(ExerciseHistory history) {
   final result = <int>{};
   var heaviestSuccess = double.negativeInfinity;
+  ExerciseLog? previous;
   for (var i = 0; i < history.length; i++) {
     final log = history[i].$2;
+    if (log.incomplete) continue;
     final weight = log.weight;
     if (log.succeeded) {
       if (weight > heaviestSuccess) heaviestSuccess = weight;
-    } else if (i > 0 && !log.cardio && weight > 0) {
-      final previous = history[i - 1].$2;
+    } else if (previous != null && !log.cardio && weight > 0) {
       if (weight <= heaviestSuccess || (weight >= previous.weight && estimated1rm(log) < estimated1rm(previous) * .97)) {
         result.add(i);
       }
     }
+    previous = log;
   }
   return result;
 }
@@ -91,13 +93,13 @@ double progressOf(ExerciseLog log) {
   return log.reps.fold(0, (n, r) => n + (r ?? 0)) * max(1.0, log.weight);
 }
 
-/// Change over the last [days], excluding deliberately lighter comeback sessions. Assisted exercises
+/// Change over the last [days], excluding incomplete exercises and deliberately lighter comeback sessions. Assisted exercises
 /// compare effective load × reps, using the measured body weight from each comparison session.
 (Trend, double)? trendOf(List<(DateTime, ExerciseLog)> history, DateTime now,
     {int days = 28, double? Function(ExerciseLog)? bodyWeightOf}) {
-  final regular = history.where((entry) => entry.$2.backoff == null).toList();
+  final regular = history.where((entry) => entry.$2.backoff == null && !entry.$2.incomplete).toList();
   if (regular.length < 2) return null;
-  final assisted = history.any((entry) => entry.$2.assisted);
+  final assisted = history.any((entry) => !entry.$2.incomplete && entry.$2.assisted);
   double? score(ExerciseLog log) {
     if (!assisted || log.timed) return progressOf(log);
     final kg = bodyWeightOf?.call(log);
@@ -837,6 +839,14 @@ class ExerciseLog {
       ? reps.first != null && (km ?? 0) >= targetKm!
       : [for (final (i, r) in reps.indexed) r != null && r >= targets[i]].every((ok) => ok);
   int get setsDone => reps.where((r) => r != null).length;
+
+  /// Older logs can record fewer sets only in the progression outcome.
+  bool get incomplete =>
+      reps.isEmpty ||
+      reps.contains(null) ||
+      reps.length < (decision?.before.sets ?? 0) ||
+      (decision == null && progression == Progression.fewer);
+
   /// Weight × reps; nothing for holds, whose seconds aren't reps.
   double get volume => timed ? 0 : [for (final (i, r) in reps.indexed) (r ?? 0) * max(0.0, weights[i])].fold(0, (a, b) => a + b);
 
@@ -1337,8 +1347,10 @@ class Store extends ChangeNotifier {
             'fails = misses in a row, bridgeFrom = auto mode rep bridge), "loadStep" = the step in kg it went by and '
             '"loadStepSource" where that came from (set = set for the exercise or training, plates = smallest plates of '
             'the barbell setup, learned = from the weights used so far, guess = default), "outcome" = the reason, '
-            'the same values as progression but also in the fixed mode (up, limit = increase switched off, '
-            'stepTooLarge, range, miss, deload, lighter, fewer, reserveNeeded, bridge, …); absent for cardio, '
+            'the same values as progression but also in the fixed mode. "limit" means no progression increase was applied. '
+            'In fixed mode an increase may be disabled or zero. In Auto, the next weight or an extra rep may not fit '
+            'the recorded performance and reserve, or the exercise may have reached a load or assistance limit. Other outcomes '
+            'include up, stepTooLarge, range, miss, deload, lighter, fewer, reserveNeeded and bridge; absent for cardio, '
             'exercises skipped entirely or outside the plan, and older trainings. '
             'sessions = completed trainings, '
             'newest first; exercises[].reps holds reps done per set, null = set skipped (targets = target per set when '

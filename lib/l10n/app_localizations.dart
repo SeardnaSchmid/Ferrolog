@@ -3694,6 +3694,12 @@ abstract class L10n {
   /// **'Kein Training in diesem Zeitraum.'**
   String get noTrainingInPeriod;
 
+  /// No description provided for @noCompleteExerciseInPeriod.
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem Zeitraum wurden bei dieser Übung nie alle Sätze erfasst.'**
+  String get noCompleteExerciseInPeriod;
+
   /// No description provided for @background.
   ///
   /// In de, this message translates to:
@@ -3709,13 +3715,13 @@ abstract class L10n {
   /// No description provided for @chartWeightHint.
   ///
   /// In de, this message translates to:
-  /// **'Arbeitsgewicht, wie es die Progression vorgibt; Zacken nach unten sind Deloads. ▲ = Rückschritt.'**
+  /// **'Arbeitsgewicht aus Trainings, in denen alle Sätze der Übung erfasst wurden. ▲ = Rückschritt.'**
   String get chartWeightHint;
 
   /// No description provided for @chartE1rmHint.
   ///
   /// In de, this message translates to:
-  /// **'Veränderung des geschätzten 1RM (aus allen Sätzen) seit dem ersten Training im Zeitraum, der Baseline. ▲ = Rückschritt: weniger geschafft als zuletzt oder als schon einmal bei diesem Gewicht.'**
+  /// **'Veränderung des geschätzten 1RM seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.'**
   String get chartE1rmHint;
 
   /// No description provided for @exercises.
@@ -4111,7 +4117,7 @@ abstract class L10n {
   /// No description provided for @measureE1rmHint.
   ///
   /// In de, this message translates to:
-  /// **'Geschätztes 1RM aus allen Sätzen ({unit}). ▲ = Rückschritt.'**
+  /// **'Geschätztes 1RM aus Trainings, in denen alle Sätze der Übung erfasst wurden ({unit}). ▲ = Rückschritt.'**
   String measureE1rmHint(Object unit);
 
   /// No description provided for @measureVolumeHint.

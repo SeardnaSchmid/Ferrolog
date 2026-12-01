@@ -284,7 +284,8 @@ class _StatsPageState extends State<StatsPage> {
       final out = setbacks(history);
       final points = [
         for (final (j, (date, log)) in history.indexed)
-          if (from == null || date.isAfter(from)) (date, estimated1rm(log), log.weight, out.contains(j)),
+          if (!log.incomplete && (from == null || date.isAfter(from)))
+            (date, estimated1rm(log), log.weight, out.contains(j)),
       ];
       if (points.isEmpty) continue;
       final base = points.first.$2;
@@ -406,9 +407,13 @@ class _StatsPageState extends State<StatsPage> {
     return section(tr.exercises, tr.statusLast4Weeks,
         fold: 'exercises',
         openByDefault: false,
-        summary: [tr.exercisesCount(rows.length), if (stuck > 0) tr.stuckCount(stuck)].join(' · '), () => [
-      for (final (name, history, logs, trend) in rows)
-        InkWell(
+        summary: [tr.exercisesCount(rows.length), if (stuck > 0) tr.stuckCount(stuck)].join(' · '), () => rows.map((row) {
+        final (name, history, logs, trend) = row;
+        final last = logs.last;
+        final estimates = last.cardio || last.timed || last.weight <= 0 || last.assisted
+            ? const <double>[]
+            : logs.map(estimated1rm).where((estimate) => estimate > 0).toList();
+        return InkWell(
           onTap: () => openExercise(name),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -417,23 +422,23 @@ class _StatsPageState extends State<StatsPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(name, style: const TextStyle(fontSize: 15)),
                   Text(
-                    logs.last.cardio || logs.last.timed || logs.last.weight <= 0 || logs.last.assisted
+                    estimates.isEmpty
                         ? exerciseLine(logs)
-                        : '${logs.length}× · 1RM ${weightLabel(roundedKg(logs.map(estimated1rm).reduce(max)))}',
+                        : '${logs.length}× · 1RM ${weightLabel(roundedKg(estimates.reduce(max)))}',
                     style: small,
                   ),
                 ]),
               ),
-              if (!logs.last.cardio && !logs.last.timed && logs.last.weight > 0 && !logs.last.assisted) ...[
+              if (estimates.isNotEmpty) ...[
                 CustomPaint(
                   size: const Size(64, 26),
                   // Same color as in the chart above.
-                  painter: Sparkline([for (final l in logs.skip(max(0, logs.length - 12))) estimated1rm(l)],
+                  painter: Sparkline(estimates.skip(max(0, estimates.length - 12)).toList(),
                       switch (colored.indexOf(name)) { final i when i >= 0 && i < 6 => palette[i], _ => c.primary }),
                 ),
                 const SizedBox(width: 10),
               ],
-              if (!logs.last.cardio && (trend != null || history.length == 1))
+              if (!last.cardio && (trend != null || (history.length == 1 && !last.incomplete)))
                 SizedBox(
                   width: 118,
                   child: Align(
@@ -444,8 +449,8 @@ class _StatsPageState extends State<StatsPage> {
                 Icon(Icons.chevron_right, color: c.onSurfaceVariant),
             ]),
           ),
-        ),
-    ]);
+        );
+    }).toList());
   }
 
   /// Four tiles: trainings per week against the goal, average duration, volume against the period
@@ -1079,6 +1084,9 @@ class _ExerciseStatsState extends State<ExerciseStats> {
     final hasPulse = store.sessions.any((s) => s.pulse.isNotEmpty);
     if (!hasPulse && measure == _Measure.pulse) measure = _Measure.e1rm;
     final pulseView = measure == _Measure.pulse;
+    final chartHistory = measure == _Measure.e1rm
+        ? shownHistory.where((entry) => !entry.$2.$2.incomplete).toList()
+        : shownHistory;
     final entries = <PulseEntry>[];
     if (pulseView) {
       final sessionOf = Map<ExerciseLog, Session>.identity();
@@ -1155,8 +1163,9 @@ class _ExerciseStatsState extends State<ExerciseStats> {
           ),
           const SizedBox(height: 16),
           if (!pulseView) Row(children: [
-            Expanded(child: Text(tr.bestE1rm(weightLabel(roundedKg(best))), style: const TextStyle(fontWeight: FontWeight.w600))),
-            if (trend != null || (history.length == 1 && history.single.$2.weight > 0)) TrendChip(trend),
+            Expanded(child: Text(tr.bestE1rm(best > 0 ? weightLabel(roundedKg(best)) : '–'),
+                style: const TextStyle(fontWeight: FontWeight.w600))),
+            if (trend != null || (history.length == 1 && best > 0)) TrendChip(trend),
           ]),
           const SizedBox(height: 12),
           if (shownHistory.isEmpty)
@@ -1186,6 +1195,8 @@ class _ExerciseStatsState extends State<ExerciseStats> {
                 ),
               ),
             )
+          else if (chartHistory.isEmpty)
+            Text(tr.noCompleteExerciseInPeriod, style: small)
           else
             SizedBox(
               height: 220,
@@ -1197,12 +1208,12 @@ class _ExerciseStatsState extends State<ExerciseStats> {
                       name,
                       (dark ? _seriesDark : _seriesLight)[colorIndex],
                       const [],
-                      [for (final (_, (d, l)) in shownHistory) (d, value(l))],
-                      {for (final (j, (i, _)) in shownHistory.indexed) if (out.contains(i)) j},
+                      [for (final (_, (d, l)) in chartHistory) (d, value(l))],
+                      {for (final (j, (i, _)) in chartHistory.indexed) if (out.contains(i)) j},
                       dots: true,
                     ),
                   ],
-                  from ?? shownHistory.first.$2.$1,
+                  from ?? chartHistory.first.$2.$1,
                   DateTime.now(),
                   grid: c.outlineVariant.withValues(alpha: .5),
                   label: c.onSurfaceVariant,

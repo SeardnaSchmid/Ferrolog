@@ -2231,6 +2231,10 @@ class L10nDe extends L10n {
   String get noTrainingInPeriod => 'Kein Training in diesem Zeitraum.';
 
   @override
+  String get noCompleteExerciseInPeriod =>
+      'In diesem Zeitraum wurden bei dieser Übung nie alle Sätze erfasst.';
+
+  @override
   String get background => 'Hintergrund';
 
   @override
@@ -2238,11 +2242,11 @@ class L10nDe extends L10n {
 
   @override
   String get chartWeightHint =>
-      'Arbeitsgewicht, wie es die Progression vorgibt; Zacken nach unten sind Deloads. ▲ = Rückschritt.';
+      'Arbeitsgewicht aus Trainings, in denen alle Sätze der Übung erfasst wurden. ▲ = Rückschritt.';
 
   @override
   String get chartE1rmHint =>
-      'Veränderung des geschätzten 1RM (aus allen Sätzen) seit dem ersten Training im Zeitraum, der Baseline. ▲ = Rückschritt: weniger geschafft als zuletzt oder als schon einmal bei diesem Gewicht.';
+      'Veränderung des geschätzten 1RM seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.';
 
   @override
   String get exercises => 'Übungen';
@@ -2528,7 +2532,7 @@ class L10nDe extends L10n {
 
   @override
   String measureE1rmHint(Object unit) {
-    return 'Geschätztes 1RM aus allen Sätzen ($unit). ▲ = Rückschritt.';
+    return 'Geschätztes 1RM aus Trainings, in denen alle Sätze der Übung erfasst wurden ($unit). ▲ = Rückschritt.';
   }
 
   @override

@@ -1873,10 +1873,11 @@
   "allTime": "Gesamt",
   "statsEmpty": "Statistiken gibt’s nach dem ersten Training.",
   "noTrainingInPeriod": "Kein Training in diesem Zeitraum.",
+  "noCompleteExerciseInPeriod": "In diesem Zeitraum wurden bei dieser Übung nie alle Sätze erfasst.",
   "background": "Hintergrund",
   "strengthProgress": "Kraftentwicklung",
-  "chartWeightHint": "Arbeitsgewicht, wie es die Progression vorgibt; Zacken nach unten sind Deloads. ▲ = Rückschritt.",
-  "chartE1rmHint": "Veränderung des geschätzten 1RM (aus allen Sätzen) seit dem ersten Training im Zeitraum, der Baseline. ▲ = Rückschritt: weniger geschafft als zuletzt oder als schon einmal bei diesem Gewicht.",
+  "chartWeightHint": "Arbeitsgewicht aus Trainings, in denen alle Sätze der Übung erfasst wurden. ▲ = Rückschritt.",
+  "chartE1rmHint": "Veränderung des geschätzten 1RM seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.",
   "exercises": "Übungen",
   "statusLast4Weeks": "Status: letzte 4 Wochen",
   "exercisesCount": "{n, plural, =1{1 Übung} other{{n} Übungen}}",
@@ -2164,7 +2165,7 @@
       }
     }
   },
-  "measureE1rmHint": "Geschätztes 1RM aus allen Sätzen ({unit}). ▲ = Rückschritt.",
+  "measureE1rmHint": "Geschätztes 1RM aus Trainings, in denen alle Sätze der Übung erfasst wurden ({unit}). ▲ = Rückschritt.",
   "@measureE1rmHint": {
     "placeholders": {
       "unit": {

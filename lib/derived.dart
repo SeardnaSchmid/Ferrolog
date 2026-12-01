@@ -14,13 +14,14 @@ const derivedFormat = 'derived = statistics FerroLog computed from workouts and 
     'setsPerMuscleWeek, balance) divides by the weeks of the period, or since the first training in it when that is '
     'later, at least 1. exercises: per strength exercise (timed = held for seconds; bodyweight = no added weight; assisted = negative weights, a machine taking weight off, more is less help, no 1RM; '
     'both without 1RM, with repsLast / repsBest = reps or seconds of all sets of a training) e1rm = estimated one-rep '
-    'max (Epley, using the heaviest set weight and mean reps across all sets, skipped sets counting zero), '
-    'e1rmNow = best of the latest 4 trainings. Trend over 28 days needs at least 2 trainings, excluding comeback '
-    'sessions marked backoff. It compares 1RM, reps or seconds × weight if weighted, or, for assisted exercises, the '
+    'max (Epley, using the heaviest set weight and mean reps across all sets of a complete exercise), '
+    'e1rmNow = best of the latest 4 complete logs. Incomplete exercises still contribute their logged work to volume '
+    'but are excluded from 1RM, strength trends and setbacks. Trend over 28 days needs at least 2 complete logs, '
+    'excluding comeback sessions marked backoff. It compares 1RM, reps or seconds × weight if weighted, or, for assisted exercises, the '
     'sum of (body weight + signed set weight) × reps per set. An assisted trend needs body weight on both comparison '
     'dates. Up = more than +2 %, otherwise stuck = missed reps in at least 2 of the latest 3 eligible trainings, '
     'otherwise down = below −2 %, else flat. setbacks90d counts missed rep targets at a weight already managed, '
-    'or missed targets with a 1RM drop of more than 3 % versus the previous training when the current weight '
+    'or missed targets with a 1RM drop of more than 3 % versus the previous complete log when the current weight '
     'is at least as heavy. '
     'next = planned weight for next time. setsPerMuscleWeek: done sets per muscle and week, '
     'helpers counting half (10–20 is a common guide for muscle growth). balance: opposing sides, b against a, '
@@ -71,7 +72,7 @@ Map<String, dynamic> derivedStats(DateTime now) {
     for (final name in histories.keys.toList()..sort())
       if (histories[name] case final h? when !h.last.$2.cardio)
         () {
-          final e1rm = [for (final (_, l) in h) estimated1rm(l)];
+          final e1rm = [for (final (_, l) in h) if (!l.incomplete) estimated1rm(l)];
           final bodyweight = h.every((x) => x.$2.weight == 0);
           final assisted = h.any((x) => x.$2.assisted);
           final total = [for (final (_, l) in h) l.reps.fold(0, (n, r) => n + (r ?? 0))];

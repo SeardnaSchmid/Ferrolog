@@ -2231,6 +2231,10 @@ class L10nEn extends L10n {
   String get noTrainingInPeriod => 'No workout in this period.';
 
   @override
+  String get noCompleteExerciseInPeriod =>
+      'No workouts with all sets of this exercise logged in this period.';
+
+  @override
   String get background => 'Background';
 
   @override
@@ -2238,11 +2242,11 @@ class L10nEn extends L10n {
 
   @override
   String get chartWeightHint =>
-      'Working weight as the progression sets it; dips are deloads. ▲ = setback.';
+      'Working weight for workouts where all sets of the exercise were logged. ▲ = setback.';
 
   @override
   String get chartE1rmHint =>
-      'Change of the estimated 1RM (from all sets) since the first workout in the period, the baseline. ▲ = setback: less done than last time or than once before at this weight.';
+      'Change in estimated 1RM since the first workout in the period with all sets of the exercise logged. ▲ = setback.';
 
   @override
   String get exercises => 'Exercises';
@@ -2528,7 +2532,7 @@ class L10nEn extends L10n {
 
   @override
   String measureE1rmHint(Object unit) {
-    return 'Estimated 1RM from all sets ($unit). ▲ = setback.';
+    return 'Estimated 1RM for workouts with all sets of the exercise logged ($unit). ▲ = setback.';
   }
 
   @override
