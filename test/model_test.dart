@@ -429,4 +429,34 @@ void main() {
     expect(pulseSummary(s.pulse)!.above, const Duration(seconds: 5), reason: 'a gap counts nothing');
     expect(pulseSummary([(0, 90)]), isNull);
   });
+
+  test('a weight corrected in the training goes into the plan, by set', () {
+    final press = Exercise(name: 'Schulterdrücken', weight: 51.25, sets: 3, reps: 5);
+    press.setPlanWeights({1: 50, 2: 50});
+    expect(press.weight, 51.25);
+    expect(press.setWeights, [51.25, 50.0, 50.0], reason: 'set 1 was done already');
+    press.setPlanWeights({0: 50});
+    expect((press.weight, press.setWeights), (50.0, null), reason: 'all the same again: one weight');
+    final ramp = Exercise(name: 'Rudern', sets: 3, reps: 8, setWeights: [40, 45, 50]);
+    ramp.setPlanWeights({2: 47.5});
+    expect(ramp.weight, 47.5);
+    expect(ramp.setWeights, [40.0, 45.0, 47.5]);
+  });
+
+  test('settings changed in the training: steps, progression and rests, not sets', () {
+    final plan = Exercise(name: 'Kniebeuge', weight: 100, sets: 5, reps: 5, setRests: {2: 150});
+    final edited = Exercise(name: 'Kniebeuge', weight: 90, sets: 2, reps: 8, increment: 5, loadStep: 2.5,
+        restSeconds: 180, failRestSeconds: 300, learnRest: true, restPulse: false, down: true);
+    plan.takeSettings(edited);
+    expect((plan.increment, plan.loadStep, plan.restSeconds, plan.failRestSeconds, plan.learnRest, plan.restPulse, plan.down),
+        (5.0, 2.5, 180, 300, true, false, true));
+    expect((plan.weight, plan.sets, plan.reps), (100.0, 5, 5));
+    expect(plan.setRests, {2: 150});
+  });
+
+  test('the training rests follow the editor', () {
+    final log = ExerciseLog.fromPlan(Exercise(name: 'Rudern', restSeconds: 90), added: true);
+    final next = log.reshaped(Exercise(name: 'Rudern', restSeconds: 150, failRestSeconds: 200));
+    expect((next.restSeconds, next.failRestSeconds), (150, 200));
+  });
 }

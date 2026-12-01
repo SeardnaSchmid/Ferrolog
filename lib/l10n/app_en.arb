@@ -416,7 +416,7 @@
   "time": "Time",
   "sets": "Sets",
   "tapSetToChange": "Tap a set to change it",
-  "thisTrainingTap": "This workout · tap to change",
+  "thisTrainingTap": "Sets today only, weight for the plan too · tap",
   "nextTrainingTap": "Next workout · tap to change",
   "timeRange": "Time range",
   "repRange": "Rep range",
@@ -829,5 +829,50 @@
   "loadSourceSet": "set in this exercise",
   "loadSourcePlates": "from the plates",
   "loadSourceLearned": "learned from your weights",
-  "loadSourceGuess": "default"
+  "loadSourceGuess": "default",
+  "pulsePlanReached": "PLANNED REST DONE",
+  "pulseFalling": "falling · −{bpm} in 30 s",
+  "@pulseFalling": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseRising": "rising · +{bpm} in 30 s",
+  "@pulseRising": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseSteadyFor": "steady for {time}",
+  "@pulseSteadyFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pulseSteady": "steady",
+  "pulseLost": "{seconds} s ago · no signal",
+  "@pulseLost": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseChartSet": "Set",
+  "pulseChartSetEnd": "Set end",
+  "pulseChartRestEnd": "Rest end",
+  "pulsePlateau": "Plateau · {time}",
+  "@pulsePlateau": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

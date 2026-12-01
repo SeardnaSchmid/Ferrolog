@@ -56,10 +56,10 @@ Widget periodPicker(int days, ValueChanged<int> onChanged) => SegmentedButton<in
     );
 
 /// Strength exercises with weight, most trained first (ties by name): this order picks the colors.
-List<String> strengthExercises() => [
-      for (final name in store.loggedExercises)
-        if (store.historyOf(name).lastOrNull?.$2 case final l? when !l.cardio && !l.timed && l.weight > 0) name,
-    ]..sort((a, b) => switch (store.historyOf(b).length.compareTo(store.historyOf(a).length)) {
+List<String> _strengthExercises(Map<String, ExerciseHistory> histories) => [
+      for (final MapEntry(key: name, value: history) in histories.entries)
+        if (history.last.$2 case final l when !l.cardio && !l.timed && l.weight > 0) name,
+    ]..sort((a, b) => switch (histories[b]!.length.compareTo(histories[a]!.length)) {
         0 => a.compareTo(b),
         final c => c,
       });
@@ -135,6 +135,8 @@ class _StatsPageState extends State<StatsPage> {
     final from = periodStart(days);
     final inPeriod = [for (final s in sessions) if (from == null || s.date.isAfter(from)) s];
     final p = periodStats(sessions, now, days: days == 0 ? null : days);
+    late final histories = store.exerciseHistories();
+    late final strengthNames = _strengthExercises(histories);
     final c = Theme.of(context).colorScheme;
     final small = TextStyle(fontSize: 12, color: c.onSurfaceVariant);
 
@@ -153,10 +155,10 @@ class _StatsPageState extends State<StatsPage> {
           // By the question asked: do I keep at it, do I get stronger, what do I train, how evenly. The
           // details further down start folded.
           KeyedSubtree(key: weeksKey, child: figures(sessions, now, p, c, small)),
-          ?progressSection(from, c, small),
+          ?progressSection(histories, strengthNames, from, c, small),
           musclesSection(inPeriod, p.weeks, c, small),
           if (balanceSection(sessions, now) case final b?) KeyedSubtree(key: balanceKey, child: b),
-          exercisesSection(from, now, c, small),
+          exercisesSection(histories, strengthNames, from, now, c, small),
           ?cardioSection(sessions, now, p.weeks, c),
         ],
       ],
@@ -166,7 +168,7 @@ class _StatsPageState extends State<StatsPage> {
   /// A card with a title. With [fold] it folds on a tap of its title, open or not by [openByDefault]
   /// until the user changes it (remembered); folded it shows [summary]. A card a finding points to
   /// ([highlight]) is always open.
-  Widget section(String title, String? trailing, List<Widget> children,
+  Widget section(String title, String? trailing, List<Widget> Function() buildChildren,
       {VoidCallback? onTap,
       VoidCallback? onInfo,
       bool highlight = false,
@@ -178,7 +180,7 @@ class _StatsPageState extends State<StatsPage> {
     final head = Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
       Expanded(
         child: Row(children: [
-          Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+          Flexible(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
           if (onInfo != null)
             IconButton(
               icon: Icon(Icons.info_outline, size: 18, color: c.onSurfaceVariant),
@@ -223,7 +225,7 @@ class _StatsPageState extends State<StatsPage> {
             if (open)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: buildChildren()),
               ),
           ]),
         ),
@@ -242,7 +244,7 @@ class _StatsPageState extends State<StatsPage> {
             Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Expanded(
                 child: Row(children: [
-                  Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  Flexible(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
                   if (onInfo != null)
                     IconButton(
                       icon: Icon(Icons.info_outline, size: 18, color: c.onSurfaceVariant),
@@ -257,7 +259,7 @@ class _StatsPageState extends State<StatsPage> {
               if (trailing != null) Text(trailing, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
             ]),
             const SizedBox(height: 10),
-            ...children,
+            ...buildChildren(),
           ]),
         ),
       ),
@@ -267,13 +269,18 @@ class _StatsPageState extends State<StatsPage> {
   /// Every strength exercise in one chart: the 1RM's change since the start of the period (the baseline)
   /// in percent (comparable across light and heavy lifts) or kg, or the working weight; setbacks as
   /// triangles. The legend names each exercise's change. Tap: details.
-  Widget? progressSection(DateTime? from, ColorScheme c, TextStyle small) {
+  Widget? progressSection(
+    Map<String, ExerciseHistory> histories,
+    List<String> names,
+    DateTime? from,
+    ColorScheme c,
+    TextStyle small,
+  ) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final names = strengthExercises();
     final series = <ChartSeries>[];
     final deltas = <String, (double, double)>{}; // 1RM change since the baseline: (kg, %)
     for (final (i, name) in names.take(6).indexed) {
-      final history = store.historyOf(name);
+      final history = histories[name]!;
       final out = setbacks(history);
       final points = [
         for (final (j, (date, log)) in history.indexed)
@@ -307,7 +314,7 @@ class _StatsPageState extends State<StatsPage> {
     return section(tr.strengthProgress, null,
         onTap: () => openExercise(series.first.name),
         fold: 'progress',
-        summary: [for (final e in movers.take(3)) '${e.key} ${signed(e.value.$2.roundToDouble())} %'].join(' · '), [
+        summary: [for (final e in movers.take(3)) '${e.key} ${signed(e.value.$2.roundToDouble())} %'].join(' · '), () => [
       SegmentedButton<_ChartMode>(
         showSelectedIcon: false,
         style: const ButtonStyle(visualDensity: VisualDensity.compact),
@@ -332,14 +339,16 @@ class _StatsPageState extends State<StatsPage> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 CustomPaint(size: const Size(18, 8), painter: _LegendLine(s.color, s.dash)),
                 const SizedBox(width: 5),
-                Text.rich(TextSpan(children: [
-                  TextSpan(text: s.name),
-                  if (deltas[s.name] case (final kg, final pct))
-                    TextSpan(
-                      text: '  ${signed(kg)} $unitLabel · ${signed(pct.roundToDouble())} %',
-                      style: TextStyle(fontWeight: FontWeight.w600, color: kg < 0 ? c.tertiary : c.onSurface),
-                    ),
-                ]), style: small),
+                Flexible(
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(text: s.name),
+                    if (deltas[s.name] case (final kg, final pct))
+                      TextSpan(
+                        text: '  ${signed(kg)} $unitLabel · ${signed(pct.roundToDouble())} %',
+                        style: TextStyle(fontWeight: FontWeight.w600, color: kg < 0 ? c.tertiary : c.onSurface),
+                      ),
+                  ]), style: small),
+                ),
               ]),
             ),
           ),
@@ -377,20 +386,27 @@ class _StatsPageState extends State<StatsPage> {
 
   /// Exercises trained in the period, most often first; with weight: 1RM line, best 1RM and the trend
   /// of the last four weeks.
-  Widget exercisesSection(DateTime? from, DateTime now, ColorScheme c, TextStyle small) {
-    final rows = [
-      for (final name in store.loggedExercises)
-        if (store.historyOf(name) case final history)
-          (name, history, [for (final (d, l) in history) if (from == null || d.isAfter(from)) l], store.exerciseTrend(history, now)),
-    ].where((e) => e.$3.isNotEmpty).toList()
-      ..sort((a, b) => b.$3.length.compareTo(a.$3.length));
-    final colored = strengthExercises();
+  Widget exercisesSection(
+    Map<String, ExerciseHistory> histories,
+    List<String> colored,
+    DateTime? from,
+    DateTime now,
+    ColorScheme c,
+    TextStyle small,
+  ) {
+    final rows = <(String, ExerciseHistory, List<ExerciseLog>, (Trend, double)?)>[];
+    for (final name in histories.keys.toList()..sort()) {
+      final history = histories[name]!;
+      final logs = [for (final (d, l) in history) if (from == null || d.isAfter(from)) l];
+      if (logs.isNotEmpty) rows.add((name, history, logs, store.exerciseTrend(history, now)));
+    }
+    rows.sort((a, b) => b.$3.length.compareTo(a.$3.length));
     final palette = Theme.of(context).brightness == Brightness.dark ? _seriesDark : _seriesLight;
     final stuck = [for (final (_, _, logs, trend) in rows) if (!logs.last.cardio && trend?.$1 == Trend.stuck) 1].length;
     return section(tr.exercises, tr.statusLast4Weeks,
         fold: 'exercises',
         openByDefault: false,
-        summary: [tr.exercisesCount(rows.length), if (stuck > 0) tr.stuckCount(stuck)].join(' · '), [
+        summary: [tr.exercisesCount(rows.length), if (stuck > 0) tr.stuckCount(stuck)].join(' · '), () => [
       for (final (name, history, logs, trend) in rows)
         InkWell(
           onTap: () => openExercise(name),
@@ -613,9 +629,8 @@ class _StatsPageState extends State<StatsPage> {
       for (final s in sessions)
         if (!s.date.isAfter(now) && now.difference(s.date).inDays < balanceDays) s,
     ];
-    final pairs = balances(recent, weeks: periodStats(sessions, now, days: balanceDays).weeks);
+    final pairs = balances(recent, weeks: weeksCoveredBy(recent, now));
     if (pairs.isEmpty) return null;
-    final trends = strengthTrends([for (final s in sessions) if (now.difference(s.date).inDays < 90) s]);
     final off = pairs.where((b) => b.lagging != null).length;
     final period = days == 0 ? sessions.last.date : now.subtract(Duration(days: days));
     final historyFrom = period.isBefore(sessions.last.date) ? sessions.last.date : period;
@@ -623,8 +638,16 @@ class _StatsPageState extends State<StatsPage> {
         onInfo: () => showBalanceInfo(context),
         highlight: focus?.view == StatsView.balance,
         fold: 'balance',
-        summary: off == 0 ? tr.allPairsBalanced : '${tr.hintsCount(off)}${tr.pairsBalanced(pairs.length - off, pairs.length)}', [
-      BalanceBody(pairs, recent, trends, sessions: sessions, from: historyFrom, now: now, focus: focus?.pair),
+        summary: off == 0 ? tr.allPairsBalanced : '${tr.hintsCount(off)}${tr.pairsBalanced(pairs.length - off, pairs.length)}', () => [
+      BalanceBody(
+        pairs,
+        recent,
+        strengthTrends([for (final s in sessions) if (now.difference(s.date).inDays < 90) s]),
+        sessions: sessions,
+        from: historyFrom,
+        now: now,
+        focus: focus?.pair,
+      ),
     ]);
   }
 
@@ -672,7 +695,7 @@ class _StatsPageState extends State<StatsPage> {
     return section(tr.setsPerMuscle, tr.perWeekLower,
         fold: 'muscles',
         onInfo: showMuscleVolumeInfo,
-        summary: never.isEmpty ? null : tr.notTrained(never.join(', ')), [
+        summary: never.isEmpty ? null : tr.notTrained(never.join(', ')), () => [
       Center(
         child: BodyMap.heat(
           {for (final e in perWeek.entries) if (e.value > 0) e.key: muscleColor(e.value)},
@@ -899,7 +922,7 @@ class _StatsPageState extends State<StatsPage> {
     if (!weeks.any((w) => w.$3 > 0)) return null;
     final avg = weeks.fold(0, (n, w) => n + w.$3) / weeks.length;
     return section(tr.cardioPerWeek, tr.minutesTitle,
-        fold: 'cardio', openByDefault: false, summary: tr.avgMinPerWeek(avg.round()), [
+        fold: 'cardio', openByDefault: false, summary: tr.avgMinPerWeek(avg.round()), () => [
       SizedBox(
         height: 130,
         child: CustomPaint(
@@ -1076,7 +1099,7 @@ class _ExerciseStatsState extends State<ExerciseStats> {
     }
     final pulsePoints = [for (final e in entries) e.pulse?.peak];
     final note = pulseView ? pulseNote(entries) : null;
-    final names = strengthExercises();
+    final names = _strengthExercises(store.exerciseHistories());
     final colorIndex = max(0, names.indexOf(name)) % 6;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final trend = store.exerciseTrend(history, DateTime.now());

@@ -8,6 +8,7 @@ import 'language.dart';
 import 'main.dart';
 import 'model.dart';
 import 'notify.dart';
+import 'pulse_live.dart';
 import 'pulse_rest.dart';
 import 'pulse_sensor.dart';
 import 'recap.dart';
@@ -47,6 +48,10 @@ class _SessionPageState extends State<SessionPage> {
   Session get s => widget.session;
   final pulse = PulseMonitor();
   bool choosingPulse = false;
+
+  /// Whether to look for the last sensor by itself; not after the user disconnected it.
+  bool autoPulse = true;
+  DateTime? autoPulseAt;
 
   // The rest lives in the session, so it survives leaving the page and the app being killed.
   DateTime? get lastSetAt => s.restStartedAt;
@@ -152,6 +157,7 @@ class _SessionPageState extends State<SessionPage> {
       }
       beepLeft = left;
     }
+    reconnectPulse();
     recordPulse();
     setState(() {}); // rest timer and elapsed minutes
   });
@@ -226,9 +232,29 @@ class _SessionPageState extends State<SessionPage> {
     setState(() {});
   }
 
+  /// Tries the last sensor right after the page opens and every 30 s while none is connected (strap put on
+  /// later, signal lost). Silent when it isn't there.
+  void reconnectPulse() {
+    final now = DateTime.now();
+    if (!autoPulse || choosingPulse || simulatedPulseEnabled || pulse.busy || pulse.device != null) return;
+    if (autoPulseAt != null && now.difference(autoPulseAt!) < const Duration(seconds: 30)) return;
+    final sensor = PulseMonitor.lastSensor;
+    if (sensor == null) return;
+    autoPulseAt = now;
+    unawaited(pulse.connect(sensor, background: true));
+  }
+
+  Future<void> disconnectPulse() {
+    autoPulse = false;
+    return pulse.disconnect();
+  }
+
   Future<void> choosePulse() async {
     setState(() => choosingPulse = true);
+    autoPulse = true;
     try {
+      if (pulse.trying) await pulse.disconnect();
+      if (!mounted) return;
       final selected = await pickPulseSensor(context);
       if (!mounted || selected == null || store.active != s) return;
       if (!await pulse.connect(selected) && mounted && store.active == s) {
@@ -385,7 +411,8 @@ class _SessionPageState extends State<SessionPage> {
 
   /// "Bearbeiten": the exercise in the editor as it stands in the training. Another name swaps it (machine
   /// taken: logged sets stay, the new exercise follows for the rest); the same name reshapes its sets,
-  /// reps and weights. Only this training, never the plan.
+  /// reps and weights for this training. Changed weights of open sets, the weight steps, progression and
+  /// rests go into every workout with the exercise (muscles hold by name anyway).
   Future<void> editExercise(ExerciseLog log) async {
     final e = await Navigator.push<Exercise>(
       context,
@@ -425,7 +452,9 @@ class _SessionPageState extends State<SessionPage> {
         replaceLog(log, [next]);
         touched = next;
       });
+      takeWeights(log, log.weights, next);
     }
+    if (!e.cardio) unawaited(store.updateExercise(e.name, (x) => x.takeSettings(e)));
     store.saveActive(s);
   }
 
@@ -649,10 +678,23 @@ class _SessionPageState extends State<SessionPage> {
     store.saveActive(s);
   }
 
-  /// Sets the weight of set [i], and depending on [scope] of other sets of the exercise too.
+  /// Sets the weight of set [i], and depending on [scope] of other sets of the exercise too. For more
+  /// than this one set it's a correction: the plans take it too (one set alone is a drop set).
   void applyWeight(ExerciseLog log, int i, double w, WeightScope scope) {
+    final before = List.of(log.weights);
     setState(() => applyWeightScope(log, i, w, scope));
     store.saveActive(s);
+    if (scope != WeightScope.set) takeWeights(log, before, log);
+  }
+
+  /// The weights of [next]'s open sets that differ from [before] go into every workout's plan of the exercise.
+  void takeWeights(ExerciseLog old, List<double> before, ExerciseLog next) {
+    if (next.cardio) return;
+    final bySet = {
+      for (final (i, r) in next.reps.indexed)
+        if (r == null && (i >= before.length || before[i] != next.weights[i])) i: next.weights[i],
+    };
+    if (bySet.isNotEmpty) unawaited(store.updateExercise(next.name, (e) => e.setPlanWeights(bySet)));
   }
 
   Future<void> finish() async {
@@ -721,8 +763,6 @@ class _SessionPageState extends State<SessionPage> {
         touched ??
         s.exercises.where((e) => e.setsDone < e.reps.length).firstOrNull;
     final now = DateTime.now();
-    final simulatedBpm = simulatedPulseEnabled ? currentBpm : null;
-    final liveBpm = pulse.bpm;
     final left = sessionLeft(s, pace, now);
     // What's left of the training and when it'll be done, null when nothing is left.
     final (leftText, endText) = left <= Duration.zero
@@ -754,13 +794,13 @@ class _SessionPageState extends State<SessionPage> {
         actions: [
           if (!simulatedPulseEnabled)
             IconButton(
-              tooltip: pulse.device != null ? tr.pulseDisconnect : tr.pulseSensor,
-              onPressed: choosingPulse || pulse.busy
+              tooltip: pulse.active ? tr.pulseDisconnect : tr.pulseSensor,
+              onPressed: choosingPulse || (pulse.busy && !pulse.trying)
                   ? null
-                  : pulse.device != null
-                  ? pulse.disconnect
+                  : pulse.active
+                  ? disconnectPulse
                   : choosePulse,
-              icon: Icon(pulse.device != null ? Icons.bluetooth_connected : Icons.bluetooth),
+              icon: Icon(pulse.active ? Icons.bluetooth_connected : Icons.bluetooth),
             ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -773,6 +813,10 @@ class _SessionPageState extends State<SessionPage> {
           // Live strip, same look as the running-training card on the overview. Always the same height,
           // so the list below never jumps: status, the session's progress as a thin line, one big line
           // for the rest (or a timed set, or what's left of the training) and the rest bar under it.
+          // With a heart rate sensor (or the demo's simulated one) the pulse panel takes its place.
+          if (simulatedPulseEnabled || pulse.active)
+            pulsePanel(c, status, done, total, left, endText, leftText)
+          else
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.15,
             child: Container(
@@ -810,22 +854,12 @@ class _SessionPageState extends State<SessionPage> {
                             color: c.onSurfaceVariant,
                           ),
                         ),
-                        if (simulatedBpm != null) ...[
-                          const SizedBox(width: 8),
-                          Text(tr.simulatedPulse(simulatedBpm), style: muted),
-                        ],
-                        if (pulse.device != null) ...[
-                          const SizedBox(width: 8),
-                          Text(liveBpm == null ? tr.pulseNoSignal : tr.livePulse(liveBpm), style: muted),
-                        ],
                         // While the line below is taken, what's left of the training moves up here.
                         Expanded(
                           child: Text(
                             [
                               tr.setsDone(done, total),
-                              if (simulatedBpm == null &&
-                                  pulse.device == null &&
-                                  status != null &&
+                              if (status != null &&
                                   left > Duration.zero)
                                 aboutLabel(left),
                             ].join(' · '),
@@ -961,6 +995,71 @@ class _SessionPageState extends State<SessionPage> {
           ),
         ],
       ),
+    );
+  }
+
+  /// The set the running rest follows and its planned end, for the pulse chart.
+  PulseRestWindow? restWindow() {
+    if (hold != null || lastSetAt == null) return null;
+    ExerciseLog? last;
+    DateTime? at;
+    var reps = 0;
+    for (final l in s.exercises) {
+      if (l.cardio) continue;
+      for (var i = 0; i < l.doneAt.length; i++) {
+        if (l.doneAt[i] case final t? when at == null || t.isAfter(at)) {
+          (at, last, reps) = (t, l, l.reps[i] ?? 0);
+        }
+      }
+    }
+    final end = (at ?? lastSetAt!).difference(s.date).inSeconds;
+    final work = last == null ? 0 : setWorkSeconds(last, reps).round();
+    return (setStart: end - work, setEnd: end, planEnd: s.restEndsAt(DateTime.now())!);
+  }
+
+  /// The live strip with the heart rate: the same states as [stripStatus], in blue once the planned
+  /// rest is over (the chart shows by how much).
+  Widget pulsePanel(
+    ColorScheme c,
+    ({String time, Color color, IconData icon, String word, String detail, List<Widget> buttons, Widget bar})? status,
+    int done,
+    int total,
+    Duration left,
+    String? endText,
+    String? leftText,
+  ) {
+    final now = DateTime.now().difference(s.date).inSeconds;
+    final resting = hold == null && lastSetAt != null && pausedAt == null;
+    final restLeftNow = resting ? signalRestLeft : null;
+    final waiting = status?.word == tr.stripWaitingForPulse;
+    final reached = restLeftNow != null && restLeftNow <= 0;
+    final counting = restLeftNow != null && restLeftNow > 0 && !waiting;
+    final color = status == null || reached || counting ? c.primary : status.color;
+    return PulsePanel(
+      statusIcon: reached
+          ? Icon(Icons.notifications_none, size: 14, color: color)
+          : status == null || counting
+          ? const LiveDot()
+          : Icon(status.icon, size: 14, color: color),
+      word: status == null
+          ? tr.running
+          : reached
+          ? tr.pulsePlanReached
+          : counting
+          ? tr.stripRest
+          : status.word,
+      sub: reached || status == null ? '' : '· ${status.detail}',
+      info: [tr.setsDone(done, total), if (left > Duration.zero) aboutLabel(left)].join(' · '),
+      color: color,
+      time: status?.time,
+      idle: endText ?? leftText ?? '',
+      buttons: status?.buttons ?? const [],
+      samples: s.pulse,
+      now: now,
+      bpm: currentBpm,
+      bpmLabel: simulatedPulseEnabled ? tr.simulatedPulse : tr.livePulse,
+      rest: restWindow(),
+      footer: hold == null ? null : status?.bar,
     );
   }
 

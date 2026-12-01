@@ -362,6 +362,24 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Ausgelassen am ${skipped[1].day}.${skipped[1].month}., ${skipped[0].day}.'), findsOneWidget);
   });
+  testWidgets('a long exercise name wraps in the strength chart legend on a phone', (tester) async {
+    const name = 'Langhantelrudern mit engem Griff und Oberkörperauflage auf der Flachbank';
+    store.sessions = [
+      Session(
+        workoutId: 'pull',
+        workoutName: 'Pull',
+        date: DateTime.now().subtract(const Duration(days: 1)),
+        exercises: [ExerciseLog(name: name, weight: 80, targetReps: 5, reps: [5, 5, 5])],
+      ),
+    ];
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: StatsPage())));
+
+    expect(find.textContaining(name, findRichText: true), findsOneWidget);
+  });
+
   testWidgets('muscle volume explains the reference and stores optional personal goals', (tester) async {
     store.sessions
       ..clear()

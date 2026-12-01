@@ -95,7 +95,7 @@ List<Finding> findings(List<Session> sessions, List<Workout> workouts, DateTime 
     final baseline = sessions.length >= baselineTrainings && now.difference(sessions.last.date).inDays >= 14;
     // The balance over the same four weeks as the balance card, so the numbers match there.
     final balance =
-        baseline ? _balance(recent, workouts, periodStats(sessions, now, days: balanceDays).weeks) : <Finding>[];
+        baseline ? _balance(recent, workouts, weeksCoveredBy(recent, now)) : <Finding>[];
     final skipped = _skipped(recent, workouts, balance);
     // A skip that explains a balance gap stands for it: the cause is what can be changed.
     final explained = {for (final f in skipped) if (f.source.view == StatsView.balance) f.source.pair};

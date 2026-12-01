@@ -1532,7 +1532,8 @@ class L10nDe extends L10n {
   String get tapSetToChange => 'Satz antippen zum Ändern';
 
   @override
-  String get thisTrainingTap => 'Dieses Training · antippen zum Ändern';
+  String get thisTrainingTap =>
+      'Sätze nur heute, Gewicht auch im Plan · antippen';
 
   @override
   String get nextTrainingTap => 'Nächstes Training · antippen zum Ändern';
@@ -3049,4 +3050,44 @@ class L10nDe extends L10n {
 
   @override
   String get loadSourceGuess => 'Standard';
+
+  @override
+  String get pulsePlanReached => 'PLANPAUSE ERREICHT';
+
+  @override
+  String pulseFalling(int bpm) {
+    return 'fällt · −$bpm in 30 s';
+  }
+
+  @override
+  String pulseRising(int bpm) {
+    return 'steigt · +$bpm in 30 s';
+  }
+
+  @override
+  String pulseSteadyFor(String time) {
+    return 'stabil seit $time';
+  }
+
+  @override
+  String get pulseSteady => 'stabil';
+
+  @override
+  String pulseLost(int seconds) {
+    return 'vor $seconds s · kein Signal';
+  }
+
+  @override
+  String get pulseChartSet => 'Satz';
+
+  @override
+  String get pulseChartSetEnd => 'Satzende';
+
+  @override
+  String get pulseChartRestEnd => 'Pausenende';
+
+  @override
+  String pulsePlateau(String time) {
+    return 'Plateau · $time';
+  }
 }

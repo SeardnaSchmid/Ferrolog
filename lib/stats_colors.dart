@@ -8,6 +8,11 @@ extension StatsColors on ColorScheme {
   Color get referenceAmber => _darkStats ? const Color(0xFFC4A67D) : const Color(0xFF785C35);
   Color get balanceBand => referenceGreen.withValues(alpha: .17);
 
+  // The live pulse chart: the set before the rest, and the time past the rest hatched.
+  Color get pulseWork => _darkStats ? const Color(0xFF5C4A1A) : const Color(0xFFFFE4A1);
+  Color get onPulseWork => _darkStats ? const Color(0xFFFFE4A1) : const Color(0xFF5C4300);
+  Color get pulseHatch => const Color(0xFFE6A817).withValues(alpha: .45);
+
   Color get pulseColor => _darkStats ? const Color(0xFFF28B82) : const Color(0xFFC62828);
 
   Color get volumeColor => _darkStats ? const Color(0xFFB1C9DD) : const Color(0xFF415C72);

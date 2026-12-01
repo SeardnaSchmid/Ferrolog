@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 import 'language.dart';
+import 'main.dart' show prefs;
 
 const _heartRateService = '180d';
 const _heartRateMeasurement = '2a37';
@@ -160,6 +161,13 @@ class _PulseSensorPickerState extends State<_PulseSensorPicker> {
 /// One connection scoped to the training screen. Heart-rate notifications time
 /// out independently of the Bluetooth connection (e.g. strap removed).
 class PulseMonitor extends ChangeNotifier {
+  /// The sensor connected last, to connect to it again by itself. The browser only connects from a tap.
+  static const _lastId = 'pulse.sensorId', _lastName = 'pulse.sensorName';
+  static BleDevice? get lastSensor => switch (prefs.getString(_lastId)) {
+    final id? when !kIsWeb => BleDevice(deviceId: id, name: prefs.getString(_lastName)),
+    _ => null,
+  };
+
   static const _sampleTimeout = Duration(seconds: 5);
   BleDevice? device;
   StreamSubscription<bool>? _connection;
@@ -170,19 +178,26 @@ class PulseMonitor extends ChangeNotifier {
   bool _closed = false;
   bool busy = false;
 
+  /// Trying the last sensor in the background: nothing to show yet, and a tap may pick another.
+  bool trying = false;
+
+  /// Connected, or connecting to a sensor the user picked.
+  bool get active => device != null && !trying;
+
   int? get bpm => _sampleAge.elapsed < _sampleTimeout ? _bpm : null;
 
-  Future<bool> connect(BleDevice selected) async {
+  Future<bool> connect(BleDevice selected, {bool background = false}) async {
     if (_closed || busy || device != null) return false;
     busy = true;
+    trying = background;
     device = selected;
     notifyListeners();
     final id = selected.deviceId;
     try {
       await UniversalBle.connect(id, timeout: const Duration(seconds: 12));
-      if (_closed) return false;
+      if (_closed || device != selected) return false;
       await UniversalBle.discoverServices(id);
-      if (_closed) return false;
+      if (_closed || device != selected) return false;
       _connection = UniversalBle.connectionStream(id).listen((connected) {
         if (!connected) unawaited(disconnect());
       });
@@ -198,13 +213,17 @@ class PulseMonitor extends ChangeNotifier {
       );
       if (_closed || device != selected) return false;
       busy = false;
-      notifyListeners();
+      trying = false;
+      await prefs.setString(_lastId, id);
+      if (selected.name case final name?) await prefs.setString(_lastName, name);
+      if (!_closed) notifyListeners();
       return true;
     } catch (_) {
-      await disconnect();
+      if (device == selected) await disconnect();
       return false;
     } finally {
-      if (_closed) await _disconnectDevice(id);
+      // Given up while connecting: don't leave the link open.
+      if (_closed || device?.deviceId != id) await _disconnectDevice(id);
     }
   }
 
@@ -227,6 +246,7 @@ class PulseMonitor extends ChangeNotifier {
     final id = device?.deviceId;
     if (id == null) return;
     device = null;
+    trying = false;
     busy = true;
     _bpm = null;
     _expires?.cancel();

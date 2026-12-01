@@ -384,22 +384,22 @@ void main() {
     }
 
     await at(89);
-    expect(find.text('WARTE AUF PULS'), findsNothing);
+    expect(find.textContaining('WARTE AUF PULS'), findsNothing);
     await at(90);
-    expect(find.text('WARTE AUF PULS'), findsOneWidget);
+    expect(find.textContaining('WARTE AUF PULS'), findsOneWidget);
     expect(find.text('128 bpm (sim.)'), findsOneWidget);
     await at(163);
     expect(find.text('110 bpm (sim.)'), findsOneWidget);
     expect(calls, isEmpty);
     await tester.tap(find.byTooltip('Anhalten'));
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('ANGEHALTEN'), findsOneWidget);
+    expect(find.textContaining('ANGEHALTEN'), findsOneWidget);
     expect(find.text('110 bpm (sim.)'), findsOneWidget);
     expect(calls, isEmpty);
     await tester.tap(find.byTooltip('Weiter'));
     await at(164);
     expect(find.text('109 bpm (sim.)'), findsOneWidget);
-    expect(find.text('LOS'), findsOneWidget);
+    expect(find.textContaining('PLANPAUSE ERREICHT'), findsOneWidget);
     await at(165);
     expect(calls, ['end']);
 
@@ -411,18 +411,18 @@ void main() {
     s.restSeconds = 30;
     await tester.tap(find.byTooltip('Neu starten'));
     await at(59);
-    expect(find.text('WARTE AUF PULS'), findsOneWidget);
+    expect(find.textContaining('WARTE AUF PULS'), findsOneWidget);
     await at(60);
     expect(find.text('135 bpm (sim.)'), findsOneWidget);
-    expect(find.text('LOS'), findsOneWidget);
+    expect(find.textContaining('PLANPAUSE ERREICHT'), findsOneWidget);
     expect(calls, ['end', 'end'], reason: 'the cap overrides a high pulse');
 
     s.restSeconds = 180;
     await tester.tap(find.byTooltip('Neu starten'));
     await at(164);
-    expect(find.text('LOS'), findsNothing);
+    expect(find.textContaining('PLANPAUSE ERREICHT'), findsNothing);
     await at(180);
-    expect(find.text('LOS'), findsOneWidget);
+    expect(find.textContaining('PLANPAUSE ERREICHT'), findsOneWidget);
     expect(calls, ['end', 'end', 'end'], reason: 'minimum rest still applies');
     await tester.pumpWidget(const SizedBox());
   });
@@ -490,8 +490,8 @@ void main() {
 
     // Machine taken before the first set: swapped in place, with its own rest.
     await menu(0, 'Bearbeiten');
-    expect(find.text('Automatisch'), findsNothing, reason: 'progression belongs to the plan');
-    expect(find.text('Dieses Training · antippen zum Ändern'), findsOneWidget);
+    expect(find.text('Automatisch'), findsOneWidget, reason: 'progression and rests go into the plan from here too');
+    expect(find.text('Sätze nur heute, Gewicht auch im Plan · antippen'), findsOneWidget);
     await rename('Kabelrudern', useSuggestion: true);
     expect(names(), ['Kabelrudern 3', 'Klimmzüge 3']);
     expect(find.text('statt Rudern'), findsOneWidget);
@@ -513,6 +513,7 @@ void main() {
     await settle();
     expect(names(), ['Kabelrudern 3', 'Klimmzüge 4']);
     expect(s.exercises[1].replaces, isNull);
+    expect((w.exercises[1].sets, w.exercises[1].restSeconds), (3, 150), reason: 'a set more is for today only');
 
     // Order: pull-ups first.
     await menu(1, 'Nach oben');

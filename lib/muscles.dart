@@ -222,19 +222,28 @@ Future<void> setMuscles(String name, Muscles m) {
   return store.saveMuscles();
 }
 
+Map<String, int> _completedSetsByExercise(Iterable<Session> sessions) {
+  final sets = <String, int>{};
+  for (final s in sessions) {
+    for (final e in s.exercises) {
+      if (e.cardio) continue;
+      final done = e.setsDone;
+      if (done > 0) sets[e.name] = (sets[e.name] ?? 0) + done;
+    }
+  }
+  return sets;
+}
+
 /// Done sets per muscle: 1 where it's a primary muscle, ½ where it helps.
 Map<Muscle, double> setsPerSingleMuscle(Iterable<Session> sessions) {
   final sets = {for (final m in Muscle.values) m: 0.0};
-  for (final s in sessions) {
-    for (final e in s.exercises) {
-      if (e.cardio || e.setsDone == 0) continue;
-      final (p, sec) = musclesOf(e.name) ?? (0, 0);
-      for (final m in musclesIn(p)) {
-        sets[m] = sets[m]! + e.setsDone;
-      }
-      for (final m in musclesIn(sec)) {
-        sets[m] = sets[m]! + e.setsDone / 2;
-      }
+  for (final MapEntry(key: name, value: done) in _completedSetsByExercise(sessions).entries) {
+    final (p, sec) = musclesOf(name) ?? (0, 0);
+    for (final m in musclesIn(p)) {
+      sets[m] = sets[m]! + done;
+    }
+    for (final m in musclesIn(sec)) {
+      sets[m] = sets[m]! + done / 2;
     }
   }
   return sets;
@@ -243,13 +252,10 @@ Map<Muscle, double> setsPerSingleMuscle(Iterable<Session> sessions) {
 /// What trained [m]: done sets per exercise, ½ where it helps; most first.
 List<(String, double)> exercisesFor(Muscle m, Iterable<Session> sessions) {
   final sets = <String, double>{};
-  for (final s in sessions) {
-    for (final e in s.exercises) {
-      if (e.cardio || e.setsDone == 0) continue;
-      final (p, sec) = musclesOf(e.name) ?? (0, 0);
-      final share = p & m.bit != 0 ? 1.0 : sec & m.bit != 0 ? .5 : 0.0;
-      if (share > 0) sets[e.name] = (sets[e.name] ?? 0) + e.setsDone * share;
-    }
+  for (final MapEntry(key: name, value: done) in _completedSetsByExercise(sessions).entries) {
+    final (p, sec) = musclesOf(name) ?? (0, 0);
+    final share = p & m.bit != 0 ? 1.0 : sec & m.bit != 0 ? .5 : 0.0;
+    if (share > 0) sets[name] = done * share;
   }
   return [for (final e in sets.entries) (e.key, e.value)]..sort((a, b) => b.$2.compareTo(a.$2));
 }
@@ -453,26 +459,26 @@ const balanceDays = 28;
 
 /// The pairs from [sessions] (newest first) over [weeks]; a pair shows once either side was trained
 /// (nothing on one side is the clearest imbalance).
-List<Balance> balances(List<Session> sessions, {double weeks = 1}) => _balances(sessions, Pair.values, weeks);
+List<Balance> balances(List<Session> sessions, {double weeks = 1}) => _balances(sessions, Pair.values, weeks, {});
 
-List<Balance> _balances(Iterable<Session> sessions, List<Pair> pairs, double weeks) {
-  final sums = {
-    for (final p in pairs) p: [0.0, 0.0],
-  };
-  for (final s in sessions) {
-    for (final e in s.exercises) {
-      if (e.cardio || e.setsDone == 0) continue;
-      for (final p in pairs) {
-        final (a, b) = shareOf(p, e.name);
-        sums[p]![0] += e.setsDone * a;
-        sums[p]![1] += e.setsDone * b;
-      }
+List<Balance> _balances(
+  Iterable<Session> sessions,
+  List<Pair> pairs,
+  double weeks,
+  Map<(Pair, String), (double, double)> shares,
+) {
+  final sets = _completedSetsByExercise(sessions);
+  final result = <Balance>[];
+  for (final pair in pairs) {
+    var a = 0.0, b = 0.0;
+    for (final MapEntry(key: name, value: done) in sets.entries) {
+      final (aShare, bShare) = shares.putIfAbsent((pair, name), () => shareOf(pair, name));
+      a += done * aShare;
+      b += done * bShare;
     }
+    if (a > 0 || b > 0) result.add(Balance(pair, a / weeks, b / weeks));
   }
-  return [
-    for (final MapEntry(key: p, value: v) in sums.entries)
-      if (v[0] > 0 || v[1] > 0) Balance(p, v[0] / weeks, v[1] / weeks),
-  ];
+  return result;
 }
 
 /// Weekly samples of the trailing four weeks, oldest first. Null marks a window in which neither
@@ -480,6 +486,7 @@ List<Balance> _balances(Iterable<Session> sessions, List<Pair> pairs, double wee
 List<(DateTime, Balance?)> balanceHistory(Pair pair, List<Session> sessions, DateTime from, DateTime now) {
   final samples = <(DateTime, Balance?)>[];
   final pairs = [pair];
+  final shares = <(Pair, String), (double, double)>{};
   var newest = 0, oldest = 0;
   var date = now;
   while (true) {
@@ -491,7 +498,7 @@ List<(DateTime, Balance?)> balanceHistory(Pair pair, List<Session> sessions, Dat
     while (oldest < sessions.length && sessions[oldest].date.isAfter(cutoff)) {
       oldest++;
     }
-    final window = _balances(sessions.getRange(newest, oldest), pairs, balanceDays / 7);
+    final window = _balances(sessions.getRange(newest, oldest), pairs, balanceDays / 7, shares);
     samples.add((date, window.firstOrNull));
     if (!date.isAfter(from)) break;
     date = date.subtract(const Duration(days: 7));

@@ -34,18 +34,21 @@ List<DateTime> streakWeeks(Iterable<DateTime> dates, DateTime now, {int perWeek 
 
 /// The last [weeks] calendar weeks, oldest first: (Monday, trainings, cardio minutes).
 List<(DateTime, int, int)> weeklySummary(List<Session> sessions, DateTime now, {int weeks = 10}) {
+  if (weeks <= 0) return [];
   final thisWeek = mondayOf(now);
-  return [
+  final totals = {
     for (var i = weeks - 1; i >= 0; i--)
-      () {
-        final monday = DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7 * i);
-        final inWeek = sessions.where((s) => mondayOf(s.date) == monday);
-        final cardio = inWeek
-            .expand((s) => s.exercises)
-            .where((e) => e.cardio)
-            .fold(0, (n, e) => n + (e.reps.first ?? 0));
-        return (monday, inWeek.length, cardio);
-      }(),
+      DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7 * i): (0, 0),
+  };
+  for (final session in sessions) {
+    final week = mondayOf(session.date);
+    if (totals[week] case (final count, final minutes)) {
+      final cardio = session.exercises.where((e) => e.cardio).fold(0, (n, e) => n + (e.reps.first ?? 0));
+      totals[week] = (count + 1, minutes + cardio);
+    }
+  }
+  return [
+    for (final MapEntry(key: monday, value: (count, minutes)) in totals.entries) (monday, count, minutes),
   ];
 }
 
@@ -60,13 +63,23 @@ double estimated1rm(ExerciseLog log) {
 /// Trainings of [history] (oldest first, by index) that went backwards: reps missed although the
 /// weight wasn't new, i.e. a lower 1RM than last time at the same or a heavier weight, or a weight
 /// managed before. Deloads and restarts after a break are lighter and succeed, so they don't count.
-Set<int> setbacks(List<(DateTime, ExerciseLog)> history) => {
-      for (var i = 1; i < history.length; i++)
-        if (history[i].$2 case final l when !l.cardio && l.weight > 0 && !l.succeeded)
-          if ((l.weight >= history[i - 1].$2.weight && estimated1rm(l) < estimated1rm(history[i - 1].$2) * .97) ||
-              history.take(i).any((h) => h.$2.succeeded && h.$2.weight >= l.weight))
-            i,
-    };
+Set<int> setbacks(ExerciseHistory history) {
+  final result = <int>{};
+  var heaviestSuccess = double.negativeInfinity;
+  for (var i = 0; i < history.length; i++) {
+    final log = history[i].$2;
+    final weight = log.weight;
+    if (log.succeeded) {
+      if (weight > heaviestSuccess) heaviestSuccess = weight;
+    } else if (i > 0 && !log.cardio && weight > 0) {
+      final previous = history[i - 1].$2;
+      if (weight <= heaviestSuccess || (weight >= previous.weight && estimated1rm(log) < estimated1rm(previous) * .97)) {
+        result.add(i);
+      }
+    }
+  }
+  return result;
+}
 
 enum Trend { up, flat, stuck, down }
 
@@ -375,6 +388,32 @@ class Exercise {
   }
 
   /// Back to the reps from before a bridge.
+  /// What changing [o] during a training carries over to this exercise in every workout: how the weight
+  /// moves and the rests. Sets, reps and learned rests per set stay with each workout.
+  void takeSettings(Exercise o) {
+    auto = o.auto;
+    up = o.up;
+    increment = o.increment;
+    down = o.down;
+    decrement = o.decrement;
+    failsToDeload = o.failsToDeload;
+    loadStep = o.loadStep;
+    barbellSetups = o.barbellSetups;
+    restSeconds = o.restSeconds;
+    failRestSeconds = o.failRestSeconds;
+    learnRest = o.learnRest;
+    restPulse = o.restPulse;
+    if (!auto) endBridge();
+  }
+
+  /// A weight corrected during a training: the sets by index take it; when all end up the same, one weight.
+  void setPlanWeights(Map<int, double> bySet) {
+    if (cardio || bySet.isEmpty) return;
+    final all = [for (var i = 0; i < sets; i++) bySet[i] ?? setWeights?[min(i, setWeights!.length - 1)] ?? weight];
+    weight = all.reduce(max);
+    setWeights = all.toSet().length == 1 ? null : all;
+  }
+
   void endBridge() {
     final a = state;
     if (a?.bridgeFrom case final base?) {
@@ -737,9 +776,9 @@ class ExerciseLog {
       targetKm: cardio ? e.km : targetKm,
       timed: timed,
       startedAt: startedAt,
-      restSeconds: restSeconds,
-      failRestSeconds: failRestSeconds,
-      increment: increment,
+      restSeconds: e.restSeconds,
+      failRestSeconds: e.failRestSeconds,
+      increment: e.increment,
       loadStep: e.loadStep,
       barbellSetups: Map.unmodifiable(e.barbellSetups),
       replaces: replaces,
@@ -1060,6 +1099,15 @@ class Session {
       ? null
       : (restSeconds ?? 0) - (restPausedAt ?? now).difference(restStartedAt!).inSeconds;
 
+  /// When the planned rest ends, in seconds since the training started; null without a rest. The same
+  /// at any moment while it runs (adding [restLeft] to a rounded elapsed time flickers by a second),
+  /// and moving on with the clock while it's paused.
+  int? restEndsAt(DateTime now) => restStartedAt == null
+      ? null
+      : restPausedAt == null
+          ? restStartedAt!.difference(date).inSeconds + (restSeconds ?? 0)
+          : now.difference(date).inSeconds + restLeft(now)!;
+
   /// Moves the training in time; set times move along, so their gaps stay.
   void shift(Duration d) {
     DateTime? by(DateTime? t) => t?.add(d);
@@ -1342,6 +1390,17 @@ class Store extends ChangeNotifier {
     notifyListeners();
     await _prefs.setString(_key, jsonEncode(toJson()));
     onSaved?.call();
+  }
+
+  /// A change made during a training that holds for the exercise everywhere: [change] runs on [name] in
+  /// every workout.
+  Future<void> updateExercise(String name, void Function(Exercise) change) {
+    for (final w in workouts) {
+      for (final e in w.exercises) {
+        if (e.name == name) change(e);
+      }
+    }
+    return _save();
   }
 
   Future<void> saveWorkout(Workout w) {
@@ -1655,11 +1714,22 @@ class Store extends ChangeNotifier {
   Session? lastSessionOf(Workout w) => sessions.where((s) => s.workoutId == w.id).firstOrNull;
 
   /// Every logged set of an exercise, oldest first: (date, log).
-  List<(DateTime, ExerciseLog)> historyOf(String exercise) => [
+  ExerciseHistory historyOf(String exercise) => [
         for (final s in sessions.reversed)
           for (final e in s.exercises)
             if (e.name == exercise && e.setsDone > 0) (s.date, e),
       ];
+
+  /// Histories by exercise when several are needed at once. Each list has the same order as [historyOf].
+  Map<String, ExerciseHistory> exerciseHistories() {
+    final histories = <String, ExerciseHistory>{};
+    for (final s in sessions.reversed) {
+      for (final e in s.exercises) {
+        if (e.setsDone > 0) (histories[e.name] ??= []).add((s.date, e));
+      }
+    }
+    return histories;
+  }
 
   (Trend, double)? exerciseTrend(List<(DateTime, ExerciseLog)> history, DateTime now) {
     return trendOf(history, now,
@@ -1668,6 +1738,8 @@ class Store extends ChangeNotifier {
 
   List<String> get loggedExercises => {for (final s in sessions) for (final e in s.exercises) e.name}.toList()..sort();
 }
+
+typedef ExerciseHistory = List<(DateTime, ExerciseLog)>;
 
 /// Catalogue for the "add exercise" helper: name -> defaults (sets, reps, weight kg, increment kg, rest s).
 /// Rests kept short on purpose: 1:30 for heavy compound lifts, 1 min for everything else.
@@ -2025,6 +2097,15 @@ String setsLabel(List<int> reps, int? maxReps, {bool seconds = false}) {
   return reps.toSet().length == 1 ? '${reps.length}×${reps.first}$range$unit' : '${reps.join('/')}$range$unit';
 }
 
+/// Time since the earliest of these sessions, with a minimum of one week.
+double weeksCoveredBy(Iterable<Session> sessions, DateTime now) {
+  DateTime? first;
+  for (final session in sessions) {
+    if (first == null || session.date.isBefore(first)) first = session.date;
+  }
+  return first == null ? 1.0 : max(1.0, now.difference(first).inHours / (24 * 7));
+}
+
 /// Key figures for the trainings of the last [days] days (null = all): trainings, trainings per week,
 /// weeks covered, total volume and that of the period before (null for all, or nothing then), average
 /// duration and records: of the [lifts] trained with weight in the period, how many got heavier than
@@ -2033,8 +2114,7 @@ String setsLabel(List<int> reps, int? maxReps, {bool seconds = false}) {
 PeriodStats periodStats(List<Session> sessions, DateTime now, {int? days}) {
   final from = days == null ? null : now.subtract(Duration(days: days));
   final inPeriod = [for (final s in sessions) if (from == null || s.date.isAfter(from)) s];
-  final first = inPeriod.map((s) => s.date).fold<DateTime?>(null, (a, d) => a == null || d.isBefore(a) ? d : a);
-  final weeks = first == null ? 1.0 : max(1.0, now.difference(first).inHours / (24 * 7));
+  final weeks = weeksCoveredBy(inPeriod, now);
   final durations = inPeriod.map((s) => s.duration).nonNulls.where((d) => d > Duration.zero).toList();
   double volumeOf(Iterable<Session> ss) => ss.fold(0.0, (v, s) => v + s.exercises.fold(0.0, (v, e) => v + e.volume));
   final before = from == null

@@ -2602,7 +2602,7 @@ abstract class L10n {
   /// No description provided for @thisTrainingTap.
   ///
   /// In de, this message translates to:
-  /// **'Dieses Training · antippen zum Ändern'**
+  /// **'Sätze nur heute, Gewicht auch im Plan · antippen'**
   String get thisTrainingTap;
 
   /// No description provided for @nextTrainingTap.
@@ -4884,6 +4884,66 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Standard'**
   String get loadSourceGuess;
+
+  /// No description provided for @pulsePlanReached.
+  ///
+  /// In de, this message translates to:
+  /// **'PLANPAUSE ERREICHT'**
+  String get pulsePlanReached;
+
+  /// No description provided for @pulseFalling.
+  ///
+  /// In de, this message translates to:
+  /// **'fällt · −{bpm} in 30 s'**
+  String pulseFalling(int bpm);
+
+  /// No description provided for @pulseRising.
+  ///
+  /// In de, this message translates to:
+  /// **'steigt · +{bpm} in 30 s'**
+  String pulseRising(int bpm);
+
+  /// No description provided for @pulseSteadyFor.
+  ///
+  /// In de, this message translates to:
+  /// **'stabil seit {time}'**
+  String pulseSteadyFor(String time);
+
+  /// No description provided for @pulseSteady.
+  ///
+  /// In de, this message translates to:
+  /// **'stabil'**
+  String get pulseSteady;
+
+  /// No description provided for @pulseLost.
+  ///
+  /// In de, this message translates to:
+  /// **'vor {seconds} s · kein Signal'**
+  String pulseLost(int seconds);
+
+  /// No description provided for @pulseChartSet.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz'**
+  String get pulseChartSet;
+
+  /// No description provided for @pulseChartSetEnd.
+  ///
+  /// In de, this message translates to:
+  /// **'Satzende'**
+  String get pulseChartSetEnd;
+
+  /// No description provided for @pulseChartRestEnd.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausenende'**
+  String get pulseChartRestEnd;
+
+  /// No description provided for @pulsePlateau.
+  ///
+  /// In de, this message translates to:
+  /// **'Plateau · {time}'**
+  String pulsePlateau(String time);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

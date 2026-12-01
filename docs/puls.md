@@ -34,6 +34,9 @@ die Obergrenze. Die normale Demo ist unter `http://localhost:8091/` erreichbar.
   können ausgewählt werden.
 - Health Connect / Apple Health sind für Echtzeit zu langsam (Zepp synchronisiert verzögert, in Paketen). Siehe auch WP8e in [android.md](android.md).
 - Beim Verlassen der Trainingsansicht trennt FerroLog die Sensorverbindung.
+- **Automatisch verbinden** (umgesetzt): Der zuletzt verbundene Sensor (`pulse.sensorId`) wird beim Öffnen
+  des Trainings und danach alle 30 s still versucht, solange keiner verbunden ist. Nach manuellem Trennen
+  nicht mehr, bis man das Training neu öffnet. Nicht im Web (Browser verbindet nur per Klick).
 - Wenn das Betriebssystem die App im Hintergrund anhält, kann der native
   Pausentimer bei aktivem Sensor bis zur Obergrenze weiterlaufen.
 - Am Oberarm tragen: am Handgelenk verfälscht das Greifen die optische Messung.
@@ -52,7 +55,14 @@ die Obergrenze. Die normale Demo ist unter `http://localhost:8091/` erreichbar.
 
 ## Während
 
-- **Live-Puls** in der Live-Leiste neben der Pausenzeit.
+- **Live-Puls** (umgesetzt): Mit Pulssensor (oder `?pulse`) ersetzt ein 196 px hohes Panel die Live-Leiste
+  ([pulse_live.dart](../lib/pulse_live.dart), [Design](https://claude.ai/artifact/47DpaZRT9tm7YBG9qMkaqB), Seite v2,
+  Variante A): Status, Pausenzeit, Puls mit Trend und Kurve. Gelb = Satz (Ende = Tipp, Beginn geschätzt),
+  blau = Pause bis Pausenende, gelb schraffiert = danach; Spitze seit Satzende, Klammer bei Plateau
+  (≥ 30 s, höchster und tiefster Wert ≤ 8 bpm auseinander; Trend erst ab 8 bpm in 30 s,
+  am echten Gurt kalibriert: Ruhepuls schwankt um 7 bpm). Fenster bis Plan + 0:30, wächst in 30-s-Schritten. Ohne Signal letzter Wert grau.
+  Nach der Planpause blau „Planpause erreicht“ statt orange/rot; ohne Sensor bleibt die alte Leiste.
+  Panel immer gleich hoch, damit die Liste beim Tippen nicht springt. Kurve aus den 5-s-Werten plus aktuellem Wert.
 - **Dynamische Pausen** (Timer in [lib/session.dart](../lib/session.dart), `restTarget` / `restLeft`):
   - Geplante Pause (`restSeconds` / `failRestSeconds`) bleibt die Mindestpause.
   - Danach „los“, sobald der Puls unter eine Schwelle fällt: fester Wert (z. B. 110 bpm) oder Abfall um X Schläge seit Satzende.

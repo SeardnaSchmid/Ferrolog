@@ -1220,7 +1220,7 @@
   "time": "Zeit",
   "sets": "Sätze",
   "tapSetToChange": "Satz antippen zum Ändern",
-  "thisTrainingTap": "Dieses Training · antippen zum Ändern",
+  "thisTrainingTap": "Sätze nur heute, Gewicht auch im Plan · antippen",
   "nextTrainingTap": "Nächstes Training · antippen zum Ändern",
   "timeRange": "Zeit-Spanne",
   "repRange": "Wiederholungs-Spanne",
@@ -2727,5 +2727,50 @@
   "loadSourceSet": "in der Übung festgelegt",
   "loadSourcePlates": "aus den Scheiben",
   "loadSourceLearned": "aus den bisherigen Gewichten",
-  "loadSourceGuess": "Standard"
+  "loadSourceGuess": "Standard",
+  "pulsePlanReached": "PLANPAUSE ERREICHT",
+  "pulseFalling": "fällt · −{bpm} in 30 s",
+  "@pulseFalling": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseRising": "steigt · +{bpm} in 30 s",
+  "@pulseRising": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseSteadyFor": "stabil seit {time}",
+  "@pulseSteadyFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pulseSteady": "stabil",
+  "pulseLost": "vor {seconds} s · kein Signal",
+  "@pulseLost": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseChartSet": "Satz",
+  "pulseChartSetEnd": "Satzende",
+  "pulseChartRestEnd": "Pausenende",
+  "pulsePlateau": "Plateau · {time}",
+  "@pulsePlateau": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

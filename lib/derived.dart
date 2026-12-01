@@ -66,9 +66,10 @@ Map<String, dynamic> derivedStats(DateTime now) {
       for (final e in w.exercises)
         if (!e.cardio && !e.noWeight) e.name: e.weight,
   };
+  final histories = store.exerciseHistories();
   final exercises = [
-    for (final name in store.loggedExercises)
-      if (store.historyOf(name) case final h when h.isNotEmpty && !h.last.$2.cardio)
+    for (final name in histories.keys.toList()..sort())
+      if (histories[name] case final h? when !h.last.$2.cardio)
         () {
           final e1rm = [for (final (_, l) in h) estimated1rm(l)];
           final bodyweight = h.every((x) => x.$2.weight == 0);
@@ -115,13 +116,13 @@ Map<String, dynamic> derivedStats(DateTime now) {
 
   Map<String, double> perMuscle(int days) {
     final recent = [for (final s in sessions) if (now.difference(s.date).inDays < days) s];
-    final weeks = periodStats(sessions, now, days: days).weeks;
+    final weeks = weeksCoveredBy(recent, now);
     return {for (final e in setsPerSingleMuscle(recent).entries) e.key.label: r1(e.value / weeks)};
   }
 
   final pace = currentPace();
   final recent = [for (final s in sessions) if (now.difference(s.date).inDays < balanceDays) s];
-  final weeks = periodStats(sessions, now, days: balanceDays).weeks;
+  final weeks = weeksCoveredBy(recent, now);
   return {
     'about': derivedFormat,
     'periods': {'30d': period(30), '90d': period(90), '365d': period(365), 'all': period(null)},

@@ -1278,18 +1278,27 @@ class _HistoryListState extends State<HistoryList> {
   Widget build(BuildContext context) {
     if (store.sessions.isEmpty) return Center(child: Text(tr.noTrainingsYet));
     final c = Theme.of(context).colorScheme;
-    final inMonth = store.sessions.where((s) => s.date.year == month.year && s.date.month == month.month).toList();
+    final inMonth = <Session>[];
+    final countsByDay = <(int, int, int), int>{};
+    final year = month.year, monthNumber = month.month;
+    for (final session in store.sessions) {
+      final date = session.date;
+      final dayKey = (date.year, date.month, date.day);
+      if (dayKey.$1 == year && dayKey.$2 == monthNumber) inMonth.add(session);
+      countsByDay.update(dayKey, (count) => count + 1, ifAbsent: () => 1);
+    }
     final shown = day == null ? inMonth : inMonth.where((s) => sameDay(s.date, day!)).toList();
     final first = month.subtract(Duration(days: month.weekday - 1)); // Monday on or before the 1st
     final today = DateTime.now();
     final goal = weeklyGoal.value;
     final streak = streakWeeks(store.sessions.map((s) => s.date), today, perWeek: goal);
-    final thisWeek = store.sessions.where((s) => mondayOf(s.date) == mondayOf(today)).length;
+    final monday = mondayOf(today);
+    final thisWeek = store.sessions.where((s) => mondayOf(s.date) == monday).length;
 
     Widget cell(DateTime d) {
       // Days of the neighbouring months show their trainings too (dimmed), so a streak week
       // spanning two months doesn't look empty.
-      final count = store.sessions.where((s) => sameDay(s.date, d)).length;
+      final count = countsByDay[(d.year, d.month, d.day)] ?? 0;
       final other = d.month != month.month;
       var (bg, fg) = count == 0
           ? (Colors.transparent, other ? c.outlineVariant : c.onSurfaceVariant)

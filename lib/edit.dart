@@ -381,7 +381,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
 
   double get step => store.loadStepOf(e).$1;
 
-  bool get invalidFixedStep => !widget.forTraining && !e.cardio && !noWeight && !e.auto && e.loadStep != null &&
+  bool get invalidFixedStep => !e.cardio && !noWeight && !e.auto && e.loadStep != null &&
       ((e.up && !fitsLoadStep(e.increment, step)) || (e.down && !fitsLoadStep(e.decrement, step)));
 
   /// Distance goal ± 0,5 (km or mi), never below 0,5.
@@ -844,11 +844,11 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Text(tr.adjustWeight, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.primary)),
-                  if (e.auto && !widget.forTraining)
+                  if (e.auto)
                     infoButton(tr.autoHelp, e.timed ? tr.autoHintTimed : tr.autoHintReps, autoRules),
                 ]),
                 loadStepPicker(muted),
-                if (!widget.forTraining) ...[
+                ...[
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
@@ -925,7 +925,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
               ]),
             ),
           ],
-          if (!widget.forTraining) ...[
+          ...[
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(14),

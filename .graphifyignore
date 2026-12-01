@@ -1,0 +1,19 @@
+# Keep the shared graph strictly code-only, including hook-triggered rebuilds.
+**/*.md
+**/*.mdx
+**/*.txt
+**/*.rst
+**/*.html
+**/*.pdf
+**/*.docx
+**/*.xlsx
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.gif
+**/*.webp
+**/*.svg
+
+# Flutter-generated localization wrappers; source strings live in the ARB files.
+lib/l10n/app_localizations.dart
+lib/l10n/app_localizations_*.dart
