@@ -128,7 +128,11 @@ class _StatsPageState extends State<StatsPage> {
   @override
   Widget build(BuildContext context) {
     final sessions = store.sessions;
-    if (sessions.isEmpty) return Center(child: Text(tr.statsEmpty));
+    final goals = {
+      for (final muscle in Muscle.values)
+        muscle: ?prefs.getInt(_muscleGoalKey(muscle)),
+    };
+    if (sessions.isEmpty && goals.isEmpty) return Center(child: Text(tr.statsEmpty));
     final now = DateTime.now();
     final from = periodStart(days);
     final inPeriod = [for (final s in sessions) if (from == null || s.date.isAfter(from)) s];
@@ -145,7 +149,7 @@ class _StatsPageState extends State<StatsPage> {
         if (inPeriod.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(tr.noTrainingInPeriod, textAlign: TextAlign.center, style: small),
+            child: Text(sessions.isEmpty ? tr.statsEmpty : tr.noTrainingInPeriod, textAlign: TextAlign.center, style: small),
           ),
         if (inPeriod.isNotEmpty) ...[
           // By the question asked: do I keep at it, do I get stronger, what do I train, how evenly. The
@@ -153,7 +157,7 @@ class _StatsPageState extends State<StatsPage> {
           KeyedSubtree(key: weeksKey, child: figures(sessions, now, p, c, small)),
           ?progressSection(from, c, small),
         ],
-        musclesSection(inPeriod, p.weeks, sessions, now, c, small),
+        musclesSection(inPeriod, p.weeks, sessions, now, goals, c, small),
         if (inPeriod.isNotEmpty) ...[
           if (balanceSection(sessions, now) case final b?) KeyedSubtree(key: balanceKey, child: b),
           exercisesSection(from, now, c, small),
@@ -630,13 +634,9 @@ class _StatsPageState extends State<StatsPage> {
 
   /// Period averages for the bars, calendar-week totals for personal goals.
   Widget musclesSection(List<Session> sessions, double weeks, List<Session> allSessions, DateTime now,
-      ColorScheme c, TextStyle small) {
+      Map<Muscle, int> goals, ColorScheme c, TextStyle small) {
     final perWeek = {
       for (final e in setsPerSingleMuscle(sessions).entries) e.key: weeks > 0 ? e.value / weeks : 0.0,
-    };
-    final goals = {
-      for (final muscle in Muscle.values)
-        muscle: ?prefs.getInt(_muscleGoalKey(muscle)),
     };
     if (goals.isEmpty && perWeek.values.every((v) => v == 0)) return const SizedBox();
     final thisWeek = setsPerMuscleThisWeek(allSessions, now);

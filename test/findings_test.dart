@@ -427,4 +427,30 @@ void main() {
     expect(find.text('✓ Wochenziel erreicht'), findsNothing);
   });
 
+  testWidgets('a saved muscle goal stays editable after the last workout is deleted', (tester) async {
+    store.sessions.clear();
+    const goalKey = 'stats.muscleGoal.chest';
+    await prefs.setInt(goalKey, 10);
+    addTearDown(() => prefs.remove(goalKey));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: StatsPage())));
+
+    final progress = find.text('Diese Woche: 0/10 Sätze');
+    await tester.scrollUntilVisible(progress, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(progress);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Wochenziel · 10 Sätze'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '8');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(prefs.getInt(goalKey), 8);
+    expect(find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text('Diese Woche: 0/8 Sätze'),
+    ), findsOneWidget);
+    expect(find.text('✓ Wochenziel erreicht'), findsNothing);
+  });
+
 }
