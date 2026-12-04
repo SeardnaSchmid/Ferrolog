@@ -1991,9 +1991,21 @@
   "muscleGoalHelp": "Leer lassen, um das Ziel zu entfernen.",
   "muscleGoalInvalid": "Gib eine ganze Zahl größer als null ein.",
   "muscleGoalValue": "Wochenziel · {n, plural, =1{1 Satz} other{{n} Sätze}}",
+  "muscleAvgPerWeek": "Ø pro Woche",
+  "muscleGoalProgress": "Diese Woche: {done}/{goal} Sätze",
+  "@muscleGoalProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
   "muscleGoalReached": "✓ Wochenziel erreicht",
   "musclesNote": "Kraftprogramme wie 5×5 lassen bewusst Muskeln aus. Hilfsmuskeln zählen halb.",
-  "setsPerWeek": "{n} Sätze pro Woche",
+  "setsPerWeek": "Ø {n} Sätze pro Woche im gewählten Zeitraum",
   "@setsPerWeek": {
     "placeholders": {
       "n": {
