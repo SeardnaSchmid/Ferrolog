@@ -2980,7 +2980,7 @@ abstract class L10n {
   /// No description provided for @stripWaitingForPulse.
   ///
   /// In de, this message translates to:
-  /// **'WARTE AUF PULS'**
+  /// **'Puls noch hoch'**
   String get stripWaitingForPulse;
 
   /// No description provided for @simulatedPulse.
@@ -2988,12 +2988,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'{bpm} bpm (sim.)'**
   String simulatedPulse(int bpm);
-
-  /// No description provided for @pulseRestTarget.
-  ///
-  /// In de, this message translates to:
-  /// **'Unter {bpm} bpm oder bei 0:00'**
-  String pulseRestTarget(int bpm);
 
   /// No description provided for @pulseSensor.
   ///
@@ -4570,7 +4564,7 @@ abstract class L10n {
   /// No description provided for @restPulseHint.
   ///
   /// In de, this message translates to:
-  /// **'Mit Pulssensor: verlängert die Pause, solange der Puls über 110 liegt, höchstens auf das Doppelte.'**
+  /// **'Zeigt nach der Pause einen Hinweis, wenn dein Puls noch bei 110 bpm oder höher liegt.'**
   String get restPulseHint;
 
   /// No description provided for @restSuggestShorter.
@@ -4702,7 +4696,7 @@ abstract class L10n {
   /// No description provided for @restPulseInfo.
   ///
   /// In de, this message translates to:
-  /// **'Nur mit verbundenem Pulssensor.\n\nDie geplante Pause ist das Minimum. Ist dein Puls am Ende noch über 110, läuft sie weiter, bis er darunter fällt, höchstens bis zur doppelten Pause. Fällt er früher unter 110, endet die Pause trotzdem erst zur geplanten Zeit. Der Puls verkürzt nie.\n\nKürzer wird eine Pause nur über Smart: Schaffst du einen Satz mehrmals sicher, wird die Pause davor von selbst kürzer.\n\nIndirekt hängt beides zusammen: Smart misst die Pause, die du wirklich gemacht hast. Verlängert der Puls oft und gelingen die Sätze danach, kann das eine längere Pause stützen.\n\nWarum nicht kürzer bei schnellem Puls? Ein niedriger Puls heißt nicht, dass die Muskeln erholt sind. Gerade bei schweren Sätzen zählt vor allem die Muskel-Erholung.\n\nOhne Sensor oder Messung bleibt es bei der geplanten Pause.'**
+  /// **'Nur mit verbundenem Pulssensor.\n\nDer Countdown und die Töne oder Vibrationen folgen immer der eingestellten Pause. Liegt dein Puls danach noch bei mindestens 110 bpm, zeigt FerroLog „Puls noch hoch“. Der Hinweis verschwindet, sobald der Puls darunter fällt, das Signal fehlt oder die doppelte Pausenzeit erreicht ist. Du kannst jederzeit mit dem nächsten Satz beginnen.\n\nSmart wertet weiterhin die tatsächlich genommene Pause aus.'**
   String get restPulseInfo;
 
   /// No description provided for @restResetBody.
@@ -4890,12 +4884,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Standard'**
   String get loadSourceGuess;
-
-  /// No description provided for @pulsePlanReached.
-  ///
-  /// In de, this message translates to:
-  /// **'PLANPAUSE ERREICHT'**
-  String get pulsePlanReached;
 
   /// No description provided for @pulseFalling.
   ///

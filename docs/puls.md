@@ -11,21 +11,20 @@ sie auch mit simulierten Werten testbar.
 2. In FerroLog ein Training öffnen, oben auf das Bluetooth-Symbol tippen
    und den Helio Strap auswählen. Sobald Messwerte eintreffen, zeigt die
    Live-Leiste den Puls an.
-3. Einen Satz loggen. Wenn der Puls nach Ablauf der Mindestpause noch bei
-   mindestens 110 bpm liegt, wartet FerroLog höchstens bis zur doppelten
-   Pausendauer. Fehlt das Signal fünf Sekunden lang oder bricht die
-   Verbindung ab, gilt die Mindestpause. Ist sie schon abgelaufen,
-   erscheint sofort „LOS“.
+3. Einen Satz loggen. Countdown und Pausensignal laufen wie geplant, auch
+   bei hohem Puls. Liegt der Puls danach noch bei mindestens 110 bpm, erscheint
+   „Puls noch hoch“. Der Hinweis verschwindet unterhalb der Schwelle, bei
+   Signalverlust oder nach der doppelten geplanten Pausenzeit, ohne weiteres
+   Signal. Der nächste Satz kann wie gewohnt jederzeit begonnen werden.
 
 Für echte Messwerte im Browser die Web-Demo ohne `?pulse` in einem Browser
 mit Web Bluetooth öffnen. Der Android-Testbuild verwendet die native
 Bluetooth-Verbindung.
 
 Nach dem Loggen eines Satzes fällt der simulierte Puls von 150 bpm alle vier
-Sekunden um 1 bpm. Die Pause endet frühestens nach der geplanten Dauer,
-sobald der Puls unter 110 bpm fällt, spätestens nach der doppelten geplanten
-Dauer. Mit 90 Sekunden geplanter Pause greift die Pulsschwelle, mit 30 Sekunden
-die Obergrenze. Die normale Demo ist unter `http://localhost:8091/` erreichbar.
+Sekunden um 1 bpm. Nach 90 Sekunden geplanter Pause endet der Hinweis
+beim Unterschreiten der Pulsschwelle, nach 30 Sekunden geplanter Pause greift
+die Obergrenze für den Hinweis. Die normale Demo ist unter `http://localhost:8091/` erreichbar.
 
 ## Quelle: Amazfit Helio Strap per Bluetooth
 
@@ -33,12 +32,16 @@ die Obergrenze. Die normale Demo ist unter `http://localhost:8091/` erreichbar.
   (`0x180D`, Messwerte über `0x2A37`). Auch Brustgurte mit diesem Dienst
   können ausgewählt werden.
 - Health Connect / Apple Health sind für Echtzeit zu langsam (Zepp synchronisiert verzögert, in Paketen). Siehe auch WP8e in [android.md](android.md).
-- Beim Verlassen der Trainingsansicht trennt FerroLog die Sensorverbindung.
+- Die Sensorverbindung und Aufzeichnung gehören zum laufenden Training. Beim
+  Wechsel zur Workout-Übersicht oder in den Editor läuft die Aufzeichnung in der
+  geöffneten App weiter. Reißt die Verbindung ab, versucht die App auch dort,
+  den zuletzt verbundenen Sensor automatisch wieder zu verbinden. Beenden,
+  Verwerfen oder manuelles Trennen stoppt die Aufzeichnung und weitere Versuche.
 - **Automatisch verbinden** (umgesetzt): Der zuletzt verbundene Sensor (`pulse.sensorId`) wird beim Öffnen
-  des Trainings und danach alle 30 s still versucht, solange keiner verbunden ist. Nach manuellem Trennen
-  nicht mehr, bis man das Training neu öffnet. Nicht im Web (Browser verbindet nur per Klick).
+  des Trainings und danach bei Bedarf frühestens alle 30 s still versucht, auch im Editor. Nach manuellem
+  Trennen erst wieder nach einer neuen Sensorauswahl oder im nächsten Training. Nicht im Web (Browser verbindet nur per Klick).
 - Wenn das Betriebssystem die App im Hintergrund anhält, kann der native
-  Pausentimer bei aktivem Sensor bis zur Obergrenze weiterlaufen.
+  Pausentimer unabhängig vom Sensor nach der geplanten Dauer signalisieren.
 - Am Oberarm tragen: am Handgelenk verfälscht das Greifen die optische Messung.
 - Android und iOS fragen die Bluetooth-Berechtigung beim Verbinden an.
 
@@ -61,13 +64,11 @@ die Obergrenze. Die normale Demo ist unter `http://localhost:8091/` erreichbar.
   blau = Pause bis Pausenende, gelb schraffiert = danach; Spitze seit Satzende, Klammer bei Plateau
   (≥ 30 s, höchster und tiefster Wert ≤ 8 bpm auseinander; Trend erst ab 8 bpm in 30 s,
   am echten Gurt kalibriert: Ruhepuls schwankt um 7 bpm). Fenster bis Plan + 0:30, wächst in 30-s-Schritten. Ohne Signal letzter Wert grau.
-  Nach der Planpause blau „Planpause erreicht“ statt orange/rot; ohne Sensor bleibt die alte Leiste.
+  Die üblichen Timerzustände bleiben aktiv; nach der Planpause erscheint bei Bedarf „Puls noch hoch“.
   Panel immer gleich hoch, damit die Liste beim Tippen nicht springt. Kurve aus den 5-s-Werten plus aktuellem Wert.
-- **Dynamische Pausen** (Timer in [lib/session.dart](../lib/session.dart), `restTarget` / `restLeft`):
-  - Geplante Pause (`restSeconds` / `failRestSeconds`) bleibt die Mindestpause.
-  - Danach „los“, sobald der Puls unter eine Schwelle fällt: fester Wert (z. B. 110 bpm) oder Abfall um X Schläge seit Satzende.
-  - Obergrenze (z. B. doppelte geplante Pause), falls der Puls nicht sinkt.
-  - Grund für die Mindestpause: Der Puls zeigt die Erholung von Herz und Kreislauf, nicht die der Muskeln. Bei schweren Sätzen brauchen die Muskeln oft länger.
+- **Pulshinweis nach der Pause** (Timer in [lib/session.dart](../lib/session.dart)):
+  - Countdown und Signale folgen der geplanten Pause (`restSeconds` / `failRestSeconds`), auch mit Smart.
+  - Danach ist ein hoher Puls nur ein Hinweis. Smart wertet die tatsächlich genommene Pause weiterhin aus.
 - **Pro Satz speichern:** Spitzenpuls und Abfall in 60 s nach Satzende.
 - **Cardio:** Zielzone (z. B. Zone 2), Vibration bei darüber oder darunter.
 - Optional: vorsichtige Warnung bei ungewöhnlich hohem Puls, ohne medizinischen Anspruch.
@@ -188,7 +189,7 @@ leitet FerroLog die Satzart aus der Übung ab:
    1. Reserve nur dem letzten Satz und nicht schwereren Sätzen zurechnen (umgesetzt, siehe [Auto-Modus](auto-modus.md) Q4).
    2. Pausenbeobachtungen aus `doneAt` rekonstruieren und verwerfen wie oben (umgesetzt: `restObservations` und `restAboutLabel` in [timing.dart](../lib/timing.dart), noch ohne Anzeige). Jede Beobachtung trägt Satzposition, Soll/Ist, Last, geschätzte Pause, Pausenart (normal/nach Fehlversuch), geplante Pause, ob die Sätze davor ihr Ziel erreichten, RIR nur beim letzten Satz und `regular` (falsch bei Ersatz/zusätzlich, Wiedereinstieg, Schmerzen, schlechtem Tag, leichteren/fehlenden Sätzen). Vergleich gleicher Last und Deload-Ausschluss folgen in 3.3.
    3. Einmal-Test „Verlängern vor Satz N“ im Rückblick, dann dauerhafte Übernahme mit Bestätigung (umgesetzt: [rest_learning.dart](../lib/rest_learning.dart), Karte im [Rückblick](../lib/recap.dart), Schalter „Pausen lernen“ pro Übung in der Pausen-Karte (`Exercise.learnRest`; neue Grundübungen an, sonst aus), darunter ein anstehender Test und gelernte Pausen, je mit ✕). Nur der letzte Satz, nur gleiche Last, gleiches Ziel und gleiche Satzzahl wie im aktuellen Plan, nur reguläre Trainings mit allen Sätzen davor geschafft, ohne Pause nach Fehlversuch und ohne Deload. Pausen in 30-s-Stufen; liegt eine Pause höchstens 5 s an einer Stufengrenze und würde die andere Zuordnung das Ergebnis drehen, kein Vorschlag. Vorschlag, wenn kurze und lange Stufe je ≥ 3 Tage haben, die kurze ≥ 2 Fehlversuche und die lange eine höhere Erfolgsquote; nur länger als die aktuelle Pause, höchstens 5 Min. „Einmal testen“ speichert `restTrial` (Satz, Sekunden, Last, Ziel, seit); das nächste Training setzt ihn, wenn Last, Ziel und Satzzahl noch passen (nicht beim Wiedereinstieg), die Fehlversuchspause hat Vorrang. Ergebnis steht im Rückblick des Testtrainings. Nach ≥ 2 erfolgreichen Tests fragt die Karte nach Übernahme in `setRests` (sichtbar und löschbar beim Bearbeiten der Übung). „Beibehalten“/„Nicht übernehmen“ merkt das Datum, derselbe Vorschlag kommt erst mit neueren Trainings wieder. Nur eine Pause gleich oft: Hinweis, dass Vergleich fehlt. Einschränkung: bei linearer Steigerung hebt ein Erfolg die Last, gleiche Last kommt vor allem bei Plateaus und Deload-Zyklen vor; Schwellen auf echten Daten kalibrieren. Offen: Position der Übung im Training (Kreuzheben zuerst vs. zuletzt) ändert die Ermüdung; Vergleich bisher ohne Position.
-   4. Allgemein optimieren nach [Arbeitsanweisung](adaptive-pausen-und-progression.md) (umgesetzt): Pausen-Karte wie „Gewicht und Steigerung“ mit Umschalter **Intelligent / Fest** (`learnRest`) und aufklappbarer Erklärung; Fest = eingetragene Zeiten gelten, gelernte `setRests` werden ignoriert (bleiben gespeichert). Alle Pausen zwischen Arbeitssätzen, nicht nur vor dem letzten. Reihenfolge: länger (spätester Satz zuerst, Schwellen wie 3.3) → kürzer aus Historie (Stufe unter der aktuellen, ≥ Untergrenze 2:00 bei ≤ 5 Wdh., sonst 1:00, ≥ 3 Tage, dort jedes Mal ganze Übung geschafft und Reserve ≠ 0) → Kürzer-Versuch (letzte 4 vergleichbare Trainings gleichmäßig geschafft, Reserve ≥ 2 wo beantwortet: 30 s kürzer vor der längsten Pause). Neue Last/Ziel/Deload: keine vergleichbaren Trainings, also bewährte Pausen, kein Test. Test gilt als gelungen, wenn die ganze Übung geschafft ist und die Gesamtwiederholungen nicht unter dem Median der üblichen Trainings liegen (wichtig bei Bereichen). Schalter „Herzfrequenz berücksichtigen“ (`restPulse`, Standard an = bisheriges Verhalten) steuert pro Übung die pulsabhängige Verlängerung. Abweichung: Schalter in beiden Modi sichtbar, nicht nur in Intelligent. Offen: Fehlversuchspause lernt noch nicht (Startwert gilt), Puls-Lernen (Abschnitt 5) später. Position der Übung: siehe 3.5.
+   4. Allgemein optimieren nach [Arbeitsanweisung](adaptive-pausen-und-progression.md) (umgesetzt): Pausen-Karte wie „Gewicht und Steigerung“ mit Umschalter **Intelligent / Fest** (`learnRest`) und aufklappbarer Erklärung; Fest = eingetragene Zeiten gelten, gelernte `setRests` werden ignoriert (bleiben gespeichert). Alle Pausen zwischen Arbeitssätzen, nicht nur vor dem letzten. Reihenfolge: länger (spätester Satz zuerst, Schwellen wie 3.3) → kürzer aus Historie (Stufe unter der aktuellen, ≥ Untergrenze 2:00 bei ≤ 5 Wdh., sonst 1:00, ≥ 3 Tage, dort jedes Mal ganze Übung geschafft und Reserve ≠ 0) → Kürzer-Versuch (letzte 4 vergleichbare Trainings gleichmäßig geschafft, Reserve ≥ 2 wo beantwortet: 30 s kürzer vor der längsten Pause). Neue Last/Ziel/Deload: keine vergleichbaren Trainings, also bewährte Pausen, kein Test. Test gilt als gelungen, wenn die ganze Übung geschafft ist und die Gesamtwiederholungen nicht unter dem Median der üblichen Trainings liegen (wichtig bei Bereichen). Schalter „Herzfrequenz berücksichtigen“ (`restPulse`, Standard an = bisheriges Verhalten) steuert pro Übung den Pulshinweis nach der Pause. Abweichung: Schalter in beiden Modi sichtbar, nicht nur in Intelligent. Offen: Fehlversuchspause lernt noch nicht (Startwert gilt), Puls-Lernen (Abschnitt 5) später. Position der Übung: siehe 3.5.
    5. Faire Vergleiche nach tatsächlicher Reihenfolge (umgesetzt, [rest_learning.dart](../lib/rest_learning.dart) `preloadOf`): Reihenfolge wechselt oft (Maschinen belegt), daher zählt `doneAt`, nicht die Planposition. Vorbelastung = Arbeitssätze anderer Übungen vor dem Satz mit gemeinsamem **Hauptmuskel** (jeder Satz einmal): **ohne** (0–1, Daten schließen 2 aus), **vorbelastet** (≥ 2, Pilotregel `preloadMinSets`), **unbekannt** (fehlende Zeitstempel/Muskeln könnten es ändern). Bestimmt am ersten und letzten Satz; verschieden (verschachtelt mit überlappender Übung) → unbekannt, satzweise Neubewertung später. Unbekannt stützt und widerlegt nichts. **Länger** nur, wenn eine Stufe es allein zeigt; zeigt die andere, ebenfalls belegte Stufe das Gegenteil → warten (verhindert: frisch+lang gelingt, vorbelastet+kurz scheitert). **Kürzer** nur mit Belegen in jeder regelmäßigen Stufe (≥ 25 % der letzten 8 bekannten Trainings); asymmetrisch, weil kürzer Sätze kostet, länger nur Zeit. **Kürzer-Versuch**: letzte 4 Trainings mit bekannter Stufe. **Test**: gelungen / nicht gelungen / **Vergleich fehlt** (keine übliche Einheit gleicher Stufe oder Stufe unbekannt; kein Rückfall auf alle Trainings, zählt nicht zur Übernahme, im Rückblick sichtbar mit „nach 3 Sätzen Dips“). Übernahme kürzerer Pausen braucht einen gelungenen Test je regelmäßiger Stufe. Fehler behoben: Testläufe zählen nur bei gleicher Last, gleichen Zielen, gleichem Satzschema, regulär, ohne Deload (vorher zählten alte leichtere Tests mit). Konstante Reihenfolge = eine Stufe = Verhalten wie vorher. Karte: im Smart-Modus „Aktuell vor jedem Satz“ als Satz-Kacheln wie in der Sätze-Karte (oben Wdh. × Last, unten die Pause davor; Satz 1 „Start“, gelernte ✦ in Primärfarbe, Tippen fragt und setzt auf Startwert zurück), darunter Chips als „Startwert“; „Herzfrequenz berücksichtigen“ direkt unter dem Umschalter (im Fest-Modus unten) mit Info-Dialog; Kopf zeigt Spanne. Erklärungen nur noch als ⓘ-Dialog (`infoButton`): neben „Pause“ im Smart-Modus, neben „Gewicht und Steigerung“ im Automatik-Modus, beim Puls-Schalter; die aufklappbaren „So funktioniert …“-Kacheln sind weg. Demo: jedes dritte B-Training der letzten 2 Monate mit Kreuzheben vor den Kniebeugen. Später: getrennte Pausen je Stufe, satzweise Neubewertung, „Pulsverlauf als zusätzliches Signal für die Satzbereitschaft“.
    6. Vollautomatisch, ohne Test (27.11.2026, ersetzt Test und Übernahme aus 3): Öffnet sich der Rückblick des letzten Trainings eines Workouts, stellt Smart die vorgeschlagene Pause sofort in `setRests` ein (`autoRestStep`; ein alter Test, der schon 2× gelang, wird übernommen; alte geplante Tests werden verworfen). Höchstens eine Änderung pro Training (`restDeclined` = Trainingsdatum). Eine Änderung, die schlechter läuft, korrigieren dieselben Regeln mit den folgenden Trainings. Karte: Begründung + „Ab jetzt 4:00.“ mit „Rückgängig“ (`undoRestStep`). Hinweis „fehlen noch unterschiedliche Pausen“ entfällt. Hilfetexte ohne „Test“. Bearbeiten/Löschen (27.11.2026): `planBefore` merkt pro Übung auch `setRests` und `restDeclined` (JSON `learned`). Löschen des letzten Trainings stellt beides zurück; Bearbeiten (oder Tags/Stimmung ändern) stellt zurück und rechnet die Pause aus dem geänderten Training neu, außer die Änderung wurde rückgängig gemacht. Ältere Trainings ohne `learned`: Pausen bleiben.
 4. Lernende Pausen mit Puls, zuerst nur im Hintergrund prüfen.

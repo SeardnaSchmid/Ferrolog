@@ -1756,16 +1756,11 @@ class L10nEn extends L10n {
   String get stripRest => 'REST';
 
   @override
-  String get stripWaitingForPulse => 'WAITING FOR HEART RATE';
+  String get stripWaitingForPulse => 'Heart rate still high';
 
   @override
   String simulatedPulse(int bpm) {
     return '$bpm bpm (sim.)';
-  }
-
-  @override
-  String pulseRestTarget(int bpm) {
-    return 'Below $bpm bpm or at 0:00';
   }
 
   @override
@@ -2825,7 +2820,7 @@ class L10nEn extends L10n {
 
   @override
   String get restPulseHint =>
-      'With a heart rate sensor: extends the rest while your pulse is above 110, at most to double.';
+      'After the rest, shows a hint if your heart rate is still 110 bpm or higher.';
 
   @override
   String restSuggestShorter(
@@ -2917,7 +2912,7 @@ class L10nEn extends L10n {
 
   @override
   String get restPulseInfo =>
-      'Only with a connected heart rate sensor.\n\nThe planned rest is the minimum. If your pulse is still above 110 at the end, the rest keeps going until it drops below, at most to double the rest. If it drops below 110 earlier, the rest still ends at the planned time. Heart rate never shortens it.\n\nA rest only gets shorter through Smart: if you make a set reliably several times, the rest before it gets shorter on its own.\n\nThe two are linked indirectly: Smart measures the rest you actually took. If the pulse often extends it and the sets go well afterwards, that can back a longer rest.\n\nWhy not shorter when your pulse drops fast? A low pulse doesn\'t mean your muscles have recovered. Especially for heavy sets, muscle recovery is what counts.\n\nWithout a sensor or a reading, the planned rest stays.';
+      'Only with a connected heart rate sensor.\n\nThe countdown, sounds and vibrations always follow the planned rest. If your heart rate is still at least 110 bpm afterwards, FerroLog shows “Heart rate still high”. The hint disappears when it drops below that, when the signal is lost, or at twice the planned rest. You can start the next set at any time.\n\nSmart still uses the rest you actually took.';
 
   @override
   String restResetBody(int set, String learned, String start) {
@@ -3053,9 +3048,6 @@ class L10nEn extends L10n {
 
   @override
   String get loadSourceGuess => 'default';
-
-  @override
-  String get pulsePlanReached => 'PLANNED REST DONE';
 
   @override
   String pulseFalling(int bpm) {

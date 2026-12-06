@@ -1757,16 +1757,11 @@ class L10nDe extends L10n {
   String get stripRest => 'PAUSE';
 
   @override
-  String get stripWaitingForPulse => 'WARTE AUF PULS';
+  String get stripWaitingForPulse => 'Puls noch hoch';
 
   @override
   String simulatedPulse(int bpm) {
     return '$bpm bpm (sim.)';
-  }
-
-  @override
-  String pulseRestTarget(int bpm) {
-    return 'Unter $bpm bpm oder bei 0:00';
   }
 
   @override
@@ -2826,7 +2821,7 @@ class L10nDe extends L10n {
 
   @override
   String get restPulseHint =>
-      'Mit Pulssensor: verlängert die Pause, solange der Puls über 110 liegt, höchstens auf das Doppelte.';
+      'Zeigt nach der Pause einen Hinweis, wenn dein Puls noch bei 110 bpm oder höher liegt.';
 
   @override
   String restSuggestShorter(
@@ -2918,7 +2913,7 @@ class L10nDe extends L10n {
 
   @override
   String get restPulseInfo =>
-      'Nur mit verbundenem Pulssensor.\n\nDie geplante Pause ist das Minimum. Ist dein Puls am Ende noch über 110, läuft sie weiter, bis er darunter fällt, höchstens bis zur doppelten Pause. Fällt er früher unter 110, endet die Pause trotzdem erst zur geplanten Zeit. Der Puls verkürzt nie.\n\nKürzer wird eine Pause nur über Smart: Schaffst du einen Satz mehrmals sicher, wird die Pause davor von selbst kürzer.\n\nIndirekt hängt beides zusammen: Smart misst die Pause, die du wirklich gemacht hast. Verlängert der Puls oft und gelingen die Sätze danach, kann das eine längere Pause stützen.\n\nWarum nicht kürzer bei schnellem Puls? Ein niedriger Puls heißt nicht, dass die Muskeln erholt sind. Gerade bei schweren Sätzen zählt vor allem die Muskel-Erholung.\n\nOhne Sensor oder Messung bleibt es bei der geplanten Pause.';
+      'Nur mit verbundenem Pulssensor.\n\nDer Countdown und die Töne oder Vibrationen folgen immer der eingestellten Pause. Liegt dein Puls danach noch bei mindestens 110 bpm, zeigt FerroLog „Puls noch hoch“. Der Hinweis verschwindet, sobald der Puls darunter fällt, das Signal fehlt oder die doppelte Pausenzeit erreicht ist. Du kannst jederzeit mit dem nächsten Satz beginnen.\n\nSmart wertet weiterhin die tatsächlich genommene Pause aus.';
 
   @override
   String restResetBody(int set, String learned, String start) {
@@ -3054,9 +3049,6 @@ class L10nDe extends L10n {
 
   @override
   String get loadSourceGuess => 'Standard';
-
-  @override
-  String get pulsePlanReached => 'PLANPAUSE ERREICHT';
 
   @override
   String pulseFalling(int bpm) {

@@ -1269,6 +1269,14 @@ class Store extends ChangeNotifier {
     s == null ? await _prefs.remove('$_key.active') : await _prefs.setString('$_key.active', jsonEncode(s.toJson()));
   }
 
+  /// Save samples without marking them as user activity or touching the native pause timer.
+  Future<void> recordActivePulse(Session s, int bpm, DateTime now) async {
+    if (active != s || !s.recordPulse(bpm, now)) return;
+    if (s.pulse.length % 6 == 0) {
+      await _prefs.setString('$_key.active', jsonEncode(s.toJson()));
+    }
+  }
+
   static Future<Store> open() async => Store(await SharedPreferences.getInstance());
 
   void _load(Map<String, dynamic> j) {
