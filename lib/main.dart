@@ -556,7 +556,7 @@ class _ActiveTrainingCardState extends State<ActiveTrainingCard> {
         title: s.workoutName,
         live: s,
         timed: {for (final l in s.exercises) if (l.timed) l.name},
-        rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, false, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
+        rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, null, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
         onTap: () => setState(() => expanded = false), // tap anywhere to collapse
         actions: [
           IconButton(
@@ -660,9 +660,8 @@ class WorkoutCard extends StatelessWidget {
       ].join(' · '),
       rows: [
         for (final e in workout.exercises)
-          // Weight went up when last time every set hit the target (the store already added the increment).
           (e.name, comeback.containsKey(e.name) ? store.comebackWeights(e, comeback[e.name]!) : e.weights,
-              List<int?>.filled(e.sets, null), e.repsPerSet, _improved(last, e), e.km, e.cardio),
+              List<int?>.filled(e.sets, null), e.repsPerSet, _changes(last, e, showWeight: !comeback.containsKey(e.name)), e.km, e.cardio),
       ],
       actions: [
         IconButton(
@@ -688,21 +687,66 @@ class WorkoutCard extends StatelessWidget {
     );
   }
 
-  static bool _improved(Session? last, Exercise e) {
-    final log = last?.exercises.where((l) => l.name == e.name).firstOrNull;
-    return log != null && log.succeeded && e.weight > log.weight;
+  PlanChanges? _changes(Session? last, Exercise e, {required bool showWeight}) {
+    if (last == null || e.cardio) return null;
+    final log = last.exercises
+        .where((l) => identical(planEntryOf(workout, last.exercises, l), e))
+        .firstOrNull;
+    if (log == null || log.setsDone == 0) return null;
+
+    // The local snapshot compares against the plan, not against a lighter set done on the day.
+    // Older/synced sessions have no snapshot. For weight, only compare when the result supports it.
+    final before =
+        workout.exercises.where((entry) => entry.name == e.name).length == 1
+        ? (last.planBefore?[e.name])
+        : null;
+    final weights = e.weights;
+    final targets = e.repsPerSet;
+    final beforeWeights =
+        before?.setWeights ??
+        (before == null
+            ? log.weights
+            : List.filled(log.weights.length, before.weight));
+    final beforeReps =
+        before?.auto?['setReps'] as List? ??
+        switch (before?.auto?['reps']) {
+          final int reps => List.filled(log.targets.length, reps),
+          _ => log.targets,
+        };
+    final fixedDelta = log.succeeded && e.up ? e.increment : !log.succeeded && e.down ? -e.decrement : 0.0;
+    final compareWeight = showWeight && (before != null || switch (log.progression) {
+      Progression.up || Progression.up2 || Progression.half || Progression.deload => true,
+      null => !e.auto && fixedDelta != 0 && weights.length == log.weights.length &&
+          weights.indexed.every((entry) => (entry.$2 - log.weights[entry.$1] - fixedDelta).abs() < 1e-6),
+      _ => false,
+    });
+    return (
+      weights: {
+        if (compareWeight)
+          for (final (i, w) in weights.indexed)
+            if (i < beforeWeights.length && (w - beforeWeights[i]).abs() > 1e-6)
+              i,
+      },
+      reps: {
+        for (final (i, r) in targets.indexed)
+          if (i < beforeReps.length && r != beforeReps[i]) i,
+      },
+    );
   }
 }
+
+/// The planned set indexes with a new weight or target after the last workout.
+typedef PlanChanges = ({Set<int> weights, Set<int> reps});
 
 /// A workout as compact rows: exercise name left, weight and joined rep pills right.
 class OverviewCard extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// (name, weight per set, reps done or null per set, target reps per set, weight went up, km, cardio).
+  /// (name, weight per set, reps done or null per set, target reps per set, plan changes, km, cardio).
   /// Cardio rows have one "set" whose reps are minutes; they show "25 Min · 5 km" instead of weights.
   /// A weight of 0 is shown as reps only.
-  final List<(String, List<double>, List<int?>, List<int>, bool, double?, bool)> rows;
+  final List<(String, List<double>, List<int?>, List<int>, PlanChanges?, double?, bool)> rows;
   final List<Widget> actions;
 
   /// The running training, if this card shows it: highlighted, with elapsed time and progress.
@@ -792,7 +836,7 @@ class OverviewCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              for (final (name, weights, reps, targets, up, km, cardio) in rows)
+              for (final (name, weights, reps, targets, changes, km, cardio) in rows)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(border: Border(bottom: line)),
@@ -829,36 +873,9 @@ class OverviewCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          for (final (i, (weight, sets)) in groupByWeight(weights).indexed)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (up && i == 0) Icon(Icons.arrow_upward, size: 16, color: c.primary),
-                                  if (weight != 0) Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(text: weightNum(weight)),
-                                        TextSpan(
-                                          text: ' $unitLabel',
-                                          style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
-                                        ),
-                                      ],
-                                    ),
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      color: up ? c.primary : c.onSurfaceVariant,
-                                      fontWeight: up ? FontWeight.w600 : FontWeight.w400,
-                                      fontFeatures: const [FontFeature.tabularFigures()],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  RepPills([for (final j in sets) reps[j]], [for (final j in sets) targets[j]],
-                                      unit: timed.contains(name) ? tr.secondsUnit : ''),
-                                ],
-                              ),
-                            ),
+                          for (final (weight, sets) in groupByWeight(weights))
+                            _plannedSetGroup(context, weight, sets, reps, targets, changes,
+                                unit: timed.contains(name) ? tr.secondsUnit : ''),
                         ],
                       ),
                     ],
@@ -884,6 +901,83 @@ class OverviewCard extends StatelessWidget {
       ),
     );
   }
+}
+
+Widget _plannedSetGroup(
+  BuildContext context,
+  double weight,
+  List<int> sets,
+  List<int?> reps,
+  List<int> targets,
+  PlanChanges? changes, {
+  required String unit,
+}) {
+  final c = Theme.of(context).colorScheme;
+  final newWeight = changes != null && sets.any(changes.weights.contains);
+  final newReps = changes != null && sets.any(changes.reps.contains);
+  Widget label(Widget value, bool changed) => changed
+      ? Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            value,
+            Text(
+              tr.changeNew,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: c.primary,
+              ),
+            ),
+          ],
+        )
+      : value;
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: newWeight || newReps
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        if (weight != 0 || newWeight)
+          label(
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 30),
+              child: Align(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: weightNum(weight)),
+                      TextSpan(
+                        text: ' $unitLabel',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: c.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+            newWeight,
+          ),
+        const SizedBox(width: 8),
+        label(
+          RepPills(
+            [for (final j in sets) reps[j]],
+            [for (final j in sets) targets[j]],
+            unit: unit,
+          ),
+          newReps,
+        ),
+      ],
+    ),
+  );
 }
 
 /// Cardio in a card row: "25 Min · 5 km", colored like a set pill (open / done / short).
@@ -1378,7 +1472,7 @@ class _HistoryListState extends State<HistoryList> {
           OverviewCard(
             title: s.workoutName,
             subtitle: dayLabel(s.date),
-            rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, false, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
+            rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, null, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
             perSet: true,
             timed: {for (final l in s.exercises) if (l.timed) l.name},
             // Time taken and the reserve answered after the last set.

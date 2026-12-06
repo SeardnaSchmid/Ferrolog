@@ -235,7 +235,7 @@ class _RecapPageState extends State<RecapPage> {
           OverviewCard(
             title: s.workoutName,
             subtitle: dayLabel(s.date),
-            rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, false, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
+            rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, null, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
             detail: detail,
             perSet: true,
             timed: {for (final l in s.exercises) if (l.timed) l.name},
