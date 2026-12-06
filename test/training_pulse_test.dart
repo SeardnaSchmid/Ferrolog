@@ -8,10 +8,27 @@ import 'package:ferrolog/units.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:universal_ble/universal_ble.dart';
 
 class FakePulseMonitor extends PulseMonitor {
   int? _reading;
   int disconnects = 0;
+  int connectionAttempts = 0;
+  bool available = true;
+
+  @override
+  Future<bool> connect(BleDevice selected, {bool background = false}) async {
+    connectionAttempts++;
+    if (!available) return false;
+    device = selected;
+    notifyListeners();
+    return true;
+  }
+
+  void loseLink() {
+    device = null;
+    emit(null);
+  }
 
   @override
   int? get bpm => _reading;
@@ -27,7 +44,7 @@ class FakePulseMonitor extends PulseMonitor {
   @override
   Future<void> disconnect() async {
     disconnects++;
-    emit(null);
+    loseLink();
   }
 }
 
@@ -128,4 +145,90 @@ void main() {
       expect(session.pulse.last, (35, 108));
     },
   );
+  testWidgets('a lost strap reconnects while the workout editor is open', (
+    tester,
+  ) async {
+    final workout = Workout(
+      name: 'Push',
+      exercises: [Exercise(name: 'Bankdrücken', weight: 55, sets: 2, reps: 5)],
+    );
+    await store.saveWorkout(workout);
+    final session = Session.start(workout);
+    await store.saveActive(session);
+    final sensor = FakePulseMonitor();
+    final strap = BleDevice(deviceId: 'test-strap', name: 'Test strap');
+    var now = session.date;
+    var demo = false;
+    final recorder = TrainingPulse(
+      store,
+      monitor: sensor,
+      now: () => now,
+      lastSensor: () => strap,
+      simulated: () => demo,
+    );
+    addTearDown(sensor.dispose);
+    tester.view.physicalSize = const Size(500, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> wait(int seconds) async {
+      final duration = Duration(seconds: seconds);
+      now = now.add(duration);
+      await tester.pump(duration);
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(home: SessionPage(session, pulseRecorder: recorder)),
+    );
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(sensor.connectionAttempts, 1);
+    sensor.emit(120);
+    expect(session.pulse.length, 1);
+
+    // Replacing the live route disposes its ticker.
+    await tester.pumpWidget(MaterialApp(home: EditWorkout(workout)));
+    expect(find.byType(EditWorkout), findsOneWidget);
+    sensor.available = false;
+    sensor.loseLink();
+    await wait(29);
+    expect(sensor.connectionAttempts, 1, reason: 'retry is throttled');
+    await wait(1);
+    expect(sensor.connectionAttempts, 2, reason: 'first retry fails');
+    expect(sensor.device, isNull);
+
+    sensor.available = true;
+    await wait(30);
+    expect(sensor.connectionAttempts, 3);
+    expect(sensor.device, same(strap));
+    sensor.emit(112);
+    expect(session.pulse.map((sample) => sample.$2), [120, 112]);
+
+    final picker = recorder.beginSensorPick(session)!;
+    sensor.loseLink();
+    await wait(30);
+    expect(sensor.connectionAttempts, 3, reason: 'the picker owns connection');
+    recorder.endSensorPick(picker);
+    await wait(1);
+    expect(sensor.connectionAttempts, 4);
+
+    demo = true;
+    sensor.loseLink();
+    await wait(30);
+    expect(sensor.connectionAttempts, 4, reason: 'demo never retries');
+    demo = false;
+    recorder.follow(session);
+    await wait(1);
+    expect(sensor.connectionAttempts, 5);
+
+    await recorder.disconnect();
+    await wait(30);
+    expect(sensor.connectionAttempts, 5, reason: 'manual disconnect sticks');
+    final manual = recorder.beginSensorPick(session)!;
+    expect(await recorder.connectPickedSensor(manual, strap), isTrue);
+    recorder.endSensorPick(manual);
+    expect(sensor.connectionAttempts, 6);
+    sensor.loseLink();
+    await store.saveActive(null);
+    await wait(30);
+    expect(sensor.connectionAttempts, 6, reason: 'session ended before retry');
+  });
 }

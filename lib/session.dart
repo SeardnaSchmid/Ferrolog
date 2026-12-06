@@ -17,7 +17,10 @@ import 'edit.dart';
 import 'loading.dart';
 import 'units.dart';
 
-final _activeTrainingPulse = TrainingPulse(store);
+final _activeTrainingPulse = TrainingPulse(
+  store,
+  simulated: () => simulatedPulseEnabled,
+);
 
 const _pulseAfterSet = 150;
 const _secondsPerBeatDrop = 4;
@@ -158,8 +161,6 @@ class _SessionPageState extends State<SessionPage> {
     }
     if (simulatedPulseEnabled) {
       unawaited(store.recordActivePulse(s, currentBpm!, DateTime.now()));
-    } else if (!choosingPulse) {
-      pulseRecorder.reconnect(s);
     }
     setState(() {}); // rest timer and elapsed minutes
   });
@@ -186,14 +187,16 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   Future<void> choosePulse() async {
+    final picker = pulseRecorder.beginSensorPick(s);
+    if (picker == null) return;
     setState(() => choosingPulse = true);
-    pulseRecorder.enableAutoConnect();
     try {
       if (pulse.trying) await pulse.disconnect();
       if (!mounted) return;
       final selected = await pickPulseSensor(context);
       if (!mounted || selected == null || store.active != s) return;
-      if (!await pulse.connect(selected) && mounted && store.active == s) {
+      final connected = await pulseRecorder.connectPickedSensor(picker, selected);
+      if (connected == false && mounted && store.active == s) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.pulseConnectFailed)));
       }
     } catch (_) {
@@ -201,6 +204,7 @@ class _SessionPageState extends State<SessionPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.pulseScanFailed)));
       }
     } finally {
+      pulseRecorder.endSensorPick(picker);
       if (mounted) setState(() => choosingPulse = false);
     }
   }
