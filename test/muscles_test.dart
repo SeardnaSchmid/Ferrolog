@@ -49,6 +49,25 @@ void main() {
     expect(exercisesFor(Muscle.triceps, [s]), [('Bankdrücken', 1.0)]);
   });
 
+  test('weekly muscle sets reset at local Monday midnight and ignore future entries', () {
+    final monday = DateTime(2026, 11, 2);
+    Session bench(DateTime date, int sets) => Session(
+          workoutId: 'w',
+          workoutName: 'A',
+          date: date,
+          exercises: [ExerciseLog(name: 'Bankdrücken', weight: 60, targetReps: 5, reps: List.filled(sets, 5))],
+        );
+    final sessions = [
+      bench(monday.subtract(const Duration(seconds: 1)), 8),
+      bench(monday.toUtc(), 3),
+      bench(monday.add(const Duration(hours: 2)), 5),
+    ];
+    final sets = setsPerMuscleThisWeek(sessions, monday.add(const Duration(hours: 1)));
+    expect(sets[Muscle.chest], 3);
+    expect(sets[Muscle.triceps], 1.5);
+    expect(setsPerMuscleThisWeek(sessions, DateTime(2026, 11, 9))[Muscle.chest], 0);
+  });
+
   // Uses the store from the test above (it can only be set once), with no own muscle choices left.
   test('balance: six pairs by sets, helpers and presses half, own guide values; strength as a course', () async {
     Session s(List<ExerciseLog> logs, [int daysAgo = 0]) =>

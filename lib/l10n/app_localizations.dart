@@ -3886,6 +3886,18 @@ abstract class L10n {
   /// **'Wochenziel · {n, plural, =1{1 Satz} other{{n} Sätze}}'**
   String muscleGoalValue(num n);
 
+  /// No description provided for @muscleAvgPerWeek.
+  ///
+  /// In de, this message translates to:
+  /// **'Ø pro Woche'**
+  String get muscleAvgPerWeek;
+
+  /// No description provided for @muscleGoalProgress.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Woche: {done}/{goal} Sätze'**
+  String muscleGoalProgress(String done, int goal);
+
   /// No description provided for @muscleGoalReached.
   ///
   /// In de, this message translates to:
@@ -3901,7 +3913,7 @@ abstract class L10n {
   /// No description provided for @setsPerWeek.
   ///
   /// In de, this message translates to:
-  /// **'{n} Sätze pro Woche'**
+  /// **'Ø {n} Sätze pro Woche im gewählten Zeitraum'**
   String setsPerWeek(Object n);
 
   /// No description provided for @noExerciseForMuscle.

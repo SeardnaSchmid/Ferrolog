@@ -2379,6 +2379,14 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get muscleAvgPerWeek => 'Ø pro Woche';
+
+  @override
+  String muscleGoalProgress(String done, int goal) {
+    return 'Diese Woche: $done/$goal Sätze';
+  }
+
+  @override
   String get muscleGoalReached => '✓ Wochenziel erreicht';
 
   @override
@@ -2387,7 +2395,7 @@ class L10nDe extends L10n {
 
   @override
   String setsPerWeek(Object n) {
-    return '$n Sätze pro Woche';
+    return 'Ø $n Sätze pro Woche im gewählten Zeitraum';
   }
 
   @override
