@@ -33,6 +33,10 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Graphify: share only the deterministic code graph; rebuild other outputs locally.
+/graphify-out/*
+!/graphify-out/graph.json
+
 # Symbolication related
 app.*.symbols
 

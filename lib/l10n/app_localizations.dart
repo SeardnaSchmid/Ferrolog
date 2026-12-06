@@ -148,7 +148,7 @@ abstract class L10n {
   /// No description provided for @settingsSoundHint.
   ///
   /// In de, this message translates to:
-  /// **'Signalton, wenn die Pause bei 0 ankommt'**
+  /// **'Countdown und langer Ton, wenn die Pause bei 0 ankommt'**
   String get settingsSoundHint;
 
   /// No description provided for @settingsVibrate.
@@ -160,7 +160,7 @@ abstract class L10n {
   /// No description provided for @settingsVibrateHint.
   ///
   /// In de, this message translates to:
-  /// **'Kurz vibrieren, wenn die Pause bei 0 ankommt'**
+  /// **'Bei jedem Ton mitvibrieren, auch ohne Ton'**
   String get settingsVibrateHint;
 
   /// No description provided for @settingsAutoFinish.
@@ -1909,12 +1909,6 @@ abstract class L10n {
   /// **'Drückübungen zählen halb'**
   String get notePressHalf;
 
-  /// No description provided for @noteHingeSquatHalf.
-  ///
-  /// In de, this message translates to:
-  /// **'Kreuzheben und Kniebeuge zählen halb'**
-  String get noteHingeSquatHalf;
-
   /// No description provided for @ratioRowBench.
   ///
   /// In de, this message translates to:
@@ -2608,7 +2602,7 @@ abstract class L10n {
   /// No description provided for @thisTrainingTap.
   ///
   /// In de, this message translates to:
-  /// **'Dieses Training · antippen zum Ändern'**
+  /// **'Sätze nur heute, Gewicht auch im Plan · antippen'**
   String get thisTrainingTap;
 
   /// No description provided for @nextTrainingTap.
@@ -2982,6 +2976,72 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'PAUSE'**
   String get stripRest;
+
+  /// No description provided for @stripWaitingForPulse.
+  ///
+  /// In de, this message translates to:
+  /// **'Puls noch hoch'**
+  String get stripWaitingForPulse;
+
+  /// No description provided for @simulatedPulse.
+  ///
+  /// In de, this message translates to:
+  /// **'{bpm} bpm (sim.)'**
+  String simulatedPulse(int bpm);
+
+  /// No description provided for @pulseSensor.
+  ///
+  /// In de, this message translates to:
+  /// **'Pulssensor verbinden'**
+  String get pulseSensor;
+
+  /// No description provided for @pulseDisconnect.
+  ///
+  /// In de, this message translates to:
+  /// **'Pulssensor trennen'**
+  String get pulseDisconnect;
+
+  /// No description provided for @pulseSearching.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche nach Pulssensoren …'**
+  String get pulseSearching;
+
+  /// No description provided for @pulseChooseSensor.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle deinen Pulssensor aus.'**
+  String get pulseChooseSensor;
+
+  /// No description provided for @pulseNoDevices.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Sensor gefunden. Aktiviere die Pulsübertragung am Sensor.'**
+  String get pulseNoDevices;
+
+  /// No description provided for @pulseScanFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Bluetooth-Suche fehlgeschlagen. Prüfe Bluetooth und die App-Berechtigungen.'**
+  String get pulseScanFailed;
+
+  /// No description provided for @pulseConnectFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbindung zum Pulssensor fehlgeschlagen.'**
+  String get pulseConnectFailed;
+
+  /// No description provided for @pulseNoSignal.
+  ///
+  /// In de, this message translates to:
+  /// **'Puls: kein Signal'**
+  String get pulseNoSignal;
+
+  /// No description provided for @livePulse.
+  ///
+  /// In de, this message translates to:
+  /// **'{bpm} bpm'**
+  String livePulse(int bpm);
 
   /// No description provided for @stripSoon.
   ///
@@ -3628,6 +3688,12 @@ abstract class L10n {
   /// **'Kein Training in diesem Zeitraum.'**
   String get noTrainingInPeriod;
 
+  /// No description provided for @noCompleteExerciseInPeriod.
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem Zeitraum wurden bei dieser Übung nie alle Sätze erfasst.'**
+  String get noCompleteExerciseInPeriod;
+
   /// No description provided for @background.
   ///
   /// In de, this message translates to:
@@ -3643,13 +3709,13 @@ abstract class L10n {
   /// No description provided for @chartWeightHint.
   ///
   /// In de, this message translates to:
-  /// **'Arbeitsgewicht, wie es die Progression vorgibt; Zacken nach unten sind Deloads. ▲ = Rückschritt.'**
+  /// **'Arbeitsgewicht aus Trainings, in denen alle Sätze der Übung erfasst wurden. ▲ = Rückschritt.'**
   String get chartWeightHint;
 
   /// No description provided for @chartE1rmHint.
   ///
   /// In de, this message translates to:
-  /// **'Veränderung des geschätzten 1RM (aus allen Sätzen) seit dem ersten Training im Zeitraum, der Baseline. ▲ = Rückschritt: weniger geschafft als zuletzt oder als schon einmal bei diesem Gewicht.'**
+  /// **'Veränderung des geschätzten 1RM seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.'**
   String get chartE1rmHint;
 
   /// No description provided for @exercises.
@@ -3988,6 +4054,12 @@ abstract class L10n {
   /// **'steigt'**
   String get trendRising;
 
+  /// No description provided for @trendDeclining.
+  ///
+  /// In de, this message translates to:
+  /// **'sinkt'**
+  String get trendDeclining;
+
   /// No description provided for @trendSteady.
   ///
   /// In de, this message translates to:
@@ -4051,7 +4123,7 @@ abstract class L10n {
   /// No description provided for @measureE1rmHint.
   ///
   /// In de, this message translates to:
-  /// **'Geschätztes 1RM aus allen Sätzen ({unit}). ▲ = Rückschritt.'**
+  /// **'Geschätztes 1RM aus Trainings, in denen alle Sätze der Übung erfasst wurden ({unit}). ▲ = Rückschritt.'**
   String measureE1rmHint(Object unit);
 
   /// No description provided for @measureVolumeHint.
@@ -4101,6 +4173,12 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Pause vorbei'**
   String get notifyRestOver;
+
+  /// No description provided for @notifyRestSoon.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch 30 Sekunden Pause'**
+  String get notifyRestSoon;
 
   /// No description provided for @notifyChannelTraining.
   ///
@@ -4279,13 +4357,13 @@ abstract class L10n {
   /// No description provided for @settingsRestWarning.
   ///
   /// In de, this message translates to:
-  /// **'Vorwarnung'**
+  /// **'Countdown'**
   String get settingsRestWarning;
 
   /// No description provided for @settingsRestWarningHint.
   ///
   /// In de, this message translates to:
-  /// **'Drei kurze Töne 10 Sekunden vor Pausenende'**
+  /// **'Doppelton bei 30 und 15 s, dann 3, 2, 1; im Vorlauf von Haltesätzen bei 10 s'**
   String get settingsRestWarningHint;
 
   /// No description provided for @progSetLighter.
@@ -4317,6 +4395,561 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'{fails} Trainings in Folge Ziel nicht erreicht'**
   String progDeloadNoChange(Object fails);
+
+  /// No description provided for @recapPulse.
+  ///
+  /// In de, this message translates to:
+  /// **'Puls'**
+  String get recapPulse;
+
+  /// No description provided for @recapPulseSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Ø {avg} · max {max} bpm'**
+  String recapPulseSummary(int avg, int max);
+
+  /// No description provided for @recapPulseRest.
+  ///
+  /// In de, this message translates to:
+  /// **'Pause'**
+  String get recapPulseRest;
+
+  /// No description provided for @recapPulseAbove.
+  ///
+  /// In de, this message translates to:
+  /// **'{minutes} min über {bpm} bpm'**
+  String recapPulseAbove(int minutes, int bpm);
+
+  /// An estimated rest, rounded to half minutes
+  ///
+  /// In de, this message translates to:
+  /// **'rund {n} Min'**
+  String restAbout(String n);
+
+  /// No description provided for @restSuggest.
+  ///
+  /// In de, this message translates to:
+  /// **'Vor Satz {set} hast du nach {short} {shortMet} von {shortN} Mal das Ziel geschafft, nach {long} {longMet} von {longN} Mal. Ab jetzt {time}.'**
+  String restSuggest(
+    int set,
+    String short,
+    int shortMet,
+    int shortN,
+    String long,
+    int longMet,
+    int longN,
+    String time,
+  );
+
+  /// No description provided for @restTrialPending.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Training: {time} Pause vor Satz {set} als Test'**
+  String restTrialPending(String time, int set);
+
+  /// No description provided for @restTrialCancel.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht testen'**
+  String get restTrialCancel;
+
+  /// No description provided for @restAdopted.
+  ///
+  /// In de, this message translates to:
+  /// **'{worked} Tests mit {time} vor Satz {set} geschafft. Ab jetzt gilt {time}.'**
+  String restAdopted(int worked, String time, int set);
+
+  /// No description provided for @restNeedsVariety.
+  ///
+  /// In de, this message translates to:
+  /// **'Für Satz {set} fehlen noch Trainings mit unterschiedlich langen Pausen'**
+  String restNeedsVariety(int set);
+
+  /// No description provided for @restBeforeSetRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'Gelernte Pause entfernen'**
+  String get restBeforeSetRemove;
+
+  /// No description provided for @restSmart.
+  ///
+  /// In de, this message translates to:
+  /// **'Intelligent'**
+  String get restSmart;
+
+  /// No description provided for @restFixed.
+  ///
+  /// In de, this message translates to:
+  /// **'Fest'**
+  String get restFixed;
+
+  /// No description provided for @restSmartHelp.
+  ///
+  /// In de, this message translates to:
+  /// **'So funktionieren intelligente Pausen'**
+  String get restSmartHelp;
+
+  /// No description provided for @restSmartHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Lernt aus deinen Satz-Tipps und stellt die Pausen von selbst ein. Der Rückblick sagt, was sich geändert hat.'**
+  String get restSmartHint;
+
+  /// No description provided for @restRuleStartTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Startwerte'**
+  String get restRuleStartTitle;
+
+  /// No description provided for @restRuleStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Zeiten unten gelten, bis deine Trainings etwas anderes zeigen. Jede Pause vor einem Satz lernt für sich. Die Pause nach einem nicht geschafften Satz bleibt, wie eingestellt.'**
+  String get restRuleStart;
+
+  /// No description provided for @restRuleMeasureTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Gemessen an deinen Tipps'**
+  String get restRuleMeasureTitle;
+
+  /// No description provided for @restRuleMeasure.
+  ///
+  /// In de, this message translates to:
+  /// **'Pause = Zeit zwischen zwei Satz-Tipps minus geschätzte Satzdauer. Kein Extra-Tipp nötig. Unterbrechungen, andere Übungen dazwischen und ausgelassene Sätze zählen nicht.'**
+  String get restRuleMeasure;
+
+  /// No description provided for @restRuleShorterTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kürzer'**
+  String get restRuleShorterTitle;
+
+  /// No description provided for @restRuleShorter.
+  ///
+  /// In de, this message translates to:
+  /// **'Schaffst du die ganze Übung mehrmals sicher, wird eine Pause eine Stufe kürzer. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.'**
+  String get restRuleShorter;
+
+  /// No description provided for @restRuleLongerTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Länger'**
+  String get restRuleLongerTitle;
+
+  /// No description provided for @restRuleLonger.
+  ///
+  /// In de, this message translates to:
+  /// **'Scheitert ein Satz nach kurzen Pausen öfter als nach langen, wird die Pause davor länger, höchstens 5:00.'**
+  String get restRuleLonger;
+
+  /// No description provided for @restRuleTestTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Stellt sich selbst nach'**
+  String get restRuleTestTitle;
+
+  /// No description provided for @restRuleTest.
+  ///
+  /// In de, this message translates to:
+  /// **'Jede Änderung gilt sofort, höchstens eine pro Training. Klappt ein Satz danach schlechter, korrigiert die App die Pause mit denselben Regeln wieder. Im Rückblick kannst du jede Änderung rückgängig machen.'**
+  String get restRuleTest;
+
+  /// No description provided for @restRuleStableTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Neues Gewicht zuerst'**
+  String get restRuleStableTitle;
+
+  /// No description provided for @restRuleStable.
+  ///
+  /// In de, this message translates to:
+  /// **'Steigt das Gewicht oder steht ein Deload an, gelten erst die bewährten Zeiten.'**
+  String get restRuleStable;
+
+  /// No description provided for @restPulse.
+  ///
+  /// In de, this message translates to:
+  /// **'Herzfrequenz berücksichtigen'**
+  String get restPulse;
+
+  /// No description provided for @restPulseHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeigt nach der Pause einen Hinweis, wenn dein Puls noch bei 110 bpm oder höher liegt.'**
+  String get restPulseHint;
+
+  /// No description provided for @restSuggestShorter.
+  ///
+  /// In de, this message translates to:
+  /// **'Vor Satz {set} hast du {n} Mal schon nach {rest} weitergemacht und die ganze Übung geschafft. Ab jetzt {time} statt {current}.'**
+  String restSuggestShorter(
+    int set,
+    int n,
+    String rest,
+    String time,
+    String current,
+  );
+
+  /// No description provided for @restSuggestTryShorter.
+  ///
+  /// In de, this message translates to:
+  /// **'{n} Trainings in Folge alles geschafft, mit Reserve. Vor Satz {set} ab jetzt {time} statt {current}.'**
+  String restSuggestTryShorter(int n, int set, String time, String current);
+
+  /// No description provided for @restTrialOutcome.
+  ///
+  /// In de, this message translates to:
+  /// **'Test vor Satz {set}: {rest} statt {usual} · {done} von {total} Wdh.'**
+  String restTrialOutcome(
+    int set,
+    String rest,
+    String usual,
+    int done,
+    int total,
+  );
+
+  /// No description provided for @restTrialWorked.
+  ///
+  /// In de, this message translates to:
+  /// **'Gelungen: ganze Übung geschafft, so viele Wdh. wie sonst.'**
+  String get restTrialWorked;
+
+  /// No description provided for @restTrialWorkedAfter.
+  ///
+  /// In de, this message translates to:
+  /// **'Gelungen: ganze Übung geschafft, so viele Wdh. wie sonst {context}.'**
+  String restTrialWorkedAfter(String context);
+
+  /// No description provided for @restTrialFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gelungen.'**
+  String get restTrialFailed;
+
+  /// No description provided for @restTrialNoComparison.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles geschafft, aber noch kein Vergleich {context}. Zählt nicht für die Übernahme.'**
+  String restTrialNoComparison(String context);
+
+  /// No description provided for @restTrialUnclear.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles geschafft, aber die Vorbelastung ist unklar. Zählt nicht für die Übernahme.'**
+  String get restTrialUnclear;
+
+  /// No description provided for @restAfterSets.
+  ///
+  /// In de, this message translates to:
+  /// **'nach {sets} Sätzen {name}'**
+  String restAfterSets(int sets, String name);
+
+  /// No description provided for @restNoPreload.
+  ///
+  /// In de, this message translates to:
+  /// **'ohne Vorbelastung'**
+  String get restNoPreload;
+
+  /// No description provided for @restStageAfter.
+  ///
+  /// In de, this message translates to:
+  /// **'In Trainings nach {name}:'**
+  String restStageAfter(String name);
+
+  /// No description provided for @restStageFresh.
+  ///
+  /// In de, this message translates to:
+  /// **'In Trainings ohne Vorbelastung:'**
+  String get restStageFresh;
+
+  /// No description provided for @restNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktuell vor jedem Satz'**
+  String get restNow;
+
+  /// No description provided for @restNowHint.
+  ///
+  /// In de, this message translates to:
+  /// **'✦ gelernt aus Tests. Tippen setzt auf den Startwert zurück.'**
+  String get restNowHint;
+
+  /// No description provided for @restStartValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Startwert'**
+  String get restStartValue;
+
+  /// No description provided for @restStartHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Gilt vor jedem Satz, bis Tests eine bessere Pause bestätigen.'**
+  String get restStartHint;
+
+  /// No description provided for @restNowNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nichts gelernt: vor jedem Satz gilt der Startwert.'**
+  String get restNowNone;
+
+  /// No description provided for @restTileStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Start'**
+  String get restTileStart;
+
+  /// No description provided for @restPulseInfoTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Herzfrequenz in der Pause'**
+  String get restPulseInfoTitle;
+
+  /// No description provided for @restPulseInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur mit verbundenem Pulssensor.\n\nDer Countdown und die Töne oder Vibrationen folgen immer der eingestellten Pause. Liegt dein Puls danach noch bei mindestens 110 bpm, zeigt FerroLog „Puls noch hoch“. Der Hinweis verschwindet, sobald der Puls darunter fällt, das Signal fehlt oder die doppelte Pausenzeit erreicht ist. Du kannst jederzeit mit dem nächsten Satz beginnen.\n\nSmart wertet weiterhin die tatsächlich genommene Pause aus.'**
+  String get restPulseInfo;
+
+  /// No description provided for @restResetBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Vor Satz {set} gilt dann wieder der Startwert {start} statt {learned}.'**
+  String restResetBody(int set, String learned, String start);
+
+  /// No description provided for @measurePulse.
+  ///
+  /// In de, this message translates to:
+  /// **'Max. Puls'**
+  String get measurePulse;
+
+  /// No description provided for @measurePulseHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Höchster Puls während der Sätze dieser Übung. Wege und Pausen dazwischen zählen nicht.'**
+  String get measurePulseHint;
+
+  /// No description provided for @pulseNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Pulswert'**
+  String get pulseNone;
+
+  /// No description provided for @pulseNoneInPeriod.
+  ///
+  /// In de, this message translates to:
+  /// **'Für diese Übung liegen im gewählten Zeitraum keine Pulswerte vor.'**
+  String get pulseNoneInPeriod;
+
+  /// No description provided for @pulseBpm.
+  ///
+  /// In de, this message translates to:
+  /// **'{bpm} bpm'**
+  String pulseBpm(int bpm);
+
+  /// No description provided for @pulseBpmSpoken.
+  ///
+  /// In de, this message translates to:
+  /// **'{bpm} Schläge pro Minute'**
+  String pulseBpmSpoken(int bpm);
+
+  /// No description provided for @pulseCoverage.
+  ///
+  /// In de, this message translates to:
+  /// **'Puls für {covered} von {sets} Sätzen'**
+  String pulseCoverage(int covered, int sets);
+
+  /// No description provided for @pulseWorkKg.
+  ///
+  /// In de, this message translates to:
+  /// **'{sets} mit {weight}'**
+  String pulseWorkKg(String sets, String weight);
+
+  /// No description provided for @pulseToday.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute'**
+  String get pulseToday;
+
+  /// No description provided for @pulseOn.
+  ///
+  /// In de, this message translates to:
+  /// **'Am {date}'**
+  String pulseOn(String date);
+
+  /// No description provided for @pulseSame.
+  ///
+  /// In de, this message translates to:
+  /// **'{when}: wieder {work}.'**
+  String pulseSame(String when, String work);
+
+  /// No description provided for @pulseSameDone.
+  ///
+  /// In de, this message translates to:
+  /// **'{when}: wieder {work} geschafft.'**
+  String pulseSameDone(String when, String work);
+
+  /// No description provided for @pulseHeavier.
+  ///
+  /// In de, this message translates to:
+  /// **'{when}: {work}, zuvor {refs}-mal mit {from}.'**
+  String pulseHeavier(String when, String work, int refs, String from);
+
+  /// No description provided for @pulseLower.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Spitzenpuls lag bei {bpm} bpm, in {refs} vergleichbaren Trainings typischerweise bei {median} bpm.'**
+  String pulseLower(int bpm, int refs, int median);
+
+  /// No description provided for @pulseHigher.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Spitzenpuls lag mit {bpm} bpm über deinen letzten {refs} vergleichbaren Trainings.'**
+  String pulseHigher(int bpm, int refs);
+
+  /// No description provided for @pulseSimilar.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Spitzenpuls blieb mit {bpm} bpm im üblichen Bereich.'**
+  String pulseSimilar(int bpm);
+
+  /// No description provided for @cmpPulseMax.
+  ///
+  /// In de, this message translates to:
+  /// **'max {bpm}'**
+  String cmpPulseMax(int bpm);
+
+  /// No description provided for @cmpPulseUsual.
+  ///
+  /// In de, this message translates to:
+  /// **'wie üblich'**
+  String get cmpPulseUsual;
+
+  /// No description provided for @cmpPulseAbove.
+  ///
+  /// In de, this message translates to:
+  /// **'{bpm} über üblich'**
+  String cmpPulseAbove(int bpm);
+
+  /// No description provided for @cmpPulseBelow.
+  ///
+  /// In de, this message translates to:
+  /// **'{bpm} unter üblich'**
+  String cmpPulseBelow(int bpm);
+
+  /// No description provided for @cmpPulseHeavier.
+  ///
+  /// In de, this message translates to:
+  /// **'mehr Last, Puls wie üblich'**
+  String get cmpPulseHeavier;
+
+  /// No description provided for @recapTrend.
+  ///
+  /// In de, this message translates to:
+  /// **'{trend} {pct} in 4 Wo.'**
+  String recapTrend(String trend, String pct);
+
+  /// No description provided for @recapSetPulse.
+  ///
+  /// In de, this message translates to:
+  /// **'Spitzenpuls {bpm}'**
+  String recapSetPulse(int bpm);
+
+  /// No description provided for @decisionTarget.
+  ///
+  /// In de, this message translates to:
+  /// **'{sets} mit {weight}'**
+  String decisionTarget(String sets, String weight);
+
+  /// No description provided for @decisionBefore.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorher: {target}'**
+  String decisionBefore(String target);
+
+  /// No description provided for @decisionStep.
+  ///
+  /// In de, this message translates to:
+  /// **'Schritt: {step} · {source}'**
+  String decisionStep(String step, String source);
+
+  /// No description provided for @loadSourceSet.
+  ///
+  /// In de, this message translates to:
+  /// **'in der Übung festgelegt'**
+  String get loadSourceSet;
+
+  /// No description provided for @loadSourcePlates.
+  ///
+  /// In de, this message translates to:
+  /// **'aus den Scheiben'**
+  String get loadSourcePlates;
+
+  /// No description provided for @loadSourceLearned.
+  ///
+  /// In de, this message translates to:
+  /// **'aus den bisherigen Gewichten'**
+  String get loadSourceLearned;
+
+  /// No description provided for @loadSourceGuess.
+  ///
+  /// In de, this message translates to:
+  /// **'Standard'**
+  String get loadSourceGuess;
+
+  /// No description provided for @pulseFalling.
+  ///
+  /// In de, this message translates to:
+  /// **'fällt · −{bpm} in 30 s'**
+  String pulseFalling(int bpm);
+
+  /// No description provided for @pulseRising.
+  ///
+  /// In de, this message translates to:
+  /// **'steigt · +{bpm} in 30 s'**
+  String pulseRising(int bpm);
+
+  /// No description provided for @pulseSteadyFor.
+  ///
+  /// In de, this message translates to:
+  /// **'stabil seit {time}'**
+  String pulseSteadyFor(String time);
+
+  /// No description provided for @pulseSteady.
+  ///
+  /// In de, this message translates to:
+  /// **'stabil'**
+  String get pulseSteady;
+
+  /// No description provided for @pulseLost.
+  ///
+  /// In de, this message translates to:
+  /// **'vor {seconds} s · kein Signal'**
+  String pulseLost(int seconds);
+
+  /// No description provided for @pulseChartSet.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz'**
+  String get pulseChartSet;
+
+  /// No description provided for @pulseChartSetEnd.
+  ///
+  /// In de, this message translates to:
+  /// **'Satzende'**
+  String get pulseChartSetEnd;
+
+  /// No description provided for @pulseChartRestEnd.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausenende'**
+  String get pulseChartRestEnd;
+
+  /// No description provided for @pulsePlateau.
+  ///
+  /// In de, this message translates to:
+  /// **'Plateau · {time}'**
+  String pulsePlateau(String time);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

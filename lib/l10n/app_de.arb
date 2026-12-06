@@ -32,9 +32,9 @@
   },
   "settingsTraining": "Training",
   "settingsSound": "Ton",
-  "settingsSoundHint": "Signalton, wenn die Pause bei 0 ankommt",
+  "settingsSoundHint": "Countdown und langer Ton, wenn die Pause bei 0 ankommt",
   "settingsVibrate": "Vibration",
-  "settingsVibrateHint": "Kurz vibrieren, wenn die Pause bei 0 ankommt",
+  "settingsVibrateHint": "Bei jedem Ton mitvibrieren, auch ohne Ton",
   "settingsAutoFinish": "Automatisch beenden",
   "settingsAutoFinishHint": "Nach 30 Min ohne Aktivität endet das Training beim letzten Satz",
   "settingsKeepScreenOn": "Bildschirm anlassen",
@@ -761,7 +761,6 @@
   "sideAbs": "Bauch",
   "sideLowerBack": "unterer Rücken",
   "notePressHalf": "Drückübungen zählen halb",
-  "noteHingeSquatHalf": "Kreuzheben und Kniebeuge zählen halb",
   "ratioRowBench": "Rudern : Bankdrücken",
   "ratioHingeSquat": "Kreuzheben : Kniebeuge",
   "weekDaysLeft": "noch {n} Tage",
@@ -1221,7 +1220,7 @@
   "time": "Zeit",
   "sets": "Sätze",
   "tapSetToChange": "Satz antippen zum Ändern",
-  "thisTrainingTap": "Dieses Training · antippen zum Ändern",
+  "thisTrainingTap": "Sätze nur heute, Gewicht auch im Plan · antippen",
   "nextTrainingTap": "Nächstes Training · antippen zum Ändern",
   "timeRange": "Zeit-Spanne",
   "repRange": "Wiederholungs-Spanne",
@@ -1437,6 +1436,31 @@
   },
   "stripPaused": "ANGEHALTEN",
   "stripRest": "PAUSE",
+  "stripWaitingForPulse": "Puls noch hoch",
+  "simulatedPulse": "{bpm} bpm (sim.)",
+  "@simulatedPulse": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseSensor": "Pulssensor verbinden",
+  "pulseDisconnect": "Pulssensor trennen",
+  "pulseSearching": "Suche nach Pulssensoren …",
+  "pulseChooseSensor": "Wähle deinen Pulssensor aus.",
+  "pulseNoDevices": "Kein Sensor gefunden. Aktiviere die Pulsübertragung am Sensor.",
+  "pulseScanFailed": "Bluetooth-Suche fehlgeschlagen. Prüfe Bluetooth und die App-Berechtigungen.",
+  "pulseConnectFailed": "Verbindung zum Pulssensor fehlgeschlagen.",
+  "pulseNoSignal": "Puls: kein Signal",
+  "livePulse": "{bpm} bpm",
+  "@livePulse": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
   "stripSoon": "GLEICH WEITER",
   "stripGo": "LOS",
   "stripLate": "ÜBERZOGEN",
@@ -1841,10 +1865,11 @@
   "allTime": "Gesamt",
   "statsEmpty": "Statistiken gibt’s nach dem ersten Training.",
   "noTrainingInPeriod": "Kein Training in diesem Zeitraum.",
+  "noCompleteExerciseInPeriod": "In diesem Zeitraum wurden bei dieser Übung nie alle Sätze erfasst.",
   "background": "Hintergrund",
   "strengthProgress": "Kraftentwicklung",
-  "chartWeightHint": "Arbeitsgewicht, wie es die Progression vorgibt; Zacken nach unten sind Deloads. ▲ = Rückschritt.",
-  "chartE1rmHint": "Veränderung des geschätzten 1RM (aus allen Sätzen) seit dem ersten Training im Zeitraum, der Baseline. ▲ = Rückschritt: weniger geschafft als zuletzt oder als schon einmal bei diesem Gewicht.",
+  "chartWeightHint": "Arbeitsgewicht aus Trainings, in denen alle Sätze der Übung erfasst wurden. ▲ = Rückschritt.",
+  "chartE1rmHint": "Veränderung des geschätzten 1RM seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.",
   "exercises": "Übungen",
   "statusLast4Weeks": "Status: letzte 4 Wochen",
   "exercisesCount": "{n, plural, =1{1 Übung} other{{n} Übungen}}",
@@ -2095,6 +2120,7 @@
   },
   "trendNew": "neu",
   "trendRising": "steigt",
+  "trendDeclining": "sinkt",
   "trendSteady": "stabil",
   "trendStuck": "hängt fest",
   "mergeWith": "„{name}“ zusammenführen mit",
@@ -2143,7 +2169,7 @@
       }
     }
   },
-  "measureE1rmHint": "Geschätztes 1RM aus allen Sätzen ({unit}). ▲ = Rückschritt.",
+  "measureE1rmHint": "Geschätztes 1RM aus Trainings, in denen alle Sätze der Übung erfasst wurden ({unit}). ▲ = Rückschritt.",
   "@measureE1rmHint": {
     "placeholders": {
       "unit": {
@@ -2196,6 +2222,7 @@
     }
   },
   "notifyRestOver": "Pause vorbei",
+  "notifyRestSoon": "Noch 30 Sekunden Pause",
   "notifyChannelTraining": "Laufendes Training",
   "notifyChannelRest": "Pause vorbei",
   "notifyChannelReminders": "Erinnerungen",
@@ -2284,8 +2311,8 @@
   "autoRuleBridge": "Ist die nächste Stufe zu schwer und du hast mindestens zwei Wiederholungen Reserve, kommt eine Wiederholung pro Satz dazu. Auto geht bis höchstens drei über dem Grundziel. Beim Wechsel zur nächsten Stufe gilt wieder das Grundziel.",
   "autoRuleTimed": "Bei erfülltem Zeitziel steigt das Gewicht um eine Stufe, wenn der Schritt höchstens 2,5 % beträgt.",
   "autoRuleMiss": "Nach {n} verfehlten Trainings in Folge sinkt das Gewicht um ungefähr 10 %, soweit der Gewichtsschritt das erlaubt.",
-  "settingsRestWarning": "Vorwarnung",
-  "settingsRestWarningHint": "Drei kurze Töne 10 Sekunden vor Pausenende",
+  "settingsRestWarning": "Countdown",
+  "settingsRestWarningHint": "Doppelton bei 30 und 15 s, dann 3, 2, 1; im Vorlauf von Haltesätzen bei 10 s",
   "progSetLighter": "Satzgewicht reduziert",
   "progMoreAssistance": "Unterstützung erhöht",
   "rirTimedLeft": "{n} Reserve",
@@ -2302,6 +2329,451 @@
     "placeholders": {
       "fails": {
         "type": "Object"
+      }
+    }
+  },
+  "recapPulse": "Puls",
+  "recapPulseSummary": "Ø {avg} · max {max} bpm",
+  "@recapPulseSummary": {
+    "placeholders": {
+      "avg": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "recapPulseRest": "Pause",
+  "recapPulseAbove": "{minutes} min über {bpm} bpm",
+  "@recapPulseAbove": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "restAbout": "rund {n} Min",
+  "@restAbout": {
+    "description": "An estimated rest, rounded to half minutes",
+    "placeholders": {
+      "n": {
+        "type": "String",
+        "example": "2½"
+      }
+    }
+  },
+  "restSuggest": "Vor Satz {set} hast du nach {short} {shortMet} von {shortN} Mal das Ziel geschafft, nach {long} {longMet} von {longN} Mal. Ab jetzt {time}.",
+  "@restSuggest": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "short": {
+        "type": "String"
+      },
+      "shortMet": {
+        "type": "int"
+      },
+      "shortN": {
+        "type": "int"
+      },
+      "long": {
+        "type": "String"
+      },
+      "longMet": {
+        "type": "int"
+      },
+      "longN": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "restTrialPending": "Nächstes Training: {time} Pause vor Satz {set} als Test",
+  "@restTrialPending": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "restTrialCancel": "Nicht testen",
+  "restAdopted": "{worked} Tests mit {time} vor Satz {set} geschafft. Ab jetzt gilt {time}.",
+  "@restAdopted": {
+    "placeholders": {
+      "worked": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "restNeedsVariety": "Für Satz {set} fehlen noch Trainings mit unterschiedlich langen Pausen",
+  "@restNeedsVariety": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "restBeforeSetRemove": "Gelernte Pause entfernen",
+  "restSmart": "Intelligent",
+  "restFixed": "Fest",
+  "restSmartHelp": "So funktionieren intelligente Pausen",
+  "restSmartHint": "Lernt aus deinen Satz-Tipps und stellt die Pausen von selbst ein. Der Rückblick sagt, was sich geändert hat.",
+  "restRuleStartTitle": "Startwerte",
+  "restRuleStart": "Die Zeiten unten gelten, bis deine Trainings etwas anderes zeigen. Jede Pause vor einem Satz lernt für sich. Die Pause nach einem nicht geschafften Satz bleibt, wie eingestellt.",
+  "restRuleMeasureTitle": "Gemessen an deinen Tipps",
+  "restRuleMeasure": "Pause = Zeit zwischen zwei Satz-Tipps minus geschätzte Satzdauer. Kein Extra-Tipp nötig. Unterbrechungen, andere Übungen dazwischen und ausgelassene Sätze zählen nicht.",
+  "restRuleShorterTitle": "Kürzer",
+  "restRuleShorter": "Schaffst du die ganze Übung mehrmals sicher, wird eine Pause eine Stufe kürzer. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.",
+  "restRuleLongerTitle": "Länger",
+  "restRuleLonger": "Scheitert ein Satz nach kurzen Pausen öfter als nach langen, wird die Pause davor länger, höchstens 5:00.",
+  "restRuleTestTitle": "Stellt sich selbst nach",
+  "restRuleTest": "Jede Änderung gilt sofort, höchstens eine pro Training. Klappt ein Satz danach schlechter, korrigiert die App die Pause mit denselben Regeln wieder. Im Rückblick kannst du jede Änderung rückgängig machen.",
+  "restRuleStableTitle": "Neues Gewicht zuerst",
+  "restRuleStable": "Steigt das Gewicht oder steht ein Deload an, gelten erst die bewährten Zeiten.",
+  "restPulse": "Herzfrequenz berücksichtigen",
+  "restPulseHint": "Zeigt nach der Pause einen Hinweis, wenn dein Puls noch bei 110 bpm oder höher liegt.",
+  "restSuggestShorter": "Vor Satz {set} hast du {n} Mal schon nach {rest} weitergemacht und die ganze Übung geschafft. Ab jetzt {time} statt {current}.",
+  "@restSuggestShorter": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "restSuggestTryShorter": "{n} Trainings in Folge alles geschafft, mit Reserve. Vor Satz {set} ab jetzt {time} statt {current}.",
+  "@restSuggestTryShorter": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "set": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "restTrialOutcome": "Test vor Satz {set}: {rest} statt {usual} · {done} von {total} Wdh.",
+  "@restTrialOutcome": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "restTrialWorked": "Gelungen: ganze Übung geschafft, so viele Wdh. wie sonst.",
+  "restTrialWorkedAfter": "Gelungen: ganze Übung geschafft, so viele Wdh. wie sonst {context}.",
+  "@restTrialWorkedAfter": {
+    "placeholders": {
+      "context": {
+        "type": "String"
+      }
+    }
+  },
+  "restTrialFailed": "Nicht gelungen.",
+  "restTrialNoComparison": "Alles geschafft, aber noch kein Vergleich {context}. Zählt nicht für die Übernahme.",
+  "@restTrialNoComparison": {
+    "placeholders": {
+      "context": {
+        "type": "String"
+      }
+    }
+  },
+  "restTrialUnclear": "Alles geschafft, aber die Vorbelastung ist unklar. Zählt nicht für die Übernahme.",
+  "restAfterSets": "nach {sets} Sätzen {name}",
+  "@restAfterSets": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "restNoPreload": "ohne Vorbelastung",
+  "restStageAfter": "In Trainings nach {name}:",
+  "@restStageAfter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "restStageFresh": "In Trainings ohne Vorbelastung:",
+  "restNow": "Aktuell vor jedem Satz",
+  "restNowHint": "✦ gelernt aus Tests. Tippen setzt auf den Startwert zurück.",
+  "restStartValue": "Startwert",
+  "restStartHint": "Gilt vor jedem Satz, bis Tests eine bessere Pause bestätigen.",
+  "restNowNone": "Noch nichts gelernt: vor jedem Satz gilt der Startwert.",
+  "restTileStart": "Start",
+  "restPulseInfoTitle": "Herzfrequenz in der Pause",
+  "restPulseInfo": "Nur mit verbundenem Pulssensor.\n\nDer Countdown und die Töne oder Vibrationen folgen immer der eingestellten Pause. Liegt dein Puls danach noch bei mindestens 110 bpm, zeigt FerroLog „Puls noch hoch“. Der Hinweis verschwindet, sobald der Puls darunter fällt, das Signal fehlt oder die doppelte Pausenzeit erreicht ist. Du kannst jederzeit mit dem nächsten Satz beginnen.\n\nSmart wertet weiterhin die tatsächlich genommene Pause aus.",
+  "restResetBody": "Vor Satz {set} gilt dann wieder der Startwert {start} statt {learned}.",
+  "@restResetBody": {"placeholders": {"set": {"type": "int"}, "learned": {"type": "String"}, "start": {"type": "String"}}},
+  "measurePulse": "Max. Puls",
+  "measurePulseHint": "Höchster Puls während der Sätze dieser Übung. Wege und Pausen dazwischen zählen nicht.",
+  "pulseNone": "Kein Pulswert",
+  "pulseNoneInPeriod": "Für diese Übung liegen im gewählten Zeitraum keine Pulswerte vor.",
+  "pulseBpm": "{bpm} bpm",
+  "@pulseBpm": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseBpmSpoken": "{bpm} Schläge pro Minute",
+  "@pulseBpmSpoken": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseCoverage": "Puls für {covered} von {sets} Sätzen",
+  "@pulseCoverage": {
+    "placeholders": {
+      "covered": {
+        "type": "int"
+      },
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseWorkKg": "{sets} mit {weight}",
+  "@pulseWorkKg": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "pulseToday": "Heute",
+  "pulseOn": "Am {date}",
+  "@pulseOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pulseSame": "{when}: wieder {work}.",
+  "@pulseSame": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "work": {
+        "type": "String"
+      }
+    }
+  },
+  "pulseSameDone": "{when}: wieder {work} geschafft.",
+  "@pulseSameDone": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "work": {
+        "type": "String"
+      }
+    }
+  },
+  "pulseHeavier": "{when}: {work}, zuvor {refs}-mal mit {from}.",
+  "@pulseHeavier": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "work": {
+        "type": "String"
+      },
+      "refs": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "pulseLower": "Dein Spitzenpuls lag bei {bpm} bpm, in {refs} vergleichbaren Trainings typischerweise bei {median} bpm.",
+  "@pulseLower": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      },
+      "refs": {
+        "type": "int"
+      },
+      "median": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseHigher": "Dein Spitzenpuls lag mit {bpm} bpm über deinen letzten {refs} vergleichbaren Trainings.",
+  "@pulseHigher": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      },
+      "refs": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseSimilar": "Dein Spitzenpuls blieb mit {bpm} bpm im üblichen Bereich.",
+  "@pulseSimilar": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "cmpPulseMax": "max {bpm}",
+  "@cmpPulseMax": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "cmpPulseUsual": "wie üblich",
+  "cmpPulseAbove": "{bpm} über üblich",
+  "@cmpPulseAbove": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "cmpPulseBelow": "{bpm} unter üblich",
+  "@cmpPulseBelow": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "cmpPulseHeavier": "mehr Last, Puls wie üblich",
+  "recapTrend": "{trend} {pct} in 4 Wo.",
+  "@recapTrend": {
+    "placeholders": {
+      "trend": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "recapSetPulse": "Spitzenpuls {bpm}",
+  "@recapSetPulse": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "decisionTarget": "{sets} mit {weight}",
+  "@decisionTarget": {"placeholders": {"sets": {"type": "String"}, "weight": {"type": "String"}}},
+  "decisionBefore": "Vorher: {target}",
+  "@decisionBefore": {"placeholders": {"target": {"type": "String"}}},
+  "decisionStep": "Schritt: {step} · {source}",
+  "@decisionStep": {"placeholders": {"step": {"type": "String"}, "source": {"type": "String"}}},
+  "loadSourceSet": "in der Übung festgelegt",
+  "loadSourcePlates": "aus den Scheiben",
+  "loadSourceLearned": "aus den bisherigen Gewichten",
+  "loadSourceGuess": "Standard",
+  "pulseFalling": "fällt · −{bpm} in 30 s",
+  "@pulseFalling": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseRising": "steigt · +{bpm} in 30 s",
+  "@pulseRising": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseSteadyFor": "stabil seit {time}",
+  "@pulseSteadyFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pulseSteady": "stabil",
+  "pulseLost": "vor {seconds} s · kein Signal",
+  "@pulseLost": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "pulseChartSet": "Satz",
+  "pulseChartSetEnd": "Satzende",
+  "pulseChartRestEnd": "Pausenende",
+  "pulsePlateau": "Plateau · {time}",
+  "@pulsePlateau": {
+    "placeholders": {
+      "time": {
+        "type": "String"
       }
     }
   }

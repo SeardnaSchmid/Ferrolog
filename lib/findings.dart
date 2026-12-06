@@ -95,7 +95,7 @@ List<Finding> findings(List<Session> sessions, List<Workout> workouts, DateTime 
     final baseline = sessions.length >= baselineTrainings && now.difference(sessions.last.date).inDays >= 14;
     // The balance over the same four weeks as the balance card, so the numbers match there.
     final balance =
-        baseline ? _balance(recent, workouts, periodStats(sessions, now, days: balanceDays).weeks) : <Finding>[];
+        baseline ? _balance(recent, workouts, weeksCoveredBy(recent, now)) : <Finding>[];
     final skipped = _skipped(recent, workouts, balance);
     // A skip that explains a balance gap stands for it: the cause is what can be changed.
     final explained = {for (final f in skipped) if (f.source.view == StatsView.balance) f.source.pair};
@@ -303,7 +303,7 @@ List<Finding> _balance(List<Session> recent, List<Workout> workouts, double week
 String guideRange(double low, double high) =>
     high.isFinite ? '${(low * 100).round()}–${(high * 100).round()} %' : tr.guideFrom((low * 100).round());
 
-/// Planned exercises with weight stuck: the last three trainings at the same weight, some set missed
+/// Planned exercises with weight stuck: the last three complete logs at the same weight, some set missed
 /// or done lighter, no more reps at that weight than three trainings ago (a range climbing in reps is
 /// no plateau), and no increase planned. Without progression switched on there's nothing to be stuck on.
 List<Finding> _plateaus(List<Session> sessions, List<Workout> workouts) {
@@ -315,7 +315,7 @@ List<Finding> _plateaus(List<Session> sessions, List<Workout> workouts) {
       final logs = [
         for (final s in sessions)
           for (final l in s.exercises)
-            if (l.name == e.name && l.setsDone > 0) (s.date, l),
+            if (l.name == e.name && !l.incomplete) (s.date, l),
       ]; // newest first
       if (logs.length < 3) continue;
       final at = logs.first.$2.weight;

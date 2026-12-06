@@ -1,6 +1,7 @@
 import 'package:ferrolog/main.dart';
 import 'package:ferrolog/model.dart';
 import 'package:ferrolog/notify.dart';
+import 'package:ferrolog/pulse_rest.dart';
 import 'package:ferrolog/units.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -123,6 +124,29 @@ void main() {
   });
 
   group('training notification', () {
+    test('high pulse does not move or mute the native rest alerts', () {
+      final start = DateTime(2026, 11, 16, 18, 10);
+      final s = on(a, start)
+        ..restStartedAt = start
+        ..restSeconds = 30
+        ..pulseRest = (PulseRest()..update(elapsed: 0, minimum: 30, bpm: 140));
+      final pending = trainingNotice(s, start);
+      expect(
+        pending['restEnd'],
+        start.add(const Duration(seconds: 30)).millisecondsSinceEpoch,
+      );
+      expect(pending['warning'], isTrue);
+      expect(pending['sound'], isTrue);
+      expect(pending['vibrate'], isTrue);
+
+      s.pulseRest!.update(elapsed: 30, minimum: 30, bpm: 140);
+      expect(s.pulseRest!.pending, isTrue);
+      expect(trainingNotice(s, start.add(const Duration(seconds: 30)))['restEnd'], isNull);
+
+      s.pulseRest!.update(elapsed: 35, minimum: 30, bpm: 109);
+      expect(trainingNotice(s, start.add(const Duration(seconds: 35)))['restEnd'], isNull);
+    });
+
     test(
       'the next set after the one logged last, its weight and reps; the rest as its end',
       () async {

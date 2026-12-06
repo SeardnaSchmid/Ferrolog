@@ -222,19 +222,28 @@ Future<void> setMuscles(String name, Muscles m) {
   return store.saveMuscles();
 }
 
+Map<String, int> _completedSetsByExercise(Iterable<Session> sessions) {
+  final sets = <String, int>{};
+  for (final s in sessions) {
+    for (final e in s.exercises) {
+      if (e.cardio) continue;
+      final done = e.setsDone;
+      if (done > 0) sets[e.name] = (sets[e.name] ?? 0) + done;
+    }
+  }
+  return sets;
+}
+
 /// Done sets per muscle: 1 where it's a primary muscle, ½ where it helps.
 Map<Muscle, double> setsPerSingleMuscle(Iterable<Session> sessions) {
   final sets = {for (final m in Muscle.values) m: 0.0};
-  for (final s in sessions) {
-    for (final e in s.exercises) {
-      if (e.cardio || e.setsDone == 0) continue;
-      final (p, sec) = musclesOf(e.name) ?? (0, 0);
-      for (final m in musclesIn(p)) {
-        sets[m] = sets[m]! + e.setsDone;
-      }
-      for (final m in musclesIn(sec)) {
-        sets[m] = sets[m]! + e.setsDone / 2;
-      }
+  for (final MapEntry(key: name, value: done) in _completedSetsByExercise(sessions).entries) {
+    final (p, sec) = musclesOf(name) ?? (0, 0);
+    for (final m in musclesIn(p)) {
+      sets[m] = sets[m]! + done;
+    }
+    for (final m in musclesIn(sec)) {
+      sets[m] = sets[m]! + done / 2;
     }
   }
   return sets;
@@ -249,13 +258,10 @@ Map<Muscle, double> setsPerMuscleThisWeek(Iterable<Session> sessions, DateTime n
 /// What trained [m]: done sets per exercise, ½ where it helps; most first.
 List<(String, double)> exercisesFor(Muscle m, Iterable<Session> sessions) {
   final sets = <String, double>{};
-  for (final s in sessions) {
-    for (final e in s.exercises) {
-      if (e.cardio || e.setsDone == 0) continue;
-      final (p, sec) = musclesOf(e.name) ?? (0, 0);
-      final share = p & m.bit != 0 ? 1.0 : sec & m.bit != 0 ? .5 : 0.0;
-      if (share > 0) sets[e.name] = (sets[e.name] ?? 0) + e.setsDone * share;
-    }
+  for (final MapEntry(key: name, value: done) in _completedSetsByExercise(sessions).entries) {
+    final (p, sec) = musclesOf(name) ?? (0, 0);
+    final share = p & m.bit != 0 ? 1.0 : sec & m.bit != 0 ? .5 : 0.0;
+    if (share > 0) sets[name] = done * share;
   }
   return [for (final e in sets.entries) (e.key, e.value)]..sort((a, b) => b.$2.compareTo(a.$2));
 }
@@ -288,7 +294,7 @@ enum Pair {
         rotators => (a: tr.groupInternalRot, b: tr.groupExternalRot, aObject: tr.objInternalRot,
             bObject: tr.objExternalRot, aLabel: tr.sideInternalRot, bLabel: tr.sideExternalRot, note: tr.notePressHalf),
         core => (a: tr.groupAbs, b: tr.groupLowerBack, aObject: tr.objAbs, bObject: tr.objLowerBack,
-            aLabel: tr.sideAbs, bLabel: tr.sideLowerBack, note: tr.noteHingeSquatHalf),
+            aLabel: tr.sideAbs, bLabel: tr.sideLowerBack, note: null),
       };
   String get a => _texts.a;
   String get b => _texts.b;
@@ -410,8 +416,7 @@ bool _externalRotation(String k) =>
 /// How much one set of [name] counts on each side of [pair], as (side a, side b). Pressing: chest
 /// (flat), or shoulders with the triceps helping (overhead); both work the front delts and rotate
 /// inwards, there they count half. Pulling: rows train the middle back (flat, rear delts half),
-/// pull-ups and pulldowns the lats (from above). Legs and core by the muscles, helpers half; lower
-/// back in compound lifts (deadlift, squat) half too.
+/// pull-ups and pulldowns the lats (from above). Legs and core by assigned muscles, helpers half.
 (double, double) shareOf(Pair pair, String name) {
   final (p, sec) = musclesOf(name) ?? (0, 0);
   bool has(int bits, Muscle m) => bits & m.bit != 0;
@@ -441,16 +446,7 @@ bool _externalRotation(String k) =>
     ),
     Pair.quadsHamstrings => (muscle(Muscle.quadriceps), muscle(Muscle.hamstrings)),
     Pair.rotators => (flat || overhead ? .5 : 0, _externalRotation(k) ? 1 : 0),
-    Pair.core => (
-      muscle(Muscle.abdominals),
-      has(p, Muscle.lowerBack)
-          ? (has(p, Muscle.hamstrings) || has(p, Muscle.glutes) || has(p, Muscle.quadriceps) || has(p, Muscle.traps)
-                ? .5
-                : 1)
-          : has(sec, Muscle.lowerBack)
-          ? .5
-          : 0,
-    ),
+    Pair.core => (muscle(Muscle.abdominals), muscle(Muscle.lowerBack)),
   };
 }
 
@@ -469,26 +465,26 @@ const balanceDays = 28;
 
 /// The pairs from [sessions] (newest first) over [weeks]; a pair shows once either side was trained
 /// (nothing on one side is the clearest imbalance).
-List<Balance> balances(List<Session> sessions, {double weeks = 1}) => _balances(sessions, Pair.values, weeks);
+List<Balance> balances(List<Session> sessions, {double weeks = 1}) => _balances(sessions, Pair.values, weeks, {});
 
-List<Balance> _balances(Iterable<Session> sessions, List<Pair> pairs, double weeks) {
-  final sums = {
-    for (final p in pairs) p: [0.0, 0.0],
-  };
-  for (final s in sessions) {
-    for (final e in s.exercises) {
-      if (e.cardio || e.setsDone == 0) continue;
-      for (final p in pairs) {
-        final (a, b) = shareOf(p, e.name);
-        sums[p]![0] += e.setsDone * a;
-        sums[p]![1] += e.setsDone * b;
-      }
+List<Balance> _balances(
+  Iterable<Session> sessions,
+  List<Pair> pairs,
+  double weeks,
+  Map<(Pair, String), (double, double)> shares,
+) {
+  final sets = _completedSetsByExercise(sessions);
+  final result = <Balance>[];
+  for (final pair in pairs) {
+    var a = 0.0, b = 0.0;
+    for (final MapEntry(key: name, value: done) in sets.entries) {
+      final (aShare, bShare) = shares.putIfAbsent((pair, name), () => shareOf(pair, name));
+      a += done * aShare;
+      b += done * bShare;
     }
+    if (a > 0 || b > 0) result.add(Balance(pair, a / weeks, b / weeks));
   }
-  return [
-    for (final MapEntry(key: p, value: v) in sums.entries)
-      if (v[0] > 0 || v[1] > 0) Balance(p, v[0] / weeks, v[1] / weeks),
-  ];
+  return result;
 }
 
 /// Weekly samples of the trailing four weeks, oldest first. Null marks a window in which neither
@@ -496,6 +492,7 @@ List<Balance> _balances(Iterable<Session> sessions, List<Pair> pairs, double wee
 List<(DateTime, Balance?)> balanceHistory(Pair pair, List<Session> sessions, DateTime from, DateTime now) {
   final samples = <(DateTime, Balance?)>[];
   final pairs = [pair];
+  final shares = <(Pair, String), (double, double)>{};
   var newest = 0, oldest = 0;
   var date = now;
   while (true) {
@@ -507,7 +504,7 @@ List<(DateTime, Balance?)> balanceHistory(Pair pair, List<Session> sessions, Dat
     while (oldest < sessions.length && sessions[oldest].date.isAfter(cutoff)) {
       oldest++;
     }
-    final window = _balances(sessions.getRange(newest, oldest), pairs, balanceDays / 7);
+    final window = _balances(sessions.getRange(newest, oldest), pairs, balanceDays / 7, shares);
     samples.add((date, window.firstOrNull));
     if (!date.isAfter(from)) break;
     date = date.subtract(const Duration(days: 7));
@@ -518,29 +515,35 @@ List<(DateTime, Balance?)> balanceHistory(Pair pair, List<Session> sessions, Dat
 
 /// The two strength ratios of the barbell lifts over [sessions] (newest first, e.g. 90 days), as
 /// (name, at the start, now) in percent: rows to bench press, deadlift to squat. Each lift's level is
-/// its best 1RM of four trainings, the first four for the start, the latest four for now; the
-/// strongest lift of a family counts. Shown as a course, not against values from the literature.
+/// the earliest training of each lift family for the start and the best of the latest four
+/// trainings per lift for now. The strongest estimate counts within each sample.
 List<(String, double, double)> strengthTrends(List<Session> sessions) {
-  double? level(Iterable<Session> ordered, bool Function(String) family) {
-    final four = <String, List<double>>{};
-    for (final s in ordered) {
+  double? start(bool Function(String) family) {
+    for (final s in sessions.reversed) {
+      final estimates = s.exercises.where((e) => family(searchKey(e.name))).map(estimated1rm);
+      final best = estimates.fold(0.0, max);
+      if (best > 0) return best;
+    }
+    return null;
+  }
+
+  double? current(bool Function(String) family) {
+    final samples = <String, List<double>>{};
+    for (final s in sessions) {
       for (final e in s.exercises) {
-        if (e.cardio || e.weight <= 0 || e.setsDone == 0 || !family(searchKey(e.name))) continue;
-        final list = four.putIfAbsent(e.name, () => []);
-        if (list.length < 4) list.add(estimated1rm(e));
+        if (!family(searchKey(e.name))) continue;
+        final estimate = estimated1rm(e);
+        if (estimate <= 0) continue;
+        final list = samples.putIfAbsent(e.name, () => []);
+        if (list.length < 4) list.add(estimate);
       }
     }
-    return four.isEmpty ? null : four.values.map((v) => v.reduce(max)).reduce(max);
+    return samples.isEmpty ? null : samples.values.map((v) => v.reduce(max)).reduce(max);
   }
 
   final result = <(String, double, double)>[];
   for (final (name, b, a) in [(tr.ratioRowBench, _row, _press), (tr.ratioHingeSquat, _hinge, _squat)]) {
-    final (a0, b0, a1, b1) = (
-      level(sessions.reversed, a),
-      level(sessions.reversed, b),
-      level(sessions, a),
-      level(sessions, b),
-    );
+    final (a0, b0, a1, b1) = (start(a), start(b), current(a), current(b));
     if (a0 == null || b0 == null || a1 == null || b1 == null) continue;
     result.add((name, b0 / a0 * 100, b1 / a1 * 100));
   }

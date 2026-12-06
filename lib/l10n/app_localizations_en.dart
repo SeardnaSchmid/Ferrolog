@@ -45,13 +45,15 @@ class L10nEn extends L10n {
   String get settingsSound => 'Sound';
 
   @override
-  String get settingsSoundHint => 'Beep when the rest reaches 0';
+  String get settingsSoundHint =>
+      'Countdown and a long beep when the rest reaches 0';
 
   @override
   String get settingsVibrate => 'Vibration';
 
   @override
-  String get settingsVibrateHint => 'Vibrate briefly when the rest reaches 0';
+  String get settingsVibrateHint =>
+      'Vibrate with every beep, also without sound';
 
   @override
   String get settingsAutoFinish => 'Finish automatically';
@@ -1078,9 +1080,6 @@ class L10nEn extends L10n {
   String get notePressHalf => 'presses count half';
 
   @override
-  String get noteHingeSquatHalf => 'deadlifts and squats count half';
-
-  @override
   String get ratioRowBench => 'Row : bench press';
 
   @override
@@ -1532,7 +1531,8 @@ class L10nEn extends L10n {
   String get tapSetToChange => 'Tap a set to change it';
 
   @override
-  String get thisTrainingTap => 'This workout · tap to change';
+  String get thisTrainingTap =>
+      'Sets today only, weight for the plan too · tap';
 
   @override
   String get nextTrainingTap => 'Next workout · tap to change';
@@ -1754,6 +1754,46 @@ class L10nEn extends L10n {
 
   @override
   String get stripRest => 'REST';
+
+  @override
+  String get stripWaitingForPulse => 'Heart rate still high';
+
+  @override
+  String simulatedPulse(int bpm) {
+    return '$bpm bpm (sim.)';
+  }
+
+  @override
+  String get pulseSensor => 'Connect heart rate sensor';
+
+  @override
+  String get pulseDisconnect => 'Disconnect heart rate sensor';
+
+  @override
+  String get pulseSearching => 'Searching for heart rate sensors…';
+
+  @override
+  String get pulseChooseSensor => 'Select your heart rate sensor.';
+
+  @override
+  String get pulseNoDevices =>
+      'No sensor found. Enable heart rate broadcast on your sensor.';
+
+  @override
+  String get pulseScanFailed =>
+      'Bluetooth scan failed. Check Bluetooth and app permissions.';
+
+  @override
+  String get pulseConnectFailed =>
+      'Could not connect to the heart rate sensor.';
+
+  @override
+  String get pulseNoSignal => 'Heart rate: no signal';
+
+  @override
+  String livePulse(int bpm) {
+    return '$bpm bpm';
+  }
 
   @override
   String get stripSoon => 'ALMOST';
@@ -2186,6 +2226,10 @@ class L10nEn extends L10n {
   String get noTrainingInPeriod => 'No workout in this period.';
 
   @override
+  String get noCompleteExerciseInPeriod =>
+      'No workouts with all sets of this exercise logged in this period.';
+
+  @override
   String get background => 'Background';
 
   @override
@@ -2193,11 +2237,11 @@ class L10nEn extends L10n {
 
   @override
   String get chartWeightHint =>
-      'Working weight as the progression sets it; dips are deloads. ▲ = setback.';
+      'Working weight for workouts where all sets of the exercise were logged. ▲ = setback.';
 
   @override
   String get chartE1rmHint =>
-      'Change of the estimated 1RM (from all sets) since the first workout in the period, the baseline. ▲ = setback: less done than last time or than once before at this weight.';
+      'Change in estimated 1RM since the first workout in the period with all sets of the exercise logged. ▲ = setback.';
 
   @override
   String get exercises => 'Exercises';
@@ -2447,6 +2491,9 @@ class L10nEn extends L10n {
   String get trendRising => 'rising';
 
   @override
+  String get trendDeclining => 'falling';
+
+  @override
   String get trendSteady => 'steady';
 
   @override
@@ -2488,7 +2535,7 @@ class L10nEn extends L10n {
 
   @override
   String measureE1rmHint(Object unit) {
-    return 'Estimated 1RM from all sets ($unit). ▲ = setback.';
+    return 'Estimated 1RM for workouts with all sets of the exercise logged ($unit). ▲ = setback.';
   }
 
   @override
@@ -2522,6 +2569,9 @@ class L10nEn extends L10n {
 
   @override
   String get notifyRestOver => 'Rest over';
+
+  @override
+  String get notifyRestSoon => '30 seconds of rest left';
 
   @override
   String get notifyChannelTraining => 'Running workout';
@@ -2637,11 +2687,11 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get settingsRestWarning => 'Advance warning';
+  String get settingsRestWarning => 'Countdown';
 
   @override
   String get settingsRestWarningHint =>
-      'Three short beeps 10 seconds before the rest ends';
+      'Double beep at 30 and 15 s, then 3, 2, 1; at 10 s in a timed set\'s lead-in';
 
   @override
   String get progSetLighter => 'Set weight reduced';
@@ -2660,5 +2710,387 @@ class L10nEn extends L10n {
   @override
   String progDeloadNoChange(Object fails) {
     return 'Goal not reached in $fails consecutive workouts';
+  }
+
+  @override
+  String get recapPulse => 'Heart rate';
+
+  @override
+  String recapPulseSummary(int avg, int max) {
+    return 'avg $avg · max $max bpm';
+  }
+
+  @override
+  String get recapPulseRest => 'rest';
+
+  @override
+  String recapPulseAbove(int minutes, int bpm) {
+    return '$minutes min above $bpm bpm';
+  }
+
+  @override
+  String restAbout(String n) {
+    return 'about $n min';
+  }
+
+  @override
+  String restSuggest(
+    int set,
+    String short,
+    int shortMet,
+    int shortN,
+    String long,
+    int longMet,
+    int longN,
+    String time,
+  ) {
+    return 'Before set $set you reached the target $shortMet of $shortN times after $short, $longMet of $longN times after $long. $time from now on.';
+  }
+
+  @override
+  String restTrialPending(String time, int set) {
+    return 'Next training: $time rest before set $set as a test';
+  }
+
+  @override
+  String get restTrialCancel => 'Don\'t test';
+
+  @override
+  String restAdopted(int worked, String time, int set) {
+    return '$worked tests with $time before set $set worked. $time from now on.';
+  }
+
+  @override
+  String restNeedsVariety(int set) {
+    return 'Set $set still needs trainings with rests of different lengths';
+  }
+
+  @override
+  String get restBeforeSetRemove => 'Remove learned rest';
+
+  @override
+  String get restSmart => 'Smart';
+
+  @override
+  String get restFixed => 'Fixed';
+
+  @override
+  String get restSmartHelp => 'How smart rests work';
+
+  @override
+  String get restSmartHint =>
+      'Learns from your set taps and sets the rests on its own. The recap tells you what changed.';
+
+  @override
+  String get restRuleStartTitle => 'Starting values';
+
+  @override
+  String get restRuleStart =>
+      'The times below apply until your trainings show otherwise. Each rest before a set learns on its own. The rest after a missed set stays as you set it.';
+
+  @override
+  String get restRuleMeasureTitle => 'Measured from your taps';
+
+  @override
+  String get restRuleMeasure =>
+      'Rest = time between two set taps minus the estimated set duration. No extra tap needed. Breaks, other exercises in between and skipped sets don\'t count.';
+
+  @override
+  String get restRuleShorterTitle => 'Shorter';
+
+  @override
+  String get restRuleShorter =>
+      'If you make the whole exercise several times with reps to spare, a rest gets one step shorter. Never below 2:00 for heavy sets (up to 5 reps), else 1:00.';
+
+  @override
+  String get restRuleLongerTitle => 'Longer';
+
+  @override
+  String get restRuleLonger =>
+      'If a set fails more often after short rests than after long ones, the rest before it gets longer, at most 5:00.';
+
+  @override
+  String get restRuleTestTitle => 'Adjusts itself';
+
+  @override
+  String get restRuleTest =>
+      'Every change applies right away, at most one per training. If a set goes worse afterwards, the app corrects the rest by the same rules. The recap lets you undo any change.';
+
+  @override
+  String get restRuleStableTitle => 'New weight first';
+
+  @override
+  String get restRuleStable =>
+      'When the weight goes up or a deload is due, the proven times apply first.';
+
+  @override
+  String get restPulse => 'Use heart rate';
+
+  @override
+  String get restPulseHint =>
+      'After the rest, shows a hint if your heart rate is still 110 bpm or higher.';
+
+  @override
+  String restSuggestShorter(
+    int set,
+    int n,
+    String rest,
+    String time,
+    String current,
+  ) {
+    return 'Before set $set you went on after $rest $n times and made the whole exercise. $time instead of $current from now on.';
+  }
+
+  @override
+  String restSuggestTryShorter(int n, int set, String time, String current) {
+    return '$n trainings in a row all made, with reps to spare. Before set $set $time instead of $current from now on.';
+  }
+
+  @override
+  String restTrialOutcome(
+    int set,
+    String rest,
+    String usual,
+    int done,
+    int total,
+  ) {
+    return 'Test before set $set: $rest instead of $usual · $done of $total reps';
+  }
+
+  @override
+  String get restTrialWorked =>
+      'Worked: the whole exercise made, as many reps as usual.';
+
+  @override
+  String restTrialWorkedAfter(String context) {
+    return 'Worked: the whole exercise made, as many reps as usual $context.';
+  }
+
+  @override
+  String get restTrialFailed => 'Didn\'t work.';
+
+  @override
+  String restTrialNoComparison(String context) {
+    return 'All made, but nothing to compare with $context yet. Doesn\'t count for keeping it.';
+  }
+
+  @override
+  String get restTrialUnclear =>
+      'All made, but what came before is unclear. Doesn\'t count for keeping it.';
+
+  @override
+  String restAfterSets(int sets, String name) {
+    return 'after $sets sets of $name';
+  }
+
+  @override
+  String get restNoPreload => 'without related sets before';
+
+  @override
+  String restStageAfter(String name) {
+    return 'In trainings after $name:';
+  }
+
+  @override
+  String get restStageFresh => 'In trainings without related sets before:';
+
+  @override
+  String get restNow => 'Now before each set';
+
+  @override
+  String get restNowHint =>
+      '✦ learned from tests. Tap to go back to the starting value.';
+
+  @override
+  String get restStartValue => 'Starting value';
+
+  @override
+  String get restStartHint =>
+      'Applies before every set until tests confirm a better rest.';
+
+  @override
+  String get restNowNone =>
+      'Nothing learned yet: the starting value applies before every set.';
+
+  @override
+  String get restTileStart => 'Start';
+
+  @override
+  String get restPulseInfoTitle => 'Heart rate during the rest';
+
+  @override
+  String get restPulseInfo =>
+      'Only with a connected heart rate sensor.\n\nThe countdown, sounds and vibrations always follow the planned rest. If your heart rate is still at least 110 bpm afterwards, FerroLog shows “Heart rate still high”. The hint disappears when it drops below that, when the signal is lost, or at twice the planned rest. You can start the next set at any time.\n\nSmart still uses the rest you actually took.';
+
+  @override
+  String restResetBody(int set, String learned, String start) {
+    return 'Set $set goes back to the starting value $start instead of $learned.';
+  }
+
+  @override
+  String get measurePulse => 'Max. pulse';
+
+  @override
+  String get measurePulseHint =>
+      'Highest pulse while the sets of this exercise ran. Walking and rests in between don\'t count.';
+
+  @override
+  String get pulseNone => 'No heart rate';
+
+  @override
+  String get pulseNoneInPeriod =>
+      'No heart rate values for this exercise in the selected period.';
+
+  @override
+  String pulseBpm(int bpm) {
+    return '$bpm bpm';
+  }
+
+  @override
+  String pulseBpmSpoken(int bpm) {
+    return '$bpm beats per minute';
+  }
+
+  @override
+  String pulseCoverage(int covered, int sets) {
+    return 'Heart rate for $covered of $sets sets';
+  }
+
+  @override
+  String pulseWorkKg(String sets, String weight) {
+    return '$sets at $weight';
+  }
+
+  @override
+  String get pulseToday => 'Today';
+
+  @override
+  String pulseOn(String date) {
+    return 'On $date';
+  }
+
+  @override
+  String pulseSame(String when, String work) {
+    return '$when: $work again.';
+  }
+
+  @override
+  String pulseSameDone(String when, String work) {
+    return '$when: made $work again.';
+  }
+
+  @override
+  String pulseHeavier(String when, String work, int refs, String from) {
+    return '$when: $work, before that $refs times at $from.';
+  }
+
+  @override
+  String pulseLower(int bpm, int refs, int median) {
+    return 'Your peak heart rate was $bpm bpm, typically $median bpm in $refs comparable trainings.';
+  }
+
+  @override
+  String pulseHigher(int bpm, int refs) {
+    return 'Your peak heart rate of $bpm bpm was above your last $refs comparable trainings.';
+  }
+
+  @override
+  String pulseSimilar(int bpm) {
+    return 'Your peak heart rate stayed in your usual range at $bpm bpm.';
+  }
+
+  @override
+  String cmpPulseMax(int bpm) {
+    return 'max $bpm';
+  }
+
+  @override
+  String get cmpPulseUsual => 'as usual';
+
+  @override
+  String cmpPulseAbove(int bpm) {
+    return '$bpm above usual';
+  }
+
+  @override
+  String cmpPulseBelow(int bpm) {
+    return '$bpm below usual';
+  }
+
+  @override
+  String get cmpPulseHeavier => 'more load, usual pulse';
+
+  @override
+  String recapTrend(String trend, String pct) {
+    return '$trend $pct in 4 wks';
+  }
+
+  @override
+  String recapSetPulse(int bpm) {
+    return 'peak pulse $bpm';
+  }
+
+  @override
+  String decisionTarget(String sets, String weight) {
+    return '$sets at $weight';
+  }
+
+  @override
+  String decisionBefore(String target) {
+    return 'Before: $target';
+  }
+
+  @override
+  String decisionStep(String step, String source) {
+    return 'Step: $step · $source';
+  }
+
+  @override
+  String get loadSourceSet => 'set in this exercise';
+
+  @override
+  String get loadSourcePlates => 'from the plates';
+
+  @override
+  String get loadSourceLearned => 'learned from your weights';
+
+  @override
+  String get loadSourceGuess => 'default';
+
+  @override
+  String pulseFalling(int bpm) {
+    return 'falling · −$bpm in 30 s';
+  }
+
+  @override
+  String pulseRising(int bpm) {
+    return 'rising · +$bpm in 30 s';
+  }
+
+  @override
+  String pulseSteadyFor(String time) {
+    return 'steady for $time';
+  }
+
+  @override
+  String get pulseSteady => 'steady';
+
+  @override
+  String pulseLost(int seconds) {
+    return '$seconds s ago · no signal';
+  }
+
+  @override
+  String get pulseChartSet => 'Set';
+
+  @override
+  String get pulseChartSetEnd => 'Set end';
+
+  @override
+  String get pulseChartRestEnd => 'Rest end';
+
+  @override
+  String pulsePlateau(String time) {
+    return 'Plateau · $time';
   }
 }

@@ -29,6 +29,22 @@ void main() {
     expect((rangeTop(6), rangeTop(12), rangeTop(30, seconds: true), rangeTop(10, seconds: true)), (9, 15, 45, 15));
   });
 
+  test('rest countdown beeps: 30, 15 double, 3, 2, 1 higher, 0 long; each mark once', () {
+    final beeps = {for (var left = 40; left > -3; left--) left: restBeep(left + 1, left)?.name}..removeWhere((_, b) => b == null);
+    expect(beeps, {
+      30: 'twice', 15: 'twice', 3: 'last', 2: 'last', 1: 'last', 0: 'end',
+    });
+    expect(restBeep(17, 12), Beep.twice, reason: 'a late tick still gives the 15 passed');
+    expect(restBeep(5, -4), Beep.end, reason: 'past 0 at once: the long one, not the 3');
+    expect((restBeep(12, 12), restBeep(14, 4), restBeep(0, -1)), (null, null, null));
+  });
+
+  test('lead-in beeps: double at 10, higher at 3, 2, 1, long at go; each mark once', () {
+    final beeps = {for (var left = 15; left > -3; left--) left: leadInBeep(left + 1, left)?.name}..removeWhere((_, b) => b == null);
+    expect(beeps, {10: 'twice', 3: 'last', 2: 'last', 1: 'last', 0: 'end'});
+    expect((leadInBeep(11, 8), leadInBeep(5, -1), leadInBeep(9, 4)), (Beep.twice, Beep.end, null));
+  });
+
   testWidgets('weight sheet applies to this set, open sets or all sets', (tester) async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance(); // settings: screen on, rest signal
@@ -175,6 +191,33 @@ void main() {
     await prefs.remove('timed.leadIn');
   });
 
+  testWidgets('timed set: the lead-in counts down with beeps from the tap, long at go and at the end', (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ferrolog/alert'), (call) async {
+      if (call.method == 'restOver') calls.add('${call.arguments['beep']}${call.arguments['vibrate'] ? '+vib' : ''}');
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ferrolog/alert'), null));
+    await prefs.setInt('timed.leadIn', 3);
+    final w = Workout(name: 'Carry', exercises: [Exercise(name: 'Farmers Walk', weight: 24, sets: 2, reps: 1, timed: true)]);
+    await store.saveWorkout(w);
+    final s = Session.start(w);
+    await store.saveActive(s);
+    tester.view.physicalSize = const Size(500, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    await tester.tap(find.text('–/1 s', findRichText: true).first);
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 1000)));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(calls, ['last+vib', 'last+vib', 'last+vib', 'end+vib', 'end+vib'], reason: '3 at the tap, 2, 1, go, held 1 s');
+    await prefs.remove('timed.leadIn');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the page shows over the lock screen while open, unless switched off', (tester) async {
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ferrolog/alert'), (call) async {
@@ -199,6 +242,68 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     expect(calls, ['false'], reason: 'switching off is harmless and covers a setting changed mid-training');
     await prefs.remove('session.showWhenLocked');
+  });
+
+  testWidgets('the rest counts down with beeps, each vibrating too; reopening late stays quiet', (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ferrolog/alert'), (call) async {
+      if (call.method == 'restOver') calls.add('${call.arguments['beep']}${call.arguments['vibrate'] ? '+vib' : ''}');
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ferrolog/alert'), null));
+    final w = Workout(name: 'Push A', exercises: [Exercise(name: 'Bankdrücken', weight: 60, sets: 3, reps: 5, restSeconds: 35)]);
+    await store.saveWorkout(w);
+    final s = Session.start(w);
+    await store.saveActive(s);
+    tester.view.physicalSize = const Size(500, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    await tester.tap(find.text('–/5', findRichText: true).first);
+    await tester.pump();
+    for (var left = 34; left >= -3; left--) {
+      s.restStartedAt = DateTime.now().subtract(Duration(seconds: 35 - left, milliseconds: 500));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(calls, ['twice+vib', 'twice+vib', 'last+vib', 'last+vib', 'last+vib', 'end+vib']);
+
+    // Vibration off: the beeps stay, without it.
+    await prefs.setBool('rest.vibrate', false);
+    calls.clear();
+    await tester.tap(find.byTooltip('Neu starten'));
+    s.restStartedAt = DateTime.now().subtract(const Duration(seconds: 33, milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls, ['last']);
+    await prefs.remove('rest.vibrate');
+
+    // Countdown off: only the long one at 0.
+    await prefs.setBool('rest.warning', false);
+    calls.clear();
+    await tester.tap(find.byTooltip('Neu starten'));
+    for (var left = 34; left >= -1; left--) {
+      s.restStartedAt = DateTime.now().subtract(Duration(seconds: 35 - left, milliseconds: 500));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(calls, ['end+vib']);
+    await prefs.remove('rest.warning');
+
+    // Paused: no beeps.
+    calls.clear();
+    await tester.tap(find.byTooltip('Neu starten'));
+    await tester.tap(find.byTooltip('Anhalten'));
+    await tester.pump();
+    s.restStartedAt = DateTime.now().subtract(const Duration(seconds: 40));
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls, isEmpty);
+
+    // Reopened after the rest ran out: nothing for what passed meanwhile.
+    s.restPausedAt = null;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls, isEmpty);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the rest survives leaving the page and the app being killed, paused too', (tester) async {
@@ -240,6 +345,100 @@ void main() {
     expect(jsonEncode(paused.toJson()), isNot(contains('rest')), reason: 'never in the history or the export');
   });
 
+  testWidgets('simulated pulse leaves regular rest cues and overtime untouched', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    const alert = MethodChannel('ferrolog/alert');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(alert, (call) async {
+      if (call.method == 'restOver') calls.add(call.arguments['beep'] as String);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(alert, null));
+    await prefs.setBool('demo.simulatedPulse', true);
+    addTearDown(() => prefs.remove('demo.simulatedPulse'));
+    final w = Workout(
+      name: 'Pulse demo',
+      exercises: [
+        Exercise(name: 'Bankdrücken', weight: 60, sets: 3, reps: 5, restSeconds: 90),
+      ],
+    );
+    await store.saveWorkout(w);
+    final s = Session.start(w);
+    await store.saveActive(s);
+    tester.view.physicalSize = const Size(500, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    expect(find.text('78 bpm (sim.)'), findsOneWidget);
+    await tester.tap(find.text('–/5', findRichText: true).first);
+    await tester.pump();
+    expect(find.text('150 bpm (sim.)'), findsOneWidget);
+
+    Future<void> at(int elapsed) async {
+      s.restStartedAt = DateTime.now().subtract(
+        Duration(seconds: elapsed, milliseconds: 100),
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    for (final elapsed in [59, 60, 74, 75, 86, 87, 88, 89]) {
+      await at(elapsed);
+    }
+    const warnings = ['twice', 'twice', 'last', 'last', 'last'];
+    expect(calls, warnings);
+    expect(find.text('Puls noch hoch'), findsNothing);
+    await at(90);
+    expect(find.text('Puls noch hoch'), findsOneWidget);
+    expect(find.textContaining('LOS'), findsOneWidget);
+    expect(find.text('128 bpm (sim.)'), findsOneWidget);
+    expect(calls, [...warnings, 'end']);
+
+    await at(163);
+    expect(find.text('110 bpm (sim.)'), findsOneWidget);
+    expect(find.text('Puls noch hoch'), findsOneWidget);
+    expect(find.text('+1:13'), findsOneWidget);
+    await tester.tap(find.byTooltip('Anhalten'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.textContaining('ANGEHALTEN'), findsOneWidget);
+    expect(find.text('110 bpm (sim.)'), findsOneWidget);
+    expect(calls, [...warnings, 'end']);
+    await tester.tap(find.byTooltip('Weiter'));
+    await at(164);
+    expect(find.text('109 bpm (sim.)'), findsOneWidget);
+    expect(find.text('Puls noch hoch'), findsNothing);
+    expect(find.text('+1:14'), findsOneWidget);
+    expect(calls, [...warnings, 'end'], reason: 'pulse recovery is only visual');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    await at(166);
+    expect(calls, [...warnings, 'end'], reason: 'reopening does not replay the signal');
+
+    s.restSeconds = 30;
+    await tester.tap(find.byTooltip('Neu starten'));
+    await at(30);
+    expect(find.text('Puls noch hoch'), findsOneWidget);
+    expect(calls, [...warnings, 'end', 'end']);
+    await at(59);
+    expect(find.text('Puls noch hoch'), findsOneWidget);
+    await at(60);
+    expect(find.text('135 bpm (sim.)'), findsOneWidget);
+    expect(find.text('Puls noch hoch'), findsNothing);
+    expect(calls, [...warnings, 'end', 'end'], reason: 'the hint limit does not play another cue');
+
+    s.restSeconds = 180;
+    await tester.tap(find.byTooltip('Neu starten'));
+    await at(164);
+    expect(find.text('Puls noch hoch'), findsNothing);
+    expect(calls.where((call) => call == 'end'), hasLength(2));
+    await at(180);
+    expect(find.text('Puls noch hoch'), findsNothing);
+    expect(calls.where((call) => call == 'end'), hasLength(3), reason: 'early recovery does not shorten the pause');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('rest fields: JSON round trip, omitted when unset', () {
     final w = Workout(name: 'Push A', exercises: [Exercise(name: 'Bankdrücken', weight: 60, sets: 3, reps: 5)]);
     final s = Session.start(w);
@@ -258,8 +457,8 @@ void main() {
 
   testWidgets('change the training: swap, add, sets, order; saved each time, the plan stays', (tester) async {
     final w = Workout(name: 'Pull', exercises: [
-      Exercise(name: 'Rudern', weight: 50, sets: 3, reps: 8, restSeconds: 120),
-      Exercise(name: 'Klimmzüge', weight: 0, sets: 3, reps: 6, restSeconds: 150),
+      Exercise(name: 'Rudern', weight: 50, sets: 3, reps: 6, maxReps: 8, restSeconds: 120),
+      Exercise(name: 'Klimmzüge', weight: 0, sets: 3, reps: 6, setReps: [6, 7, 8], restSeconds: 150),
     ]);
     await store.saveWorkout(w);
     final s = Session.start(w);
@@ -288,9 +487,13 @@ void main() {
     }
 
     /// "Bearbeiten" with another name: the editor opens with the exercise as it is.
-    Future<void> rename(String name) async {
+    Future<void> rename(String name, {bool useSuggestion = false}) async {
       await tester.enterText(find.byType(TextField).first, name);
       await tester.pump();
+      if (useSuggestion) {
+        await tester.tap(find.widgetWithText(ChoiceChip, name));
+        await tester.pump();
+      }
       await tester.tap(find.text('Übernehmen'));
       await settle();
     }
@@ -299,13 +502,15 @@ void main() {
 
     // Machine taken before the first set: swapped in place, with its own rest.
     await menu(0, 'Bearbeiten');
-    expect(find.text('Automatisch'), findsNothing, reason: 'progression belongs to the plan');
-    expect(find.text('Dieses Training · antippen zum Ändern'), findsOneWidget);
-    await rename('Kabelrudern');
+    expect(find.text('Automatisch'), findsOneWidget, reason: 'progression and rests go into the plan from here too');
+    expect(find.text('Sätze nur heute, Gewicht auch im Plan · antippen'), findsOneWidget);
+    await rename('Kabelrudern', useSuggestion: true);
     expect(names(), ['Kabelrudern 3', 'Klimmzüge 3']);
     expect(find.text('statt Rudern'), findsOneWidget);
     expect(s.exercises.first.replaces, 'Rudern');
-    expect(s.exercises.first.weight, 50, reason: 'from the exercise it replaces');
+    expect(s.exercises.first.weight, 40, reason: 'equipment defaults come from the replacement');
+    expect(s.exercises.first.targets, [6, 6, 6]);
+    expect(s.exercises.first.maxReps, 8);
 
     // Same name: a set more on the pull-ups; another exercise's name is refused.
     await menu(1, 'Bearbeiten');
@@ -320,6 +525,7 @@ void main() {
     await settle();
     expect(names(), ['Kabelrudern 3', 'Klimmzüge 4']);
     expect(s.exercises[1].replaces, isNull);
+    expect((w.exercises[1].sets, w.exercises[1].restSeconds), (3, 150), reason: 'a set more is for today only');
 
     // Order: pull-ups first.
     await menu(1, 'Nach oben');
@@ -338,13 +544,14 @@ void main() {
     expect(names(), hasLength(3));
 
     // One set of pull-ups done, then the rest swapped: the done set stays, the new one follows.
-    await tester.tap(find.text('–/6', findRichText: true).first);
+    await tester.tap(find.text('–/7', findRichText: true));
     await tester.pump();
     await menu(0, 'Bearbeiten');
     await rename('Latziehen');
     expect(names(), ['Klimmzüge 1', 'Latziehen 3', 'Kabelrudern 3', 'Facepulls 3']);
-    expect(s.exercises[0].reps, [6]);
+    expect(s.exercises[0].reps, [7]);
     expect(s.exercises[1].replaces, 'Klimmzüge');
+    expect(s.exercises[1].targets, [6, 8, 8]);
 
     // An added exercise can go again while nothing is logged; a planned one can't.
     await menu(3, 'Entfernen');

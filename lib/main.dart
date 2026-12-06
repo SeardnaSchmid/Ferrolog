@@ -418,6 +418,9 @@ class RestLeft extends StatelessWidget {
           final left = session.restLeft(DateTime.now());
           if (left == null) return const SizedBox();
           if (session.restPausedAt != null) return Text(tr.restPaused, style: style);
+          if (showPulseRecovery(session, left)) {
+            return Text(' · ${tr.stripWaitingForPulse}', style: style);
+          }
           if (left <= 0) return const SizedBox();
           return Text(tr.restLeft(clock(left)), style: style);
         },
@@ -766,6 +769,10 @@ class OverviewCard extends StatelessWidget {
 
   /// Exercises held for a time: their sets show seconds ("30s").
   final Set<String> timed;
+
+  /// With [perSet]: an exercise's peak pulse per set and 1 / -1 where it is clearly above / below usual,
+  /// as a third line in its set tiles; null for none.
+  final ({List<int?> sets, List<int> dirs})? Function(String name)? setPulse;
   const OverviewCard({
     super.key,
     required this.title,
@@ -778,6 +785,7 @@ class OverviewCard extends StatelessWidget {
     this.detail,
     this.perSet = false,
     this.timed = const {},
+    this.setPulse,
   });
 
   @override
@@ -844,6 +852,7 @@ class OverviewCard extends StatelessWidget {
                   if (perSet && !cardio)
                     // Name (and detail) left, wrapping if long; sets always right, in two rows when there are many.
                     LayoutBuilder(builder: (context, box) {
+                      final pulse = setPulse?.call(name);
                       return Row(children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -856,7 +865,9 @@ class OverviewCard extends StatelessWidget {
                           constraints: BoxConstraints(maxWidth: box.maxWidth * .7),
                           child: Wrap(alignment: WrapAlignment.end, spacing: 3, runSpacing: 3, children: [
                             for (final (i, r) in reps.indexed)
-                              MiniSetTile(r, targets[i], weights[i], unit: timed.contains(name) ? tr.secondsUnit : ''),
+                              MiniSetTile(r, targets[i], weights[i],
+                                  unit: timed.contains(name) ? tr.secondsUnit : '',
+                                  pulse: pulse == null ? null : (bpm: pulse.sets.elementAtOrNull(i), dir: pulse.dirs.elementAtOrNull(i) ?? 0)),
                           ]),
                         ),
                       ]);
@@ -1039,7 +1050,11 @@ class MiniSetTile extends StatelessWidget {
   final int target;
   final double weight;
   final String unit; // after the reps, "s" for seconds
-  const MiniSetTile(this.reps, this.target, this.weight, {super.key, this.unit = ''});
+
+  /// A third line with the set's peak pulse ("–" unmeasured), colored and with an arrow when clearly
+  /// above (dir 1) or below (-1) usual; null for no line.
+  final ({int? bpm, int dir})? pulse;
+  const MiniSetTile(this.reps, this.target, this.weight, {super.key, this.unit = '', this.pulse});
 
   static const double width = 40;
 
@@ -1072,6 +1087,29 @@ class MiniSetTile extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(weightNum(weight),
                   style: TextStyle(fontSize: 11, color: c.onSurfaceVariant, fontFeatures: const [FontFeature.tabularFigures()])),
+            ),
+          ],
+          if (pulse case (:final bpm, :final dir)?) ...[
+            const SizedBox(height: 1),
+            Container(
+              height: 16,
+              color: c.surfaceContainerHigh,
+              alignment: Alignment.center,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  bpm == null ? '–' : '$bpm',
+                  semanticsLabel: bpm == null ? null : tr.recapSetPulse(bpm),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: dir != 0 ? FontWeight.w700 : FontWeight.w400,
+                    color: dir > 0 ? c.tertiary : dir < 0 ? c.primary : c.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (dir != 0)
+                  Icon(dir > 0 ? Icons.arrow_upward : Icons.arrow_downward,
+                      size: 10, color: dir > 0 ? c.tertiary : c.primary),
+              ]),
             ),
           ],
         ]),
@@ -1364,18 +1402,27 @@ class _HistoryListState extends State<HistoryList> {
   Widget build(BuildContext context) {
     if (store.sessions.isEmpty) return Center(child: Text(tr.noTrainingsYet));
     final c = Theme.of(context).colorScheme;
-    final inMonth = store.sessions.where((s) => s.date.year == month.year && s.date.month == month.month).toList();
+    final inMonth = <Session>[];
+    final countsByDay = <(int, int, int), int>{};
+    final year = month.year, monthNumber = month.month;
+    for (final session in store.sessions) {
+      final date = session.date;
+      final dayKey = (date.year, date.month, date.day);
+      if (dayKey.$1 == year && dayKey.$2 == monthNumber) inMonth.add(session);
+      countsByDay.update(dayKey, (count) => count + 1, ifAbsent: () => 1);
+    }
     final shown = day == null ? inMonth : inMonth.where((s) => sameDay(s.date, day!)).toList();
     final first = month.subtract(Duration(days: month.weekday - 1)); // Monday on or before the 1st
     final today = DateTime.now();
     final goal = weeklyGoal.value;
     final streak = streakWeeks(store.sessions.map((s) => s.date), today, perWeek: goal);
-    final thisWeek = store.sessions.where((s) => mondayOf(s.date) == mondayOf(today)).length;
+    final monday = mondayOf(today);
+    final thisWeek = store.sessions.where((s) => mondayOf(s.date) == monday).length;
 
     Widget cell(DateTime d) {
       // Days of the neighbouring months show their trainings too (dimmed), so a streak week
       // spanning two months doesn't look empty.
-      final count = store.sessions.where((s) => sameDay(s.date, d)).length;
+      final count = countsByDay[(d.year, d.month, d.day)] ?? 0;
       final other = d.month != month.month;
       var (bg, fg) = count == 0
           ? (Colors.transparent, other ? c.outlineVariant : c.onSurfaceVariant)

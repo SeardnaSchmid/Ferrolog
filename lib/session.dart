@@ -7,17 +7,46 @@ import 'package:flutter/services.dart';
 import 'language.dart';
 import 'main.dart';
 import 'model.dart';
+import 'pulse_live.dart';
+import 'pulse_rest.dart';
+import 'pulse_sensor.dart';
 import 'recap.dart';
 import 'timing.dart';
+import 'training_pulse.dart';
 import 'edit.dart';
 import 'loading.dart';
 import 'units.dart';
+
+final _activeTrainingPulse = TrainingPulse(
+  store,
+  simulated: () => simulatedPulseEnabled,
+);
+
+const _pulseAfterSet = 150;
+const _secondsPerBeatDrop = 4;
+
+bool get simulatedPulseEnabled => prefs.getBool('demo.simulatedPulse') ?? false;
+
+int _simulatedBpm(int restElapsed) =>
+    max(78, _pulseAfterSet - max(0, restElapsed) ~/ _secondsPerBeatDrop);
+
+/// A visual advisory after the planned pause, never a timer or signal deadline.
+bool showPulseRecovery(Session session, int plannedLeft) {
+  final planned = session.restSeconds ?? 0;
+  if (plannedLeft > 0 || plannedLeft <= -planned) return false;
+  return simulatedPulseEnabled
+      ? _simulatedBpm(planned - plannedLeft) >= pulseRestThreshold
+      : session.pulseRest?.pending == true;
+}
 
 /// Live training: tap a set circle to log it (first tap = target reps, each
 /// further tap one rep less, then back to empty). A rest timer runs after each set, in the live strip on top.
 class SessionPage extends StatefulWidget {
   final Session session;
-  const SessionPage(this.session, {super.key});
+  const SessionPage(this.session, {super.key, this.pulseRecorder});
+
+  @visibleForTesting
+  final TrainingPulse? pulseRecorder;
 
   @override
   State<SessionPage> createState() => _SessionPageState();
@@ -25,10 +54,16 @@ class SessionPage extends StatefulWidget {
 
 class _SessionPageState extends State<SessionPage> {
   Session get s => widget.session;
+  late final pulseRecorder = widget.pulseRecorder ?? _activeTrainingPulse;
+  PulseMonitor get pulse => pulseRecorder.monitor;
+  bool choosingPulse = false;
 
   // The rest lives in the session, so it survives leaving the page and the app being killed.
   DateTime? get lastSetAt => s.restStartedAt;
-  set lastSetAt(DateTime? t) => s.restStartedAt = t;
+  set lastSetAt(DateTime? t) {
+    s.restStartedAt = t;
+    if (t == null) s.pulseRest = null;
+  }
   DateTime? get pausedAt => s.restPausedAt;
   set pausedAt(DateTime? t) => s.restPausedAt = t;
   int get restTarget => s.restSeconds ?? 0;
@@ -67,6 +102,9 @@ class _SessionPageState extends State<SessionPage> {
   ({ExerciseLog log, int set, DateTime start})? hold;
   bool holdGo = false, holdLow = false;
 
+  /// Seconds held at the last tick, to count the lead-in down like the rest.
+  int? beepHeld;
+
   static int get leadIn => prefs.getInt('timed.leadIn') ?? 10;
 
   /// Seconds held so far; negative during the lead-in.
@@ -79,7 +117,9 @@ class _SessionPageState extends State<SessionPage> {
 
   /// One key per exercise card, to scroll a card back into view.
   final cardKeys = <ExerciseLog, GlobalKey>{};
-  bool alerted = false, warned = false;
+
+  /// Seconds of rest left at the last tick, to beep at each countdown mark once.
+  int? beepLeft;
   late final Timer ticker = Timer.periodic(const Duration(seconds: 1), (_) {
     // Ended elsewhere (finished automatically after a long break, see Store.autoFinish): close.
     if (store.active != s) {
@@ -87,13 +127,18 @@ class _SessionPageState extends State<SessionPage> {
       if (mounted) Navigator.pop(context);
       return;
     }
-    // Timed set: signal at go and at the bottom of a range; at the top it's done, with a signal too.
+    // Timed set: the lead-in counts down (double at 10, 3, 2, 1, long at go), a signal at the bottom
+    // of a range; at the top it's done, with a signal too.
     if (hold case final h?) {
       final held = heldOf(h);
       final (low, top) = holdRange(h.log, h.set);
+      final before = beepHeld ?? held;
+      beepHeld = held;
       if (!holdGo && held >= 0) {
         holdGo = true;
         restAlert();
+      } else if (held < 0) {
+        if (leadInBeep(-before, -held) case final beep?) restAlert(beep);
       }
       if (top > low && !holdLow && held >= low) {
         holdLow = true;
@@ -105,31 +150,70 @@ class _SessionPageState extends State<SessionPage> {
         restAlert();
       }
     }
-    if (lastSetAt != null &&
-        pausedAt == null &&
-        !warned &&
-        restLeft > 0 &&
-        restLeft <= 10) {
-      warned = true;
-      if (prefs.getBool('rest.warning') ?? true) restAlert(warning: true);
+    // Rest countdown: double beep at 30 and 15 s, higher at 3, 2, 1, long at 0, each vibrating, as configured.
+    if (lastSetAt != null && pausedAt == null) {
+      if (!simulatedPulseEnabled) pulseRecorder.refreshRecovery(s);
+      final left = restLeft;
+      if (restBeep(beepLeft ?? left, left) case final beep?) {
+        restAlert(beep, left);
+      }
+      beepLeft = left;
     }
-    // Rest over: sound and/or vibration once, as configured in the settings.
-    if (lastSetAt != null && pausedAt == null && !alerted && restLeft <= 0) {
-      alerted = true;
-      restAlert();
+    if (simulatedPulseEnabled) {
+      unawaited(store.recordActivePulse(s, currentBpm!, DateTime.now()));
     }
     setState(() {}); // rest timer and elapsed minutes
   });
 
+  /// The heart rate now: the sensor's, or the simulated one in the demo.
+  int? get currentBpm => simulatedPulseEnabled
+      ? switch (s.restLeft(DateTime.now())) {
+          final left? => _simulatedBpm(restTarget - left),
+          null => hold != null ? 128 : 78,
+        }
+      : pulse.bpm;
+
   /// Seconds of rest left; negative once the rest is over.
   int get restLeft => s.restLeft(DateTime.now())!;
+
+  void resetPulseRest() {
+    s.pulseRest = null;
+    if (!simulatedPulseEnabled) pulseRecorder.refreshRecovery(s);
+    beepLeft = restLeft;
+  }
+
+  void pulseChanged() {
+    if (mounted && store.active == s) setState(() {});
+  }
+
+  Future<void> choosePulse() async {
+    final picker = pulseRecorder.beginSensorPick(s);
+    if (picker == null) return;
+    setState(() => choosingPulse = true);
+    try {
+      if (pulse.trying) await pulse.disconnect();
+      if (!mounted) return;
+      final selected = await pickPulseSensor(context);
+      if (!mounted || selected == null || store.active != s) return;
+      final connected = await pulseRecorder.connectPickedSensor(picker, selected);
+      if (connected == false && mounted && store.active == s) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.pulseConnectFailed)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.pulseScanFailed)));
+      }
+    } finally {
+      pulseRecorder.endSensorPick(picker);
+      if (mounted) setState(() => choosingPulse = false);
+    }
+  }
 
   void restartRest() {
     setState(() {
       lastSetAt = DateTime.now();
       if (pausedAt != null) pausedAt = lastSetAt;
-      alerted = false;
-      warned = false;
+      resetPulseRest();
     });
     store.saveActive(s);
   }
@@ -144,22 +228,25 @@ class _SessionPageState extends State<SessionPage> {
         pausedAt = null;
       }
     });
+    if (pausedAt == null && !simulatedPulseEnabled) pulseRecorder.refreshRecovery(s);
     store.saveActive(s);
   }
 
   @override
   void initState() {
     super.initState();
+    pulseRecorder.follow(s);
+    pulse.addListener(pulseChanged);
     ticker; // start
-    // Reopened after the rest ran out: it already signalled (or the app was away), not again.
-    alerted = lastSetAt != null && restLeft <= 0;
-    warned = lastSetAt != null && restLeft <= 10;
+    // Reopened: count on from here, no beep for marks passed while the app was away.
+    beepLeft = lastSetAt == null ? null : restLeft;
     // A timed set running when the app was closed carries on.
     for (final log in s.exercises) {
       if (log.timed && log.startedAt != null) {
         final i = log.reps.indexWhere((r) => r == null);
         hold = (log: log, set: i < 0 ? 0 : i, start: log.startedAt!);
         holdGo = heldOf(hold!) >= 0;
+        beepHeld = heldOf(hold!);
         holdLow = heldOf(hold!) >= holdRange(log, hold!.set).$1;
       }
     }
@@ -170,6 +257,7 @@ class _SessionPageState extends State<SessionPage> {
   @override
   void dispose() {
     ticker.cancel();
+    pulse.removeListener(pulseChanged);
     keepScreenOn(false);
     showWhenLocked(false);
     super.dispose();
@@ -181,12 +269,16 @@ class _SessionPageState extends State<SessionPage> {
     log,
   );
 
-  /// Rest after a set of [log]: the plan's, else what came with a swapped-in or added exercise.
-  int restAfter(ExerciseLog log, {required bool missed}) {
+  /// Rest after set [set] of [log]: the plan's, else what came with a swapped-in or added exercise.
+  /// After a miss its own rest comes first; else a rest test or a rest learned for the next set.
+  int restAfter(ExerciseLog log, int set, {required bool missed}) {
     final plan = planOf(log);
     final rest = plan?.restSeconds ?? log.restSeconds ?? 120;
     final fail = plan != null ? plan.failRestSeconds : log.failRestSeconds;
-    return missed ? fail ?? rest : rest;
+    if (missed && fail != null) return fail;
+    if ((log.trialSet, log.trialSeconds) case (final t?, final seconds?) when t == set + 1) return seconds;
+    // Learned rests only with smart rests; fixed ones apply as set.
+    return (plan != null && plan.learnRest ? plan.setRests[set + 1] : null) ?? rest;
   }
 
   /// Puts [next] where [old] was. Logs are replaced, never resized in place, and the page keys its
@@ -251,7 +343,8 @@ class _SessionPageState extends State<SessionPage> {
 
   /// "Bearbeiten": the exercise in the editor as it stands in the training. Another name swaps it (machine
   /// taken: logged sets stay, the new exercise follows for the rest); the same name reshapes its sets,
-  /// reps and weights. Only this training, never the plan.
+  /// reps and weights for this training. Changed weights of open sets, the weight steps, progression and
+  /// rests go into every workout with the exercise (muscles hold by name anyway).
   Future<void> editExercise(ExerciseLog log) async {
     final e = await Navigator.push<Exercise>(
       context,
@@ -291,7 +384,9 @@ class _SessionPageState extends State<SessionPage> {
         replaceLog(log, [next]);
         touched = next;
       });
+      takeWeights(log, log.weights, next);
     }
+    if (!e.cardio) unawaited(store.updateExercise(e.name, (x) => x.takeSettings(e)));
     store.saveActive(s);
   }
 
@@ -300,10 +395,15 @@ class _SessionPageState extends State<SessionPage> {
   void swapExercise(ExerciseLog log, Exercise e) {
     if (log.setsDone > 0) {
       final left = max(1, e.sets - log.setsDone);
+      final remaining = e.sets == log.reps.length && log.setsDone < e.sets
+          ? [for (final (i, reps) in log.reps.indexed) if (reps == null) i]
+          : [for (var i = e.sets - left; i < e.sets; i++) i];
+      final weights = e.setWeights;
+      final targets = e.setReps;
       e = e.copy()
         ..sets = left
-        ..setWeights = e.setWeights?.sublist(e.sets - left)
-        ..setReps = e.setReps?.sublist(e.sets - left);
+        ..setWeights = weights == null ? null : [for (final i in remaining) weights[i]]
+        ..setReps = targets == null ? null : [for (final i in remaining) targets[i]];
     }
     final next = ExerciseLog.fromPlan(
       e,
@@ -429,9 +529,8 @@ class _SessionPageState extends State<SessionPage> {
     if (held < 1) return;
     lastSetAt = DateTime.now();
     pausedAt = null;
-    alerted = false;
-    warned = false;
-    restTarget = restAfter(h.log, missed: held < target);
+    restTarget = restAfter(h.log, h.set, missed: held < target);
+    resetPulseRest();
   }
 
   void tapSet(ExerciseLog log, int i) {
@@ -451,6 +550,11 @@ class _SessionPageState extends State<SessionPage> {
           log.startedAt = start;
           holdGo = leadIn == 0;
           holdLow = false;
+          beepHeld = -leadIn;
+          // The tap itself is a mark too when it lands on one (a 10 s lead-in starts with the double beep).
+          if (leadIn > 0) {
+            if (leadInBeep(leadIn + 1, leadIn) case final beep?) restAlert(beep);
+          }
           lastSetAt = pausedAt =
               null; // the rest is over once the next hold starts
         }
@@ -493,9 +597,8 @@ class _SessionPageState extends State<SessionPage> {
       if (log.reps[i] case final done?) {
         lastSetAt = DateTime.now();
         pausedAt = null;
-        alerted = false;
-        warned = false;
-        restTarget = restAfter(log, missed: done < target);
+        restTarget = restAfter(log, i, missed: done < target);
+        resetPulseRest();
         if (r == null && askRir(log)) {
           rirAsk = log;
         }
@@ -507,10 +610,23 @@ class _SessionPageState extends State<SessionPage> {
     store.saveActive(s);
   }
 
-  /// Sets the weight of set [i], and depending on [scope] of other sets of the exercise too.
+  /// Sets the weight of set [i], and depending on [scope] of other sets of the exercise too. For more
+  /// than this one set it's a correction: the plans take it too (one set alone is a drop set).
   void applyWeight(ExerciseLog log, int i, double w, WeightScope scope) {
+    final before = List.of(log.weights);
     setState(() => applyWeightScope(log, i, w, scope));
     store.saveActive(s);
+    if (scope != WeightScope.set) takeWeights(log, before, log);
+  }
+
+  /// The weights of [next]'s open sets that differ from [before] go into every workout's plan of the exercise.
+  void takeWeights(ExerciseLog old, List<double> before, ExerciseLog next) {
+    if (next.cardio) return;
+    final bySet = {
+      for (final (i, r) in next.reps.indexed)
+        if (r == null && (i >= before.length || before[i] != next.weights[i])) i: next.weights[i],
+    };
+    if (bySet.isNotEmpty) unawaited(store.updateExercise(next.name, (e) => e.setPlanWeights(bySet)));
   }
 
   Future<void> finish() async {
@@ -599,6 +715,9 @@ class _SessionPageState extends State<SessionPage> {
           style: TextButton.styleFrom(foregroundColor: c.error),
           onPressed: () async {
             if (!await confirm(context, tr.discardTrainingAsk)) return;
+            // Stop the "ended elsewhere → close" check first: it would pop too while the save runs, and the
+            // second pop closes the home page (black screen).
+            ticker.cancel();
             await store.saveActive(null);
             if (context.mounted) Navigator.pop(context);
           },
@@ -610,6 +729,16 @@ class _SessionPageState extends State<SessionPage> {
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
         ),
         actions: [
+          if (!simulatedPulseEnabled)
+            IconButton(
+              tooltip: pulse.active ? tr.pulseDisconnect : tr.pulseSensor,
+              onPressed: choosingPulse || (pulse.busy && !pulse.trying)
+                  ? null
+                  : pulse.active
+                  ? pulseRecorder.disconnect
+                  : choosePulse,
+              icon: Icon(pulse.active ? Icons.bluetooth_connected : Icons.bluetooth),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton(onPressed: finish, child: Text(tr.finish)),
@@ -621,6 +750,10 @@ class _SessionPageState extends State<SessionPage> {
           // Live strip, same look as the running-training card on the overview. Always the same height,
           // so the list below never jumps: status, the session's progress as a thin line, one big line
           // for the rest (or a timed set, or what's left of the training) and the rest bar under it.
+          // With a heart rate sensor (or the demo's simulated one) the pulse panel takes its place.
+          if (simulatedPulseEnabled || pulse.active)
+            pulsePanel(c, status, done, total, left, endText, leftText)
+          else
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.15,
             child: Container(
@@ -658,17 +791,19 @@ class _SessionPageState extends State<SessionPage> {
                             color: c.onSurfaceVariant,
                           ),
                         ),
-                        const Spacer(),
                         // While the line below is taken, what's left of the training moves up here.
-                        Text(
-                          [
-                            tr.setsDone(done, total),
-                            if (status != null && left > Duration.zero)
-                              aboutLabel(left),
-                          ].join(' · '),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: c.onSurfaceVariant,
+                        Expanded(
+                          child: Text(
+                            [
+                              tr.setsDone(done, total),
+                              if (status != null &&
+                                  left > Duration.zero)
+                                aboutLabel(left),
+                            ].join(' · '),
+                            textAlign: TextAlign.end,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
                           ),
                         ),
                       ],
@@ -688,15 +823,18 @@ class _SessionPageState extends State<SessionPage> {
                     child: status == null
                         ? Row(
                             children: [
-                              Text(
-                                leftText ?? '',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: c.onSurface,
+                              Expanded(
+                                child: Text(
+                                  leftText ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: c.onSurface,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
                               if (endText case final end?)
                                 Text(
                                   end,
@@ -797,6 +935,61 @@ class _SessionPageState extends State<SessionPage> {
     );
   }
 
+  /// The set the running rest follows and its planned end, for the pulse chart.
+  PulseRestWindow? restWindow() {
+    if (hold != null || lastSetAt == null) return null;
+    ExerciseLog? last;
+    DateTime? at;
+    var reps = 0;
+    for (final l in s.exercises) {
+      if (l.cardio) continue;
+      for (var i = 0; i < l.doneAt.length; i++) {
+        if (l.doneAt[i] case final t? when at == null || t.isAfter(at)) {
+          (at, last, reps) = (t, l, l.reps[i] ?? 0);
+        }
+      }
+    }
+    final end = (at ?? lastSetAt!).difference(s.date).inSeconds;
+    final work = last == null ? 0 : setWorkSeconds(last, reps).round();
+    return (setStart: end - work, setEnd: end, planEnd: s.restEndsAt(DateTime.now())!);
+  }
+
+  /// The live strip with the heart rate, retaining the regular rest states and timer.
+  Widget pulsePanel(
+    ColorScheme c,
+    ({String time, Color color, IconData icon, String word, String detail, List<Widget> buttons, Widget bar})? status,
+    int done,
+    int total,
+    Duration left,
+    String? endText,
+    String? leftText,
+  ) {
+    final now = DateTime.now().difference(s.date).inSeconds;
+    final recovering =
+        hold == null && lastSetAt != null && pausedAt == null &&
+        showPulseRecovery(s, restLeft);
+    final color = status?.color ?? c.primary;
+    return PulsePanel(
+      statusIcon: status == null
+          ? const LiveDot()
+          : Icon(status.icon, size: 14, color: color),
+      word: status?.word ?? tr.running,
+      sub: status == null ? '' : '· ${status.detail}',
+      recoveryHint: recovering ? tr.stripWaitingForPulse : null,
+      info: [tr.setsDone(done, total), if (left > Duration.zero) aboutLabel(left)].join(' · '),
+      color: color,
+      time: status?.time,
+      idle: endText ?? leftText ?? '',
+      buttons: status?.buttons ?? const [],
+      samples: s.pulse,
+      now: now,
+      bpm: currentBpm,
+      bpmLabel: simulatedPulseEnabled ? tr.simulatedPulse : tr.livePulse,
+      rest: restWindow(),
+      footer: hold == null ? null : status?.bar,
+    );
+  }
+
   /// What the big line of the live strip shows: a timed set (lead-in, then held) before a running
   /// rest; null when neither runs. The rest's zones: blue while resting, orange from 30 s before the end
   /// ("go" once it's over) to 30 s over, then red with a striped bar; paused in grey with a dashed bar.
@@ -872,7 +1065,8 @@ class _SessionPageState extends State<SessionPage> {
         bar: RestBar(color: c.primary, fraction: fraction, dashed: true),
       );
     }
-    return switch (restZone(left, restTarget)) {
+    final zone = restZone(left, restTarget);
+    return switch (zone) {
       RestZone.rest => (
         time: time,
         color: c.primary,
@@ -1700,8 +1894,39 @@ Future<void> showWhenLocked(bool on) async {
   }
 }
 
-/// Plays the notification sound and/or vibrates (Android, see MainActivity.kt).
-Future<void> restAlert({bool warning = false}) async {
+/// The countdown signals: a short double beep (rest: 30 and 15 s, lead-in: 10 s), a higher one
+/// (3, 2, 1) and a long one (0, go). Each vibrates too, as configured, in the same rhythm.
+enum Beep { twice, last, end }
+
+/// The beep for the rest going from [before] to [now] seconds left between two ticks: the lowest
+/// mark passed (a tick can come late, or the app was away), null when none.
+Beep? restBeep(int before, int now) {
+  if (now >= before || before <= 0) return null;
+  if (now <= 0) return Beep.end;
+  for (var m = now; m < before; m++) {
+    if (m <= 3) return Beep.last;
+    if (m == 15 || m == 30) return Beep.twice;
+  }
+  return null;
+}
+
+/// The beep for a timed set's lead-in going from [before] to [now] seconds to go: double at 10,
+/// higher at 3, 2, 1, long at go; null when no mark was passed.
+Beep? leadInBeep(int before, int now) {
+  if (now >= before || before <= 0) return null;
+  if (now <= 0) return Beep.end;
+  for (var m = now; m < before; m++) {
+    if (m <= 3) return Beep.last;
+    if (m == 10) return Beep.twice;
+  }
+  return null;
+}
+
+/// Plays [beep] and vibrates with it, each as configured (Android, see MainActivity.kt). The
+/// countdown marks before the end follow the switch "Countdown" (`rest.warning`). [restLeft] marks
+/// a rest beep: Android's training service plays those itself and the app's one is dropped there.
+Future<void> restAlert([Beep beep = Beep.end, int? restLeft]) async {
+  if (beep != Beep.end && !(prefs.getBool('rest.warning') ?? true)) return;
   final sound = prefs.getBool('rest.sound') ?? true,
       vibrate = prefs.getBool('rest.vibrate') ?? true;
   if (!sound && !vibrate) return;
@@ -1709,7 +1934,8 @@ Future<void> restAlert({bool warning = false}) async {
     await _alert.invokeMethod('restOver', {
       'sound': sound,
       'vibrate': vibrate,
-      'warning': warning,
+      'beep': beep.name,
+      'restLeft': ?restLeft,
     });
   } on MissingPluginException {
     if (vibrate) HapticFeedback.heavyImpact(); // other platforms: best effort
