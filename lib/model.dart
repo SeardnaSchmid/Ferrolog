@@ -354,6 +354,7 @@ class Exercise {
 
     final reserve = log.rir;
     if (reserve == null) return (0, Progression.reserveNeeded);
+    if (reserve == 0) return (0, Progression.limit);
     final base = a.bridgeFrom ?? reps;
     final extra = reps - base;
     final targets = repsPerSet;
@@ -362,13 +363,13 @@ class Exercise {
     // weight and target); a heavier set counts with no reserve, so only its own extra reps can carry
     // the shared step (a heavy triple is not raised on the reserve of a light set of eight after it).
     final last = targets.length - 1;
+    bool coveredByReserve(int i) => log.weights[i] <= log.weights[last] && targets[i] <= targets[last];
     final canRaise = targets.indexed.every((entry) {
       final (i, target) = entry;
       final kg = log.weights[i];
       // A range starts again at its bottom after the step, so that is the goal the new weight must carry.
       final goal = target - extra;
-      final covered = kg <= log.weights[last] && target <= targets[last];
-      final estimated = kg * (30 + log.reps[i]! + (covered ? reserve : 0)) / (30 + goal + 1);
+      final estimated = kg * (30 + log.reps[i]! + (coveredByReserve(i) ? reserve : 0)) / (30 + goal);
       return kg > 0 && kg + grid <= min(1000, estimated + 1e-8);
     });
     if (canRaise) {
@@ -378,7 +379,10 @@ class Exercise {
     if (maxReps != null || extra >= maxBridgeReps || targets.any((target) => target >= 50)) {
       return (0, Progression.stepTooLarge);
     }
-    if (reserve < 2 || !log.weights.every((w) => w > 0)) return (0, Progression.limit);
+    if (!log.weights.every((w) => w > 0)) return (0, Progression.limit);
+    if (reserve == 1 && targets.indexed.any((set) => !coveredByReserve(set.$1) && log.reps[set.$1]! <= set.$2)) {
+      return (0, Progression.limit);
+    }
     a.bridgeFrom = base;
     reps++;
     if (setReps case final perSet?) setReps = [for (final target in perSet) target + 1];
@@ -1372,7 +1376,9 @@ class Store extends ChangeNotifier {
             'in kg for both modes. A step set in the plan takes precedence. A step set only in the training applies '
             'to that result when the plan has no step. Fixed changes must be whole multiples of an explicitly configured step. Auto checks '
             'whether recorded reps and the last set’s repetitions in reserve support the next available weight at the '
-            'original rep goal (the bottom of a rep range) with one rep in reserve. If the step is too large, it can add one rep per set at a time, '
+            'original rep goal (the bottom of a rep range). Zero or missing reserve holds the current weight and rep goal. '
+            'If the step is too large, Auto can add one rep per set. With exactly one rep in reserve, each set heavier '
+            'or with a higher target than the last must already have exceeded its target. The rep goal can rise '
             'up to three above the original goal (autoState.bridgeFrom); a rep range keeps its bounds. Holding times '
             'go up at once by a step of up to 2.5 %; a larger step needs proportionally more seconds over the original goal, '
             'so the goal grows by $timedBridgeSeconds s at a time up to half the original goal (also autoState.bridgeFrom). Two misses end a bridge, $autoFails in a row '

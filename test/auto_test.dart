@@ -24,13 +24,23 @@ void main() {
     final coarse = _squat(kg: 10)..reps = 6;
     coarse.state = AutoState(bridgeFrom: 5);
     expect(coarse.applyResult(_log(10, [6, 6, 6], target: 6), grid: 2.5), Progression.reserveNeeded);
-    expect(coarse.applyResult(_log(10, [6, 6, 6], target: 6, rir: 1), grid: 2.5), Progression.limit);
-    expect(coarse.applyResult(log, grid: 2.5), Progression.bridge);
+    expect(coarse.applyResult(_log(10, [6, 6, 6], target: 6, rir: 1), grid: 2.5), Progression.bridge);
     expect((coarse.weight, coarse.reps, coarse.state!.bridgeFrom), (10, 7, 5));
     expect(progressionLabel(Progression.bridge, coarse), 'Wiederholungsbrücke: Ziel 7, ursprünglich 5 Wdh.');
     expect(coarse.applyResult(_log(10, [7, 7, 7], target: 7, rir: 2), grid: 2.5), Progression.bridge);
     expect(coarse.applyResult(_log(10, [8, 8, 8], target: 8, rir: 4), grid: 2.5), Progression.stepTooLarge);
     expect((coarse.weight, coarse.reps), (10, 8));
+  });
+
+  test('a positive reserve supports one available step at the original goal', () {
+    for (final (kg, rir) in [(80.0, 2), (130.0, 1)]) {
+      final exercise = _squat(kg: kg);
+      expect(exercise.applyResult(_log(kg, [5, 5, 5], rir: rir), grid: 2.5), Progression.up);
+      expect((exercise.weight, exercise.reps), (kg + 2.5, 5));
+    }
+    final atLimit = _squat(kg: 80);
+    expect(atLimit.applyResult(_log(80, [7, 7, 7], rir: 0)), Progression.limit);
+    expect((atLimit.weight, atLimit.reps), (80, 5));
   });
 
   test('deload moves down by whole steps from the actual load', () {
@@ -77,6 +87,9 @@ void main() {
     expect(e.weights, [100, 70, 70]);
     expect(plan().applyResult(done([5, 8, 8], 4), grid: 2.5), Progression.up, reason: 'extra reps on the heavy set count');
 
+    expect(plan().applyResult(done([3, 8, 8], 1), grid: 5), Progression.limit);
+    expect(plan().applyResult(done([4, 8, 8], 1), grid: 5), Progression.bridge);
+
     final ramp = Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, setWeights: [90, 95, 100], auto: true);
     final rampLog = ExerciseLog(
         name: 'Kniebeuge', weight: 100, targetReps: 5, reps: [5, 5, 5], rir: 3, weights: [90, 95, 100]);
@@ -96,8 +109,8 @@ void main() {
     final rows = Exercise(name: 'Langhantelrudern', weight: 40, sets: 3, reps: 6, maxReps: 8, loadStep: 5, auto: true);
     ExerciseLog done(int rir) =>
         ExerciseLog(name: rows.name, weight: 40, targetReps: 6, maxReps: 8, reps: [8, 8, 8], rir: rir);
-    expect(rows.applyResult(done(2), grid: 5), Progression.stepTooLarge, reason: '40 kg × 8 + 2 carry 43 kg for 6');
-    expect(rows.applyResult(done(4), grid: 5), Progression.up, reason: '40 kg × 8 + 4 carry 45 kg for 6');
+    expect(rows.applyResult(done(2), grid: 5), Progression.stepTooLarge, reason: '40 kg × 8 + 2 fall short of 45 kg for 6');
+    expect(rows.applyResult(done(4), grid: 5), Progression.up, reason: '40 kg × 8 + 4 cover 45 kg for 6');
     expect((rows.weight, rows.reps, rows.maxReps), (45, 6, 8));
   });
 
@@ -214,6 +227,30 @@ void main() {
       expect(squat.loadStep, isNull, reason: 'a training-only edit stays local');
       store.reapplyProgression(saved);
       expect((squat.weight, squat.reps), (130, 6));
+    });
+
+    test('one rep in reserve bridges, raises and replays from the previous plan', () async {
+      final press = w.exercises.first..weight = 80;
+      final first = await train(DateTime(2026, 11, 2), [5, 5, 5], rir: 1);
+      expect(first.exercises.first.progression, Progression.bridge);
+      expect((press.weight, press.reps, press.state?.bridgeFrom), (80, 6, 5));
+
+      final second = await train(DateTime(2026, 11, 4), [6, 6, 6], rir: 1);
+      expect(second.exercises.first.progression, Progression.up);
+      expect((press.weight, press.reps, press.state?.bridgeFrom), (82.5, 5, null));
+      store.reapplyProgression(second);
+      expect((press.weight, press.reps), (82.5, 5));
+
+      final edited = second.copy();
+      edited.exercises.first.rir = 0;
+      await store.replaceSession(edited);
+      expect(edited.exercises.first.progression, Progression.limit);
+      expect((press.weight, press.reps, press.state?.bridgeFrom), (80, 6, 5));
+
+      await store.replaceSession(second);
+      expect((press.weight, press.reps), (82.5, 5));
+      await store.deleteSession(second);
+      expect((press.weight, press.reps, press.state?.bridgeFrom), (80, 6, 5));
     });
 
     test('a training: auto takes one step, curls bridge, fixed progression still works', () async {

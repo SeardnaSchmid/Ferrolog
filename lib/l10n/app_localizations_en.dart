@@ -2676,11 +2676,11 @@ class L10nEn extends L10n {
 
   @override
   String get autoRuleDone =>
-      'Once you complete every set, Auto uses your reps in reserve from the last set to check whether the next weight fits your original goal. Without an answer, the weight stays the same.';
+      'Once you complete every set, Auto uses your last set’s reserve to check whether the next weight fits your original rep goal. With zero reserve or no answer, the weight and rep goal stay the same.';
 
   @override
   String get autoRuleBridge =>
-      'If the next step is too large and you had at least two reps left, Auto adds one rep per set, up to three above your original goal. Your original goal returns when the weight goes up.';
+      'If the next weight step is too large, Auto can add one rep per set. With exactly one rep left, you must already have done an extra rep in each set with a heavier weight or higher target than the last. The goal can rise by up to three reps. It returns to the original goal when the weight goes up.';
 
   @override
   String get autoRuleTimed =>
