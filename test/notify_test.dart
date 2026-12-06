@@ -124,7 +124,7 @@ void main() {
   });
 
   group('training notification', () {
-    test('pulse rest schedules the time limit without an early warning', () {
+    test('high pulse does not move or mute the native rest alerts', () {
       final start = DateTime(2026, 11, 16, 18, 10);
       final s = on(a, start)
         ..restStartedAt = start
@@ -133,16 +133,18 @@ void main() {
       final pending = trainingNotice(s, start);
       expect(
         pending['restEnd'],
-        start.add(const Duration(seconds: 60)).millisecondsSinceEpoch,
+        start.add(const Duration(seconds: 30)).millisecondsSinceEpoch,
       );
-      expect(pending['warning'], isFalse);
+      expect(pending['warning'], isTrue);
+      expect(pending['sound'], isTrue);
+      expect(pending['vibrate'], isTrue);
+
+      s.pulseRest!.update(elapsed: 30, minimum: 30, bpm: 140);
+      expect(s.pulseRest!.pending, isTrue);
+      expect(trainingNotice(s, start.add(const Duration(seconds: 30)))['restEnd'], isNull);
 
       s.pulseRest!.update(elapsed: 35, minimum: 30, bpm: 109);
-      final released = trainingNotice(
-        s,
-        start.add(const Duration(seconds: 35)),
-      );
-      expect(released['restEnd'], isNull);
+      expect(trainingNotice(s, start.add(const Duration(seconds: 35)))['restEnd'], isNull);
     });
 
     test(

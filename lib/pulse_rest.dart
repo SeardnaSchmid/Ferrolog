@@ -2,8 +2,8 @@ import 'dart:math';
 
 const pulseRestThreshold = 110;
 
-/// A rest can switch to pulse control only before the planned timer expires.
-/// Once released, a later measurement cannot start the same rest again.
+/// Tracks the optional recovery hint. It can start only if readings were
+/// available before the pause ended, and never changes the timer or signals.
 class PulseRest {
   bool pending = false;
   int? endedAfter;

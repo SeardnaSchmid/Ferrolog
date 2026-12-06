@@ -57,6 +57,7 @@ class PulsePanel extends StatelessWidget {
 
   final Widget statusIcon;
   final String word, sub, info;
+  final String? recoveryHint;
   final Color color;
 
   /// The big timer; null between rests, then [idle] takes its place.
@@ -82,6 +83,7 @@ class PulsePanel extends StatelessWidget {
     required this.word,
     required this.sub,
     required this.info,
+    this.recoveryHint,
     required this.color,
     required this.time,
     required this.idle,
@@ -150,6 +152,8 @@ class PulsePanel extends StatelessWidget {
               Text(info, style: muted),
             ]),
           ),
+          if (recoveryHint case final hint?)
+            Text(hint, style: muted.copyWith(color: c.pulseColor, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           SizedBox(
             height: 52,

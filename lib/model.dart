@@ -1262,10 +1262,12 @@ class Store extends ChangeNotifier {
     if (a != null) active = Session.fromJson(jsonDecode(a));
   }
 
-  Future<void> saveActive(Session? s) async {
+  /// [notify] can be false for a samples-only save; the active session and
+  /// its scheduled rest don't change when pulse measurements are persisted.
+  Future<void> saveActive(Session? s, {bool notify = true}) async {
     s?.lastActivity = DateTime.now();
     active = s;
-    notifyListeners();
+    if (notify) notifyListeners();
     s == null ? await _prefs.remove('$_key.active') : await _prefs.setString('$_key.active', jsonEncode(s.toJson()));
   }
 

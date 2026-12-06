@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'language.dart';
 import 'main.dart';
 import 'model.dart';
-import 'notify.dart';
 import 'pulse_live.dart';
 import 'pulse_rest.dart';
 import 'pulse_sensor.dart';
@@ -25,13 +24,13 @@ bool get simulatedPulseEnabled => prefs.getBool('demo.simulatedPulse') ?? false;
 int _simulatedBpm(int restElapsed) =>
     max(78, _pulseAfterSet - max(0, restElapsed) ~/ _secondsPerBeatDrop);
 
-// The simulated pulse only falls, so the first second below the threshold can
-// be calculated from the active rest even after the page has been reopened.
-int simulatedRestLeft(int plannedLeft, int minimum) {
-  final belowThresholdAt =
-      (_pulseAfterSet - pulseRestThreshold + 1) * _secondsPerBeatDrop;
-  final endAt = belowThresholdAt.clamp(minimum, minimum * 2);
-  return plannedLeft + endAt - minimum;
+/// A visual advisory after the planned pause, never a timer or signal deadline.
+bool showPulseRecovery(Session session, int plannedLeft) {
+  final planned = session.restSeconds ?? 0;
+  if (plannedLeft > 0 || plannedLeft <= -planned) return false;
+  return simulatedPulseEnabled
+      ? _simulatedBpm(planned - plannedLeft) >= pulseRestThreshold
+      : session.pulseRest?.pending == true;
 }
 
 /// Live training: tap a set circle to log it (first tap = target reps, each
@@ -148,12 +147,9 @@ class _SessionPageState extends State<SessionPage> {
     // Rest countdown: double beep at 30 and 15 s, higher at 3, 2, 1, long at 0, each vibrating, as configured.
     if (lastSetAt != null && pausedAt == null) {
       updatePulseRest(pulse.bpm);
-      final left = signalRestLeft;
+      final left = restLeft;
       if (restBeep(beepLeft ?? left, left) case final beep?) {
-        if ((!simulatedPulseEnabled && s.pulseRest?.pending != true) ||
-            beep == Beep.end) {
-          restAlert(beep, left);
-        }
+        restAlert(beep, left);
       }
       beepLeft = left;
     }
@@ -174,20 +170,15 @@ class _SessionPageState extends State<SessionPage> {
   void recordPulse() {
     final bpm = currentBpm;
     if (bpm != null && s.recordPulse(bpm, DateTime.now()) && s.pulse.length % 6 == 0) {
-      store.saveActive(s);
+      // Saving samples must not reschedule (or cancel) a due native rest alert.
+      store.saveActive(s, notify: false);
     }
   }
 
   /// Seconds of rest left; negative once the rest is over.
   int get restLeft => s.restLeft(DateTime.now())!;
 
-  int get signalRestLeft => effectiveRestLeft(restLeft);
-
-  int effectiveRestLeft(int plannedLeft) => simulatedPulseEnabled
-      ? simulatedRestLeft(plannedLeft, restTarget)
-      : plannedLeft + (s.pulseRest?.endAfter(restTarget) ?? restTarget) - restTarget;
-
-  /// Whether the rest running now may wait for the pulse: the exercise of the last logged set allows it.
+  /// Whether the exercise of the last logged set allows a pulse recovery hint.
   bool get restUsesPulse {
     ExerciseLog? last;
     DateTime? at;
@@ -205,7 +196,7 @@ class _SessionPageState extends State<SessionPage> {
       s.pulseRest = PulseRest()
         ..update(elapsed: 0, minimum: restTarget, bpm: pulse.bpm);
     }
-    beepLeft = signalRestLeft;
+    beepLeft = restLeft;
   }
 
   void updatePulseRest(int? bpm) {
@@ -213,17 +204,7 @@ class _SessionPageState extends State<SessionPage> {
     final elapsed = restTarget - restLeft;
     if (s.pulseRest == null && (bpm == null || elapsed >= restTarget)) return;
     final rest = s.pulseRest ??= PulseRest();
-    final wasPending = rest.pending;
     rest.update(elapsed: elapsed, minimum: restTarget, bpm: bpm);
-    if (wasPending == rest.pending) return;
-    beepLeft = signalRestLeft;
-    if (rest.endedAfter == restTarget * 2) {
-      // The native timer already has this deadline and handles its own alert.
-      unawaited(restAlert(Beep.end, signalRestLeft));
-    } else {
-      unawaited(syncTraining());
-      if (rest.endedAfter != null) unawaited(restAlert());
-    }
   }
 
   void pulseChanged() {
@@ -298,7 +279,7 @@ class _SessionPageState extends State<SessionPage> {
     pulse.addListener(pulseChanged);
     ticker; // start
     // Reopened: count on from here, no beep for marks passed while the app was away.
-    beepLeft = lastSetAt == null ? null : signalRestLeft;
+    beepLeft = lastSetAt == null ? null : restLeft;
     // A timed set running when the app was closed carries on.
     for (final log in s.exercises) {
       if (log.timed && log.startedAt != null) {
@@ -322,7 +303,6 @@ class _SessionPageState extends State<SessionPage> {
         updatePulseRest(null);
       } else {
         s.pulseRest = null;
-        unawaited(syncTraining());
       }
     }
     pulse.dispose();
@@ -1017,8 +997,7 @@ class _SessionPageState extends State<SessionPage> {
     return (setStart: end - work, setEnd: end, planEnd: s.restEndsAt(DateTime.now())!);
   }
 
-  /// The live strip with the heart rate: the same states as [stripStatus], in blue once the planned
-  /// rest is over (the chart shows by how much).
+  /// The live strip with the heart rate, retaining the regular rest states and timer.
   Widget pulsePanel(
     ColorScheme c,
     ({String time, Color color, IconData icon, String word, String detail, List<Widget> buttons, Widget bar})? status,
@@ -1029,26 +1008,17 @@ class _SessionPageState extends State<SessionPage> {
     String? leftText,
   ) {
     final now = DateTime.now().difference(s.date).inSeconds;
-    final resting = hold == null && lastSetAt != null && pausedAt == null;
-    final restLeftNow = resting ? signalRestLeft : null;
-    final waiting = status?.word == tr.stripWaitingForPulse;
-    final reached = restLeftNow != null && restLeftNow <= 0;
-    final counting = restLeftNow != null && restLeftNow > 0 && !waiting;
-    final color = status == null || reached || counting ? c.primary : status.color;
+    final recovering =
+        hold == null && lastSetAt != null && pausedAt == null &&
+        showPulseRecovery(s, restLeft);
+    final color = status?.color ?? c.primary;
     return PulsePanel(
-      statusIcon: reached
-          ? Icon(Icons.notifications_none, size: 14, color: color)
-          : status == null || counting
+      statusIcon: status == null
           ? const LiveDot()
           : Icon(status.icon, size: 14, color: color),
-      word: status == null
-          ? tr.running
-          : reached
-          ? tr.pulsePlanReached
-          : counting
-          ? tr.stripRest
-          : status.word,
-      sub: reached || status == null ? '' : '· ${status.detail}',
+      word: status?.word ?? tr.running,
+      sub: status == null ? '' : '· ${status.detail}',
+      recoveryHint: recovering ? tr.stripWaitingForPulse : null,
       info: [tr.setsDone(done, total), if (left > Duration.zero) aboutLabel(left)].join(' · '),
       color: color,
       time: status?.time,
@@ -1109,18 +1079,11 @@ class _SessionPageState extends State<SessionPage> {
             );
     }
     if (lastSetAt == null) return null;
-    final plannedLeft = restLeft;
-    final left = effectiveRestLeft(plannedLeft);
-    final pulseControlsRest = simulatedPulseEnabled || s.pulseRest?.pending == true;
-    final waitingForPulse = pulseControlsRest && plannedLeft <= 0 && left > 0;
+    final left = restLeft;
     final fraction = restTarget == 0
         ? 0.0
-        : (plannedLeft / restTarget).clamp(0.0, 1.0);
-    final time = waitingForPulse
-        ? clock(restTarget + plannedLeft)
-        : plannedLeft > 0
-        ? clock(plannedLeft)
-        : '+${clock(-left)}';
+        : (left / restTarget).clamp(0.0, 1.0);
+    final time = left > 0 ? clock(left) : '+${clock(-left)}';
     final buttons = [
       pausedAt == null
           ? _roundButton(Icons.pause, tr.pause, toggleRestPause)
@@ -1133,36 +1096,19 @@ class _SessionPageState extends State<SessionPage> {
       _roundButton(Icons.restart_alt, tr.restart, restartRest),
     ];
     final of = tr.restOf(clock(restTarget)),
-        goal = tr.restGoal(clock(restTarget + left - plannedLeft));
+        goal = tr.restGoal(clock(restTarget));
     if (pausedAt != null) {
       return (
         time: time,
         color: c.onSurfaceVariant,
         icon: Icons.pause,
         word: tr.stripPaused,
-        detail: waitingForPulse
-            ? tr.pulseRestTarget(pulseRestThreshold)
-            : left > 0
-            ? of
-            : goal,
+        detail: left > 0 ? of : goal,
         buttons: buttons,
         bar: RestBar(color: c.primary, fraction: fraction, dashed: true),
       );
     }
-    if (waitingForPulse) {
-      return (
-        time: time,
-        color: c.primary,
-        icon: Icons.favorite_border,
-        word: tr.stripWaitingForPulse,
-        detail: tr.pulseRestTarget(pulseRestThreshold),
-        buttons: buttons,
-        bar: RestBar(color: c.primary, empty: true),
-      );
-    }
-    final zone = pulseControlsRest && plannedLeft > 0
-        ? RestZone.rest
-        : restZone(left, restTarget);
+    final zone = restZone(left, restTarget);
     return switch (zone) {
       RestZone.rest => (
         time: time,

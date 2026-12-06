@@ -345,7 +345,7 @@ void main() {
     expect(jsonEncode(paused.toJson()), isNot(contains('rest')), reason: 'never in the history or the export');
   });
 
-  testWidgets('simulated pulse extends rest without an early or repeated signal', (
+  testWidgets('simulated pulse leaves regular rest cues and overtime untouched', (
     tester,
   ) async {
     final calls = <String>[];
@@ -383,47 +383,59 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    await at(89);
-    expect(find.textContaining('WARTE AUF PULS'), findsNothing);
+    for (final elapsed in [59, 60, 74, 75, 86, 87, 88, 89]) {
+      await at(elapsed);
+    }
+    const warnings = ['twice', 'twice', 'last', 'last', 'last'];
+    expect(calls, warnings);
+    expect(find.text('Puls noch hoch'), findsNothing);
     await at(90);
-    expect(find.textContaining('WARTE AUF PULS'), findsOneWidget);
+    expect(find.text('Puls noch hoch'), findsOneWidget);
+    expect(find.textContaining('LOS'), findsOneWidget);
     expect(find.text('128 bpm (sim.)'), findsOneWidget);
+    expect(calls, [...warnings, 'end']);
+
     await at(163);
     expect(find.text('110 bpm (sim.)'), findsOneWidget);
-    expect(calls, isEmpty);
+    expect(find.text('Puls noch hoch'), findsOneWidget);
+    expect(find.text('+1:13'), findsOneWidget);
     await tester.tap(find.byTooltip('Anhalten'));
     await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining('ANGEHALTEN'), findsOneWidget);
     expect(find.text('110 bpm (sim.)'), findsOneWidget);
-    expect(calls, isEmpty);
+    expect(calls, [...warnings, 'end']);
     await tester.tap(find.byTooltip('Weiter'));
     await at(164);
     expect(find.text('109 bpm (sim.)'), findsOneWidget);
-    expect(find.textContaining('PLANPAUSE ERREICHT'), findsOneWidget);
-    await at(165);
-    expect(calls, ['end']);
+    expect(find.text('Puls noch hoch'), findsNothing);
+    expect(find.text('+1:14'), findsOneWidget);
+    expect(calls, [...warnings, 'end'], reason: 'pulse recovery is only visual');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
     await at(166);
-    expect(calls, ['end'], reason: 'reopening does not replay the signal');
+    expect(calls, [...warnings, 'end'], reason: 'reopening does not replay the signal');
 
     s.restSeconds = 30;
     await tester.tap(find.byTooltip('Neu starten'));
+    await at(30);
+    expect(find.text('Puls noch hoch'), findsOneWidget);
+    expect(calls, [...warnings, 'end', 'end']);
     await at(59);
-    expect(find.textContaining('WARTE AUF PULS'), findsOneWidget);
+    expect(find.text('Puls noch hoch'), findsOneWidget);
     await at(60);
     expect(find.text('135 bpm (sim.)'), findsOneWidget);
-    expect(find.textContaining('PLANPAUSE ERREICHT'), findsOneWidget);
-    expect(calls, ['end', 'end'], reason: 'the cap overrides a high pulse');
+    expect(find.text('Puls noch hoch'), findsNothing);
+    expect(calls, [...warnings, 'end', 'end'], reason: 'the hint limit does not play another cue');
 
     s.restSeconds = 180;
     await tester.tap(find.byTooltip('Neu starten'));
     await at(164);
-    expect(find.textContaining('PLANPAUSE ERREICHT'), findsNothing);
+    expect(find.text('Puls noch hoch'), findsNothing);
+    expect(calls.where((call) => call == 'end'), hasLength(2));
     await at(180);
-    expect(find.textContaining('PLANPAUSE ERREICHT'), findsOneWidget);
-    expect(calls, ['end', 'end', 'end'], reason: 'minimum rest still applies');
+    expect(find.text('Puls noch hoch'), findsNothing);
+    expect(calls.where((call) => call == 'end'), hasLength(3), reason: 'early recovery does not shorten the pause');
     await tester.pumpWidget(const SizedBox());
   });
 
