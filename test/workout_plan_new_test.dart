@@ -58,7 +58,7 @@ void main() {
         log.rir = 2;
       }
       session.exercises.last.weights[2] =
-          110; // A lighter set did not change the plan.
+          60; // A lighter set did not change the plan.
       await store.finishSession(session);
       await tester.pump();
       expect(find.text('57,5 kg', findRichText: true), findsOneWidget);
