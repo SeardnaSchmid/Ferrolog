@@ -345,12 +345,7 @@ class Exercise {
 
     fails = a.excused = 0;
     if (noWeight) return (0, Progression.limit);
-    if (timed) {
-      // Seconds cannot be used in a rep formula. Keep a small weight-only increase.
-      return log.weights.every((w) => w > 0 && grid <= w * .025)
-          ? (grid, Progression.up)
-          : (0, Progression.limit);
-    }
+    if (timed) return _autoTimed(log, grid);
 
     if (log.assisted) {
       // Assistance does not tell us the total load on the exercise.
@@ -370,7 +365,8 @@ class Exercise {
     final canRaise = targets.indexed.every((entry) {
       final (i, target) = entry;
       final kg = log.weights[i];
-      final goal = maxReps ?? target - extra;
+      // A range starts again at its bottom after the step, so that is the goal the new weight must carry.
+      final goal = target - extra;
       final covered = kg <= log.weights[last] && target <= targets[last];
       final estimated = kg * (30 + log.reps[i]! + (covered ? reserve : 0)) / (30 + goal + 1);
       return kg > 0 && kg + grid <= min(1000, estimated + 1e-8);
@@ -386,6 +382,32 @@ class Exercise {
     a.bridgeFrom = base;
     reps++;
     if (setReps case final perSet?) setReps = [for (final target in perSet) target + 1];
+    return (0, Progression.bridge);
+  }
+
+  /// Holding times: seconds don't fit the rep formula, so the time held over the original goal pays for the
+  /// step (40 s instead of 30 s carry about a third more). A step of up to 2.5 % needs no extra time. If
+  /// the step needs more, the goal grows by [timedBridgeSeconds] up to half the original goal; a range
+  /// of seconds keeps its bounds.
+  (double, Progression) _autoTimed(ExerciseLog log, double grid) {
+    final a = state!;
+    final base = a.bridgeFrom ?? reps;
+    final extra = reps - base;
+    final targets = repsPerSet;
+    final canRaise = targets.indexed.every((entry) {
+      final (i, target) = entry;
+      final kg = log.weights[i];
+      final held = log.reps[i]! / (target - extra) - 1;
+      return kg > 0 && grid <= kg * max(.025, held) + 1e-8;
+    });
+    if (canRaise) {
+      endBridge();
+      return (grid, Progression.up);
+    }
+    if (maxReps != null || (extra + timedBridgeSeconds) * 2 > base) return (0, Progression.stepTooLarge);
+    a.bridgeFrom = base;
+    reps += timedBridgeSeconds;
+    if (setReps case final perSet?) setReps = [for (final target in perSet) target + timedBridgeSeconds];
     return (0, Progression.bridge);
   }
 
@@ -530,6 +552,9 @@ class AutoState {
 const autoFails = 3;
 const maxBridgeReps = 3;
 
+/// How much a holding time's bridge adds per step, in seconds.
+const timedBridgeSeconds = 5;
+
 double? validLoadStep(double? kg) => kg != null && kg.isFinite && kg > 0 && kg <= 1000 ? kg : null;
 
 bool fitsLoadStep(double delta, double step) {
@@ -575,6 +600,10 @@ RestTrial? restTrialFromJson(Object? j) => j is Map
 
 enum Progression { up, up2, half, limit, bridge, range, miss, reset, badDay, pain, deload, lighter, fewer, reserveNeeded, stepTooLarge }
 
+/// "Rep bridge: goal 7, original goal 5 reps", in seconds for a holding time.
+String bridgeLabel(int target, int base, {bool timed = false}) =>
+    timed ? tr.progBridgeSeconds(target, base) : tr.progBridgeTarget(target, base);
+
 /// For the recap, after next time's weight: "↑ 102,5 kg · viel Reserve". [e] is the plan after the training,
 /// for a bridge's reps.
 String progressionLabel(Progression p, [Exercise? e, PlanTarget? after]) => switch (p) {
@@ -583,7 +612,7 @@ String progressionLabel(Progression p, [Exercise? e, PlanTarget? after]) => swit
       Progression.half => tr.progHalf,
       Progression.limit => tr.progLimit,
       Progression.bridge => switch (after?.bridgeFrom ?? e?.state?.bridgeFrom) {
-          final base? => tr.progBridgeTarget(after?.reps ?? e!.reps, base),
+          final base? => bridgeLabel(after?.reps ?? e!.reps, base, timed: e?.timed ?? false),
           null => tr.progBridge,
         },
       Progression.reserveNeeded => tr.progReserveNeeded,
@@ -1343,8 +1372,10 @@ class Store extends ChangeNotifier {
             'in kg for both modes. A step set in the plan takes precedence. A step set only in the training applies '
             'to that result when the plan has no step. Fixed changes must be whole multiples of an explicitly configured step. Auto checks '
             'whether recorded reps and the last set’s repetitions in reserve support the next available weight at the '
-            'original rep goal with one rep in reserve. If the step is too large, it can add one rep per set at a time, '
-            'up to three above the original goal (autoState.bridgeFrom). Two misses end a bridge, $autoFails in a row '
+            'original rep goal (the bottom of a rep range) with one rep in reserve. If the step is too large, it can add one rep per set at a time, '
+            'up to three above the original goal (autoState.bridgeFrom); a rep range keeps its bounds. Holding times '
+            'go up at once by a step of up to 2.5 %; a larger step needs proportionally more seconds over the original goal, '
+            'so the goal grows by $timedBridgeSeconds s at a time up to half the original goal (also autoState.bridgeFrom). Two misses end a bridge, $autoFails in a row '
             'reduce the weight by about 10 percent in available steps. Tags '
             '${badDayTags.map((t) => '"$t"').join(', ')} excuse a miss (2 in a row at most), "$painTag" holds everything. '
             'After 14 days without the exercise a training starts 5 % lighter, 28 days 10 %, 56 days 20 % '

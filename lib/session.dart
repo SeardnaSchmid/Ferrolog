@@ -1254,7 +1254,7 @@ class _SessionPageState extends State<SessionPage> {
                             : planOf(log)?.state?.bridgeFrom)
                         case final base? when log.targetReps > base)
                       Text(
-                        tr.progBridgeTarget(log.targetReps, base),
+                        bridgeLabel(log.targetReps, base, timed: log.timed),
                         style: muted,
                       ),
                     if (log.rir case final r?) Text(rirLabel(r, timed: log.timed), style: muted),

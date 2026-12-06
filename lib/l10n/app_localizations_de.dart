@@ -2668,6 +2668,11 @@ class L10nDe extends L10n {
       'Gewicht gehalten · Wiederholungsreserve fehlt';
 
   @override
+  String progBridgeSeconds(int seconds, int base) {
+    return 'Zeitbrücke: Ziel $seconds s, ursprünglich $base s';
+  }
+
+  @override
   String get progStepTooLarge => 'Gewicht gehalten · nächste Stufe zu groß';
 
   @override

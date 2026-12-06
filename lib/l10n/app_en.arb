@@ -702,6 +702,7 @@
   "fixedStepChoose": "Choose {step} or a whole multiple of it.",
   "progBridgeTarget": "Rep bridge: goal {reps}, original goal {base} reps",
   "progReserveNeeded": "Weight held · reps in reserve not recorded",
+  "progBridgeSeconds": "Time bridge: goal {seconds} s, original goal {base} s",
   "progStepTooLarge": "Weight held · next step too large",
   "autoRuleDone": "Once you complete every set, Auto uses your reps in reserve from the last set to check whether the next weight fits your original goal. Without an answer, the weight stays the same.",
   "autoRuleBridge": "If the next step is too large and you had at least two reps left, Auto adds one rep per set, up to three above your original goal. Your original goal returns when the weight goes up.",

@@ -92,6 +92,40 @@ void main() {
     expect((range.weight, range.reps, range.maxReps), (12.5, 8, 12));
   });
 
+  test('at the top of a range the new weight is judged at the range bottom', () {
+    final rows = Exercise(name: 'Langhantelrudern', weight: 40, sets: 3, reps: 6, maxReps: 8, loadStep: 5, auto: true);
+    ExerciseLog done(int rir) =>
+        ExerciseLog(name: rows.name, weight: 40, targetReps: 6, maxReps: 8, reps: [8, 8, 8], rir: rir);
+    expect(rows.applyResult(done(2), grid: 5), Progression.stepTooLarge, reason: '40 kg × 8 + 2 carry 43 kg for 6');
+    expect(rows.applyResult(done(4), grid: 5), Progression.up, reason: '40 kg × 8 + 4 carry 45 kg for 6');
+    expect((rows.weight, rows.reps, rows.maxReps), (45, 6, 8));
+  });
+
+  test('holding times: a small step goes up at once, a larger one first adds seconds', () {
+    ExerciseLog held(double kg, List<int> s, {int? maxReps}) =>
+        ExerciseLog(name: 'Farmers Walk', weight: kg, targetReps: s.first, maxReps: maxReps, reps: s, timed: true);
+    final heavy = Exercise(name: 'Farmers Walk', weight: 100, sets: 3, reps: 30, timed: true, auto: true);
+    expect(heavy.applyResult(held(100, [30, 30, 30]), grid: 2), Progression.up, reason: '2 kg is 2 % of 100 kg');
+
+    final walk = Exercise(name: 'Farmers Walk', weight: 48, sets: 3, reps: 30, timed: true, auto: true);
+    expect(walk.applyResult(held(48, [30, 30, 30]), grid: 2), Progression.bridge);
+    expect((walk.weight, walk.reps, walk.state!.bridgeFrom), (48, 35, 30));
+    expect(progressionLabel(Progression.bridge, walk), 'Zeitbrücke: Ziel 35 s, ursprünglich 30 s');
+    expect(walk.applyResult(held(48, [35, 35, 35]), grid: 2), Progression.up, reason: '35 s instead of 30 s pay for 4 %');
+    expect((walk.weight, walk.reps, walk.state!.bridgeFrom), (50, 30, null));
+
+    final big = Exercise(name: 'Farmers Walk', weight: 20, sets: 1, reps: 20, timed: true, auto: true);
+    for (final s in [20, 25]) {
+      expect(big.applyResult(held(20, [s]), grid: 12), Progression.bridge);
+    }
+    expect(big.applyResult(held(20, [30]), grid: 12), Progression.stepTooLarge, reason: 'at most half the goal on top');
+    expect(big.reps, 30);
+
+    final range = Exercise(name: 'Farmers Walk', weight: 48, sets: 3, reps: 30, maxReps: 45, timed: true, auto: true);
+    expect(range.applyResult(held(48, [45, 45, 45], maxReps: 45), grid: 2), Progression.up);
+    expect((range.weight, range.reps), (50, 30));
+  });
+
   test('the fixed mode is untouched', () {
     final fixed = Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5);
     expect(fixed.applyResult(_log(100, [5, 5, 5], rir: 4)), isNull);

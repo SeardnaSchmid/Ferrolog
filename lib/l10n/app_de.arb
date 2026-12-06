@@ -2306,6 +2306,17 @@
     }
   },
   "progReserveNeeded": "Gewicht gehalten · Wiederholungsreserve fehlt",
+  "progBridgeSeconds": "Zeitbrücke: Ziel {seconds} s, ursprünglich {base} s",
+  "@progBridgeSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "base": {
+        "type": "int"
+      }
+    }
+  },
   "progStepTooLarge": "Gewicht gehalten · nächste Stufe zu groß",
   "autoRuleDone": "Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Ohne Angabe bleibt das Gewicht gleich.",
   "autoRuleBridge": "Ist die nächste Stufe zu schwer und du hast mindestens zwei Wiederholungen Reserve, kommt eine Wiederholung pro Satz dazu. Auto geht bis höchstens drei über dem Grundziel. Beim Wechsel zur nächsten Stufe gilt wieder das Grundziel.",

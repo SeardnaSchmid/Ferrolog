@@ -4324,6 +4324,12 @@ abstract class L10n {
   /// **'Gewicht gehalten · Wiederholungsreserve fehlt'**
   String get progReserveNeeded;
 
+  /// No description provided for @progBridgeSeconds.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeitbrücke: Ziel {seconds} s, ursprünglich {base} s'**
+  String progBridgeSeconds(int seconds, int base);
+
   /// No description provided for @progStepTooLarge.
   ///
   /// In de, this message translates to:

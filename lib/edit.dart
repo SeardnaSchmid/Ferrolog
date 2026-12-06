@@ -868,7 +868,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                   if (e.auto) ...[
                     if (e.state?.bridgeFrom case final base? when rs.first > base) ...[
                       const SizedBox(height: 10),
-                      Text(tr.progBridgeTarget(rs.first, base), style: muted),
+                      Text(bridgeLabel(rs.first, base, timed: e.timed), style: muted),
                     ],
                   ] else ...[
                     const SizedBox(height: 4),

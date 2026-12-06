@@ -2667,6 +2667,11 @@ class L10nEn extends L10n {
   String get progReserveNeeded => 'Weight held · reps in reserve not recorded';
 
   @override
+  String progBridgeSeconds(int seconds, int base) {
+    return 'Time bridge: goal $seconds s, original goal $base s';
+  }
+
+  @override
   String get progStepTooLarge => 'Weight held · next step too large';
 
   @override
