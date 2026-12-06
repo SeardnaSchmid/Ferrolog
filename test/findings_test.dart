@@ -379,16 +379,19 @@ void main() {
 
     expect(find.textContaining(name, findRichText: true), findsOneWidget);
   });
-
-  testWidgets('muscle volume explains the reference and stores optional personal goals', (tester) async {
+  testWidgets('muscle volume separates personal calendar-week goals from the average', (tester) async {
+    final monday = mondayOf(DateTime.now());
+    Session bench(DateTime date, int sets) => Session(
+          workoutId: 'push',
+          workoutName: 'Push',
+          date: date,
+          exercises: [ExerciseLog(name: 'Bankdrücken', weight: 80, targetReps: 5, reps: List.filled(sets, 5))],
+        );
     store.sessions
       ..clear()
-      ..add(Session(
-        workoutId: 'push',
-        workoutName: 'Push',
-        date: DateTime.now().subtract(const Duration(days: 3)),
-        exercises: [ExerciseLog(name: 'Bankdrücken', weight: 80, targetReps: 5, reps: [5, 5, 5])],
-      ));
+      ..addAll([bench(monday, 3), bench(monday.subtract(const Duration(minutes: 1)), 40)]);
+    await prefs.setInt('stats.days', 30);
+    addTearDown(() => prefs.remove('stats.days'));
     const goalKey = 'stats.muscleGoal.chest';
     addTearDown(() => prefs.remove(goalKey));
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: StatsPage())));
@@ -417,14 +420,53 @@ void main() {
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
     expect(prefs.getInt(goalKey), 1);
-    expect(find.text('✓ Wochenziel erreicht'), findsOneWidget);
+    Finder inSheet(String text) => find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
+    expect(inSheet('Diese Woche: 3/1 Sätze'), findsOneWidget);
+    expect(inSheet('✓ Wochenziel erreicht'), findsOneWidget);
+    expect(find.textContaining('im gewählten Zeitraum'), findsOneWidget);
 
     await tester.tap(find.text('Wochenziel · 1 Satz'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '5');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    // The 30-day average is above 5, but only 3 sets belong to this week.
+    expect(inSheet('Diese Woche: 3/5 Sätze'), findsOneWidget);
+    expect(inSheet('✓ Wochenziel erreicht'), findsNothing);
+
+    await tester.tap(find.text('Wochenziel · 5 Sätze'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '');
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
     expect(prefs.getInt(goalKey), isNull);
+    expect(find.textContaining('Diese Woche:'), findsNothing);
+    expect(find.text('✓ Wochenziel erreicht'), findsNothing);
+  });
+
+  testWidgets('a saved muscle goal stays editable after the last workout is deleted', (tester) async {
+    store.sessions.clear();
+    const goalKey = 'stats.muscleGoal.chest';
+    await prefs.setInt(goalKey, 10);
+    addTearDown(() => prefs.remove(goalKey));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: StatsPage())));
+
+    final progress = find.text('Diese Woche: 0/10 Sätze');
+    await tester.scrollUntilVisible(progress, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(progress);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Wochenziel · 10 Sätze'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '8');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(prefs.getInt(goalKey), 8);
+    expect(find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text('Diese Woche: 0/8 Sätze'),
+    ), findsOneWidget);
     expect(find.text('✓ Wochenziel erreicht'), findsNothing);
   });
 

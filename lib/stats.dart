@@ -130,7 +130,11 @@ class _StatsPageState extends State<StatsPage> {
   @override
   Widget build(BuildContext context) {
     final sessions = store.sessions;
-    if (sessions.isEmpty) return Center(child: Text(tr.statsEmpty));
+    final goals = {
+      for (final muscle in Muscle.values)
+        muscle: ?prefs.getInt(_muscleGoalKey(muscle)),
+    };
+    if (sessions.isEmpty && goals.isEmpty) return Center(child: Text(tr.statsEmpty));
     final now = DateTime.now();
     final from = periodStart(days);
     final inPeriod = [for (final s in sessions) if (from == null || s.date.isAfter(from)) s];
@@ -149,14 +153,16 @@ class _StatsPageState extends State<StatsPage> {
         if (inPeriod.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(tr.noTrainingInPeriod, textAlign: TextAlign.center, style: small),
-          )
-        else ...[
+            child: Text(sessions.isEmpty ? tr.statsEmpty : tr.noTrainingInPeriod, textAlign: TextAlign.center, style: small),
+          ),
+        if (inPeriod.isNotEmpty) ...[
           // By the question asked: do I keep at it, do I get stronger, what do I train, how evenly. The
           // details further down start folded.
           KeyedSubtree(key: weeksKey, child: figures(sessions, now, p, c, small)),
           ?progressSection(histories, strengthNames, from, c, small),
-          musclesSection(inPeriod, p.weeks, c, small),
+        ],
+        musclesSection(inPeriod, p.weeks, sessions, now, goals, c, small),
+        if (inPeriod.isNotEmpty) ...[
           if (balanceSection(sessions, now) case final b?) KeyedSubtree(key: balanceKey, child: b),
           exercisesSection(histories, strengthNames, from, now, c, small),
           ?cardioSection(sessions, now, p.weeks, c),
@@ -658,18 +664,14 @@ class _StatsPageState extends State<StatsPage> {
 
   String _muscleGoalKey(Muscle muscle) => 'stats.muscleGoal.${muscle.name}';
 
-  /// Sets per muscle and week, with a reference band and optional personal goals.
-  Widget musclesSection(List<Session> sessions, double weeks, ColorScheme c, TextStyle small) {
-    final perWeek = {for (final e in setsPerSingleMuscle(sessions).entries) e.key: e.value / weeks};
-    if (perWeek.values.every((v) => v == 0)) return const SizedBox();
-    final goals = {
-      for (final muscle in Muscle.values)
-        muscle: ?prefs.getInt(_muscleGoalKey(muscle)),
+  /// Period averages for the bars, calendar-week totals for personal goals.
+  Widget musclesSection(List<Session> sessions, double weeks, List<Session> allSessions, DateTime now,
+      Map<Muscle, int> goals, ColorScheme c, TextStyle small) {
+    final perWeek = {
+      for (final e in setsPerSingleMuscle(sessions).entries) e.key: weeks > 0 ? e.value / weeks : 0.0,
     };
-    final reachedGoals = {
-      for (final MapEntry(key: muscle, value: goal) in goals.entries)
-        if (perWeek[muscle]! >= goal) muscle,
-    };
+    if (goals.isEmpty && perWeek.values.every((v) => v == 0)) return const SizedBox();
+    final thisWeek = setsPerMuscleThisWeek(allSessions, now);
     final rows = {..._mainMuscles, ...goals.keys};
     final never = [for (final m in rows) if (perWeek[m] == 0) m.label];
     const referenceMin = 10.0, referenceMax = 20.0;
@@ -697,7 +699,7 @@ class _StatsPageState extends State<StatsPage> {
           const SizedBox(width: 4),
           Text(text, style: small),
         ]);
-    return section(tr.setsPerMuscle, tr.perWeekLower,
+    return section(tr.setsPerMuscle, tr.muscleAvgPerWeek,
         fold: 'muscles',
         onInfo: showMuscleVolumeInfo,
         summary: never.isEmpty ? null : tr.notTrained(never.join(', ')), () => [
@@ -705,7 +707,7 @@ class _StatsPageState extends State<StatsPage> {
         child: BodyMap.heat(
           {for (final e in perWeek.entries) if (e.value > 0) e.key: muscleColor(e.value)},
           height: 220,
-          onTap: (m) => showMuscle(m, perWeek[m] ?? 0, sessions),
+          onTap: (m) => showMuscle(m, perWeek[m] ?? 0, thisWeek[m]!, sessions),
         ),
       ),
       const SizedBox(height: 4),
@@ -725,62 +727,72 @@ class _StatsPageState extends State<StatsPage> {
       const SizedBox(height: 8),
       for (final m in rows)
         InkWell(
-          onTap: () => showMuscle(m, perWeek[m]!, sessions),
+          onTap: () => showMuscle(m, perWeek[m]!, thisWeek[m]!, sessions),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(children: [
-              SizedBox(width: 118, child: Text(m.label, style: const TextStyle(fontSize: 14))),
-              Expanded(
-                child: LayoutBuilder(builder: (context, box) {
-                  double x(double v) => box.maxWidth * min(v, maxSets) / maxSets;
-                  final v = perWeek[m]!;
-                  final goal = goals[m];
-                  return SizedBox(
-                    height: 12,
-                    child: Stack(children: [
-                      Positioned.fill(
-                        child: DecoratedBox(
-                            decoration: BoxDecoration(color: c.surfaceContainerHighest, borderRadius: BorderRadius.circular(4))),
-                      ),
-                      // Reference range for hypertrophy.
-                      Positioned(
-                        left: x(referenceMin),
-                        width: x(referenceMax) - x(referenceMin),
-                        top: 0,
-                        bottom: 0,
-                        child: DecoratedBox(
-                            decoration: BoxDecoration(color: c.volumeColor.withValues(alpha: .16), borderRadius: BorderRadius.circular(2))),
-                      ),
-                      Positioned(
-                        left: 0,
-                        width: x(v),
-                        top: 3,
-                        bottom: 3,
-                        child: DecoratedBox(
-                            decoration: BoxDecoration(color: muscleColor(v), borderRadius: BorderRadius.circular(3))),
-                      ),
-                      if (goal != null)
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                SizedBox(width: 118, child: Text(m.label, style: const TextStyle(fontSize: 14))),
+                Expanded(
+                  child: LayoutBuilder(builder: (context, box) {
+                    double x(double v) => box.maxWidth * min(v, maxSets) / maxSets;
+                    final v = perWeek[m]!;
+                    final goal = goals[m];
+                    return SizedBox(
+                      height: 12,
+                      child: Stack(children: [
+                        Positioned.fill(
+                          child: DecoratedBox(
+                              decoration: BoxDecoration(color: c.surfaceContainerHighest, borderRadius: BorderRadius.circular(4))),
+                        ),
+                        // Reference range for hypertrophy.
                         Positioned(
-                          left: (x(goal.toDouble()) - 1).clamp(0.0, max(0.0, box.maxWidth - 2)),
+                          left: x(referenceMin),
+                          width: x(referenceMax) - x(referenceMin),
                           top: 0,
                           bottom: 0,
-                          width: 2,
-                          child: ColoredBox(color: reachedGoals.contains(m) ? c.personalGoal : c.onSurfaceVariant),
+                          child: DecoratedBox(
+                              decoration: BoxDecoration(color: c.volumeColor.withValues(alpha: .16), borderRadius: BorderRadius.circular(2))),
                         ),
-                    ]),
-                  );
-                }),
-              ),
-              SizedBox(
-                width: 44,
-                child: Text(
-                  n(perWeek[m]!),
-                  textAlign: TextAlign.end,
-                  style: reachedGoals.contains(m)
-                      ? small.copyWith(color: c.personalGoal, fontWeight: FontWeight.w600)
-                      : small,
+                        Positioned(
+                          left: 0,
+                          width: x(v),
+                          top: 3,
+                          bottom: 3,
+                          child: DecoratedBox(
+                              decoration: BoxDecoration(color: muscleColor(v), borderRadius: BorderRadius.circular(3))),
+                        ),
+                        if (goal != null)
+                          Positioned(
+                            left: (x(goal.toDouble()) - 1).clamp(0.0, max(0.0, box.maxWidth - 2)),
+                            top: 0,
+                            bottom: 0,
+                            width: 2,
+                            child: ColoredBox(color: c.onSurfaceVariant),
+                          ),
+                      ]),
+                    );
+                  }),
                 ),
-              ),
+                SizedBox(
+                  width: 44,
+                  child: Text(
+                    n(perWeek[m]!),
+                    textAlign: TextAlign.end,
+                    style: small,
+                  ),
+                ),
+              ]),
+              if (goals[m] case final goal?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    tr.muscleGoalProgress(_formatMuscleSets(thisWeek[m]!), goal),
+                    style: thisWeek[m]! >= goal
+                        ? small.copyWith(color: c.personalGoal, fontWeight: FontWeight.w600)
+                        : small,
+                  ),
+                ),
             ]),
           ),
         ),
@@ -864,12 +876,13 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  void showMuscle(Muscle m, double perWeek, List<Session> sessions) {
+  String _formatMuscleSets(double v) => decimal(v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1));
+
+  void showMuscle(Muscle m, double perWeek, double thisWeek, List<Session> sessions) {
     final c = Theme.of(context).colorScheme;
     final exercises = exercisesFor(m, sessions);
     final goalKey = _muscleGoalKey(m);
     var goal = prefs.getInt(goalKey);
-    String n(double v) => decimal(v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1));
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -877,13 +890,13 @@ class _StatsPageState extends State<StatsPage> {
       builder: (context) => StatefulBuilder(
         builder: (context, updateSheet) {
           final target = goal;
-          final reached = target != null && perWeek >= target;
+          final reached = target != null && thisWeek >= target;
           return SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(m.label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-                Text(tr.setsPerWeek(n(perWeek)), style: TextStyle(color: c.onSurfaceVariant)),
+                Text(tr.setsPerWeek(_formatMuscleSets(perWeek)), style: TextStyle(color: c.onSurfaceVariant)),
                 TextButton.icon(
                   icon: const Icon(Icons.edit_outlined, size: 16),
                   label: Text(target == null ? tr.muscleGoal : tr.muscleGoalValue(target)),
@@ -900,6 +913,8 @@ class _StatsPageState extends State<StatsPage> {
                     if (context.mounted) updateSheet(() => goal = next);
                   },
                 ),
+                if (target != null)
+                  Text(tr.muscleGoalProgress(_formatMuscleSets(thisWeek), target)),
                 if (reached)
                   Text(tr.muscleGoalReached, style: TextStyle(color: c.personalGoal, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 12),
@@ -911,7 +926,7 @@ class _StatsPageState extends State<StatsPage> {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(children: [
                         Expanded(child: Text(name)),
-                        Text(tr.setsN(n(sets)), style: TextStyle(color: c.onSurfaceVariant)),
+                        Text(tr.setsN(_formatMuscleSets(sets)), style: TextStyle(color: c.onSurfaceVariant)),
                       ]),
                     ),
               ]),

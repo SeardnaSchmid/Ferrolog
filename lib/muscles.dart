@@ -249,6 +249,12 @@ Map<Muscle, double> setsPerSingleMuscle(Iterable<Session> sessions) {
   return sets;
 }
 
+/// Done sets since Monday in the local calendar, independent of the stats filter.
+Map<Muscle, double> setsPerMuscleThisWeek(Iterable<Session> sessions, DateTime now) {
+  final monday = mondayOf(now.toLocal());
+  return setsPerSingleMuscle(sessions.where((s) => !s.date.isBefore(monday) && !s.date.isAfter(now)));
+}
+
 /// What trained [m]: done sets per exercise, ½ where it helps; most first.
 List<(String, double)> exercisesFor(Muscle m, Iterable<Session> sessions) {
   final sets = <String, double>{};

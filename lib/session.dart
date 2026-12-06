@@ -659,7 +659,12 @@ class _SessionPageState extends State<SessionPage> {
       final t? => (DateTime.now().difference(t).inSeconds / 60).round(),
       null => null,
     };
-    final result = await showCardioSheet(context, log, running: running);
+    final result = await showCardioSheet(
+      context,
+      log,
+      running: running,
+      focusDistance: true,
+    );
     if (result == null) return;
     setState(() {
       applyCardio(log, result);
@@ -1758,10 +1763,12 @@ void applyWeightScope(ExerciseLog log, int i, double w, WeightScope scope) {
 
 /// Sheet to enter the minutes and distance of a cardio exercise; null when closed without saving.
 /// [running]: minutes on the stopwatch, the suggestion when nothing is entered yet.
+/// [focusDistance]: open the keyboard on distance when launched from the distance button.
 Future<({int? minutes, double? km})?> showCardioSheet(
   BuildContext context,
   ExerciseLog log, {
   int? running,
+  bool focusDistance = false,
 }) async {
   final minutes = TextEditingController(
     text:
@@ -1798,7 +1805,7 @@ Future<({int? minutes, double? km})?> showCardioSheet(
               Expanded(
                 child: TextField(
                   controller: minutes,
-                  autofocus: true,
+                  autofocus: !focusDistance,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
                     labelText: tr.durationGoal,
@@ -1811,6 +1818,7 @@ Future<({int? minutes, double? km})?> showCardioSheet(
               Expanded(
                 child: TextField(
                   controller: distance,
+                  autofocus: focusDistance,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
