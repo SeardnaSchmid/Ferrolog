@@ -1262,13 +1262,19 @@ class Store extends ChangeNotifier {
     if (a != null) active = Session.fromJson(jsonDecode(a));
   }
 
-  /// [notify] can be false for a samples-only save; the active session and
-  /// its scheduled rest don't change when pulse measurements are persisted.
-  Future<void> saveActive(Session? s, {bool notify = true}) async {
+  Future<void> saveActive(Session? s) async {
     s?.lastActivity = DateTime.now();
     active = s;
-    if (notify) notifyListeners();
+    notifyListeners();
     s == null ? await _prefs.remove('$_key.active') : await _prefs.setString('$_key.active', jsonEncode(s.toJson()));
+  }
+
+  /// Save samples without marking them as user activity or touching the native pause timer.
+  Future<void> recordActivePulse(Session s, int bpm, DateTime now) async {
+    if (active != s || !s.recordPulse(bpm, now)) return;
+    if (s.pulse.length % 6 == 0) {
+      await _prefs.setString('$_key.active', jsonEncode(s.toJson()));
+    }
   }
 
   static Future<Store> open() async => Store(await SharedPreferences.getInstance());

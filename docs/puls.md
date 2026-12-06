@@ -32,7 +32,9 @@ die Obergrenze für den Hinweis. Die normale Demo ist unter `http://localhost:80
   (`0x180D`, Messwerte über `0x2A37`). Auch Brustgurte mit diesem Dienst
   können ausgewählt werden.
 - Health Connect / Apple Health sind für Echtzeit zu langsam (Zepp synchronisiert verzögert, in Paketen). Siehe auch WP8e in [android.md](android.md).
-- Beim Verlassen der Trainingsansicht trennt FerroLog die Sensorverbindung.
+- Die Sensorverbindung und Aufzeichnung gehören zum laufenden Training. Beim
+  Wechsel zur Workout-Übersicht oder in den Editor läuft die Aufzeichnung in der
+  geöffneten App weiter. Beenden, Verwerfen oder manuelles Trennen stoppt sie.
 - **Automatisch verbinden** (umgesetzt): Der zuletzt verbundene Sensor (`pulse.sensorId`) wird beim Öffnen
   des Trainings und danach alle 30 s still versucht, solange keiner verbunden ist. Nach manuellem Trennen
   nicht mehr, bis man das Training neu öffnet. Nicht im Web (Browser verbindet nur per Klick).
