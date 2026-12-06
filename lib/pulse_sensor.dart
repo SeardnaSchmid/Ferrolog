@@ -158,7 +158,7 @@ class _PulseSensorPickerState extends State<_PulseSensorPicker> {
   );
 }
 
-/// One connection scoped to the training screen. Heart-rate notifications time
+/// One Bluetooth pulse connection. Heart-rate notifications time
 /// out independently of the Bluetooth connection (e.g. strap removed).
 class PulseMonitor extends ChangeNotifier {
   /// The sensor connected last, to connect to it again by itself. The browser only connects from a tap.
