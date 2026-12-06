@@ -873,7 +873,7 @@ class OverviewCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          for (final (weight, sets) in groupByWeight(weights))
+                          for (final (weight, sets) in groupByWeight(weights, changed: changes?.weights ?? const {}))
                             _plannedSetGroup(context, weight, sets, reps, targets, changes,
                                 unit: timed.contains(name) ? tr.secondsUnit : ''),
                         ],
@@ -913,34 +913,22 @@ Widget _plannedSetGroup(
   required String unit,
 }) {
   final c = Theme.of(context).colorScheme;
-  final newWeight = changes != null && sets.any(changes.weights.contains);
-  final newReps = changes != null && sets.any(changes.reps.contains);
-  Widget label(Widget value, bool changed) => changed
-      ? Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            value,
-            Text(
-              tr.changeNew,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: c.primary,
-              ),
-            ),
-          ],
-        )
-      : value;
+  final newWeight = changes?.weights.contains(sets.first) ?? false;
+  final newReps = {
+    for (final (i, set) in sets.indexed)
+      if (changes?.reps.contains(set) ?? false) i,
+  };
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: newWeight || newReps
+      crossAxisAlignment: newWeight || newReps.isNotEmpty
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
         if (weight != 0 || newWeight)
-          label(
+          _withPlanChangeBadge(
+            context,
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 30),
               child: Align(
@@ -967,18 +955,34 @@ Widget _plannedSetGroup(
             newWeight,
           ),
         const SizedBox(width: 8),
-        label(
-          RepPills(
-            [for (final j in sets) reps[j]],
-            [for (final j in sets) targets[j]],
-            unit: unit,
-          ),
-          newReps,
+        RepPills(
+          [for (final j in sets) reps[j]],
+          [for (final j in sets) targets[j]],
+          unit: unit,
+          changed: newReps,
         ),
       ],
     ),
   );
 }
+
+Widget _withPlanChangeBadge(BuildContext context, Widget value, bool changed) =>
+    changed
+    ? Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          value,
+          Text(
+            tr.changeNew,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ],
+      )
+    : value;
 
 /// Cardio in a card row: "25 Min · 5 km", colored like a set pill (open / done / short).
 class CardioPill extends StatelessWidget {
@@ -1012,10 +1016,18 @@ class CardioPill extends StatelessWidget {
 }
 
 /// Consecutive sets with the same weight, as set indexes, e.g. 72.5: [0, 1], 70: [2].
-List<(double, List<int>)> groupByWeight(List<double> weights) {
+/// Split equal weights with different change flags so one label never covers an unchanged set.
+List<(double, List<int>)> groupByWeight(
+  List<double> weights, {
+  Set<int> changed = const {},
+}) {
   final groups = <(double, List<int>)>[];
   for (final (i, w) in weights.indexed) {
-    if (groups.isEmpty || groups.last.$1 != w) groups.add((w, []));
+    if (groups.isEmpty ||
+        groups.last.$1 != w ||
+        changed.contains(i - 1) != changed.contains(i)) {
+      groups.add((w, []));
+    }
     groups.last.$2.add(i);
   }
   return groups;
@@ -1073,37 +1085,58 @@ class RepPills extends StatelessWidget {
   final List<int?> reps;
   final List<int> targets;
   final String unit; // after each number, "s" for seconds
-  const RepPills(this.reps, this.targets, {super.key, this.unit = ''});
+  final Set<int> changed;
+  const RepPills(
+    this.reps,
+    this.targets, {
+    super.key,
+    this.unit = '',
+    this.changed = const {},
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(9),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, r) in reps.indexed)
-            if (targets[i] case final target) ...[
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, r) in reps.indexed)
+          if (targets[i] case final target) ...[
             if (i > 0) const SizedBox(width: 2),
-            Container(
-              constraints: const BoxConstraints(minWidth: 30),
-              height: 30,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              color: r == null ? c.surface : (r >= target ? c.primary : c.tertiaryContainer),
-              child: Text(
-                '${r ?? target}$unit',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: r == null ? FontWeight.w400 : FontWeight.w600,
-                  color: r == null ? c.onSurface : (r >= target ? c.onPrimary : c.onTertiaryContainer),
+            _withPlanChangeBadge(
+              context,
+              Container(
+                constraints: const BoxConstraints(minWidth: 30),
+                height: 30,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: r == null
+                      ? c.surface
+                      : (r >= target ? c.primary : c.tertiaryContainer),
+                  borderRadius: BorderRadius.horizontal(
+                    left: i == 0 ? const Radius.circular(9) : Radius.zero,
+                    right: i == reps.length - 1
+                        ? const Radius.circular(9)
+                        : Radius.zero,
+                  ),
+                ),
+                child: Text(
+                  '${r ?? target}$unit',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: r == null ? FontWeight.w400 : FontWeight.w600,
+                    color: r == null
+                        ? c.onSurface
+                        : (r >= target ? c.onPrimary : c.onTertiaryContainer),
+                  ),
                 ),
               ),
+              changed.contains(i),
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 }
