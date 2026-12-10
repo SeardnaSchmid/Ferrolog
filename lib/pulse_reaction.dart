@@ -39,9 +39,12 @@ Map<ExerciseLog, List<SetPulseReaction>> setPulseReactions(Session session) {
         continue;
       }
       final done = seconds(stamp);
-      // The cardio stopwatch clears startedAt on stop. Older logs still give rounded minutes.
+      // The cardio stopwatch clears startedAt on stop and keeps whole minutes, rounded (at
+      // least one). Take the earliest plausible start, so no tail reaches into the cardio.
       final start = log.cardio
-          ? (log.startedAt == null ? done - reps * 60 : seconds(log.startedAt!))
+          ? (log.startedAt == null
+                ? done - reps * 60 - 30
+                : seconds(log.startedAt!))
           : done - setWorkSeconds(log, reps);
       activities.add((log: log, set: i, start: min(start, done), done: done));
     }
@@ -159,10 +162,16 @@ Map<ExerciseLog, List<SetPulseReaction>> setPulseReactions(Session session) {
           (p) => p.$1 < a.done,
           orElse: () => (-1, 0),
         );
+        final after = samples.firstWhere(
+          (p) => p.$1 >= next.start,
+          orElse: () => (-1, 0),
+        );
+        // A gap around either end of the pause breaks the curve, even when the
+        // samples inside it are dense enough on their own.
         final crossesGap =
             pause.isNotEmpty &&
-            before.$1 >= 0 &&
-            pause.first.$1 - before.$1 > pulseGap;
+            ((before.$1 >= 0 && pause.first.$1 - before.$1 > pulseGap) ||
+                (after.$1 >= 0 && after.$1 - pause.last.$1 > pulseGap));
         if (!crossesGap && _covered(pause, a.done, next.start)) {
           recovery = (
             from: peak.bpm,
@@ -209,8 +218,9 @@ bool _outside(
   for (final (j, stamp) in log.doneAt.indexed) {
     if (stamp == null ||
         stamp.isBefore(sessionStart) ||
-        log.reps.elementAtOrNull(j) == null)
+        log.reps.elementAtOrNull(j) == null) {
       continue;
+    }
     final t = seconds(stamp);
     if (j > k && t <= from) return true;
     if (j < k && t >= to) return true;

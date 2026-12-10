@@ -196,8 +196,9 @@ void main() {
         if (other.cardio) {
           expect(
             result[squat]!.first.end,
-            75,
-            reason: 'rounded cardio duration cuts the tail',
+            60,
+            reason:
+                'one rounded minute may be 89 s, so the tail stops at 135 - 90',
           );
         }
       }
@@ -263,9 +264,40 @@ void main() {
       final open = lift('Row', [20, null, 400], seconds: [5, 5, 5]);
       // Here a later row set was done at 30, before the pause began at 60.
       final before = lift('Row', [10, null, 30], seconds: [5, 5, 5]);
-      Session session(ExerciseLog row) => training([squat, row], trace(until: 500, bpm: repsTrace));
+      Session session(ExerciseLog row) =>
+          training([squat, row], trace(until: 500, bpm: repsTrace));
       expect(setPulseReactions(session(open))[squat]!.first.recovery, isNull);
-      expect(setPulseReactions(session(before))[squat]!.first.recovery, isNotNull);
+      expect(
+        setPulseReactions(session(before))[squat]!.first.recovery,
+        isNotNull,
+      );
     },
   );
+
+  test(
+    'cardio rounded down to a minute never lends its pulse to a strength peak',
+    () {
+      // Squat ends at 60, the bike runs 65..150 (85 s, logged as 1 min, no startedAt).
+      final squat = lift('Squat', [60]);
+      final bike = lift('Bike', [150], seconds: [1], cardio: true);
+      final rows = setPulseReactions(
+        training([
+          squat,
+          bike,
+        ], trace(bpm: (t) => t >= 65 && t <= 90 ? 170 : 115)),
+      )[squat]!;
+      expect(rows.single.end, 60);
+      expect(rows.single.peak, 115);
+    },
+  );
+
+  test('a signal gap right after the pause ends suppresses recovery', () {
+    // Next set starts at 190; samples 175..185 give its baseline, then nothing until 215.
+    final squat = lift('Squat', [60, 220]);
+    final rows = setPulseReactions(
+      training([squat], trace(bpm: repsTrace, omit: (t) => t > 185 && t < 215)),
+    )[squat]!;
+    expect(rows.last.baseline, 118);
+    expect(rows.first.recovery, isNull);
+  });
 }

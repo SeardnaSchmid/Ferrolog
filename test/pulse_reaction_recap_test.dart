@@ -86,11 +86,16 @@ void main() {
       ], const []);
       await tester.pumpWidget(MaterialApp(home: RecapPage(legacy)));
       await tester.pumpAndSettle();
-      expect(find.byType(PulseReactionCard), findsNothing,
-          reason: 'no heart rate recorded, so the recap leaves the card out');
+      expect(
+        find.byType(PulseReactionCard),
+        findsNothing,
+        reason: 'no heart rate recorded, so the recap leaves the card out',
+      );
 
       await tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: ListView(children: [PulseReactionCard(legacy)]))),
+        MaterialApp(
+          home: Scaffold(body: ListView(children: [PulseReactionCard(legacy)])),
+        ),
       );
       expect(find.text('Heart rate response by set'), findsOneWidget);
       expect(find.text('0 of 2 sets with a measurable change'), findsOneWidget);
@@ -124,4 +129,22 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('a single heart rate sample still shows the set markers', (
+    tester,
+  ) async {
+    language.value = const Locale('en');
+    addTearDown(() => language.value = null);
+    final s = training(
+      [
+        lift('Squat', [60, 220, 380]),
+      ],
+      const [(10, 110)],
+    );
+    await tester.pumpWidget(MaterialApp(home: RecapPage(s)));
+    await showPulseCard(tester);
+    expect(displayedMarks(tester).map((m) => m.number), [1, 2, 3]);
+    expect(find.text('0 of 3 sets with a measurable change'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
