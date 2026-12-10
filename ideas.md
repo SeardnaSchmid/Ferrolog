@@ -306,3 +306,16 @@ Parked
 • Zepp OS mini program (log sets and see the rest on the watch). Zepp OS apps run JavaScript on the watch and talk to a side service inside the Zepp app, which reaches the outside world through HTTP. There is no direct local channel to FerroLog, so this needs a relay and is a project of its own.
 • Live heart rate during the training. No supported path from the watch to a third-party phone app.
 • Home screen widget and app shortcuts. Useful, independent, low risk; do them when the list above is done.
+## Idee: Session-Intensität aus Pulsanstiegen schätzen
+
+Die Pulsreaktion auf Arbeitssätze als zusätzliches Maß für die Kreislaufbelastung
+der Session verwenden. Noch nicht implementiert.
+
+- Pro Satz den Puls kurz vor Satzbeginn mit dem geglätteten Spitzenwert während
+  des Satzes und kurz danach vergleichen. Beispiel: 125 → 147 bpm = +22 bpm.
+- Für die Session zunächst den Median der Anstiege zusammen mit der Anzahl
+  auswertbarer Arbeitssätze zeigen. Aufwärmsätze und Cardio getrennt betrachten.
+- Sätze ohne verlässliche Messwerte vor oder nach dem Satz auslassen, nicht als
+  null zählen. Bei zu wenig Messdaten keinen Session-Wert anzeigen.
+- Zuerst ähnliche Einheiten derselben Person vergleichen. Den Wert als
+  Kreislaufreaktion erklären, nicht als Ersatz für Gewicht, Wiederholungen oder RIR.
