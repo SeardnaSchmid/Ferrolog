@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 import 'model.dart';
+import 'notify.dart' show setBackgroundPulse;
 import 'pulse_rest.dart';
 import 'pulse_sensor.dart';
 
@@ -15,6 +17,8 @@ class TrainingPulse {
   final BleDevice? Function() _lastSensor;
   final bool Function() _simulated;
   Session? _session;
+  AppLifecycleListener? _lifecycle;
+  bool _backgroundPulse = false;
   Timer? _retry;
   Object? _picker;
   Future<bool>? _connectionAttempt;
@@ -35,6 +39,7 @@ class TrainingPulse {
   void follow(Session session) {
     if (store.active != session) return;
     if (_session == session) {
+      _refreshBackgroundPulse();
       _scheduleReconnect();
       return;
     }
@@ -44,16 +49,25 @@ class TrainingPulse {
     _lastAttempt = null;
     store.addListener(_activeChanged);
     monitor.addListener(_readingChanged);
+    _lifecycle = AppLifecycleListener(onResume: _resumeBackgroundPulse);
+    _refreshBackgroundPulse();
     _scheduleReconnect();
   }
 
   void _activeChanged() {
-    if (store.active != _session) _stop();
+    if (store.active != _session) {
+      _stop();
+    } else {
+      _refreshBackgroundPulse();
+    }
   }
 
   void _stop() {
     store.removeListener(_activeChanged);
     monitor.removeListener(_readingChanged);
+    _lifecycle?.dispose();
+    _lifecycle = null;
+    _setBackgroundPulse(false);
     _cancelRetry();
     _picker = null;
     _session?.pulseRest = null;
@@ -65,11 +79,34 @@ class TrainingPulse {
     final session = _session;
     if (session == null || store.active != session) return;
     _scheduleReconnect();
+    _refreshBackgroundPulse();
     if (_simulated()) return;
     final bpm = monitor.bpm;
     final now = _now();
     if (bpm != null) unawaited(store.recordActivePulse(session, bpm, now));
     refreshRecovery(session, now: now, bpm: bpm);
+  }
+
+  void _setBackgroundPulse(bool on) {
+    if (_backgroundPulse == on) return;
+    _backgroundPulse = on;
+    unawaited(setBackgroundPulse(on));
+  }
+
+  void _refreshBackgroundPulse() {
+    if (_session == null || !_autoConnect || _simulated()) {
+      _setBackgroundPulse(false);
+    } else if (monitor.device != null && !monitor.busy) {
+      // Start while Android still allows it, not in onPause. Once started,
+      // keep it during automatic retries so a strap can recover in the background.
+      _setBackgroundPulse(true);
+    }
+  }
+
+  void _resumeBackgroundPulse() {
+    final wasOn = _backgroundPulse;
+    _refreshBackgroundPulse();
+    if (wasOn && _backgroundPulse) unawaited(setBackgroundPulse(true));
   }
 
   static const _retryInterval = Duration(seconds: 30);
@@ -126,6 +163,7 @@ class TrainingPulse {
 
   Future<void> disconnect() {
     _autoConnect = false;
+    _setBackgroundPulse(false);
     _cancelRetry();
     return monitor.disconnect();
   }
