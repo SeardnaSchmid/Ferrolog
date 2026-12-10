@@ -115,13 +115,12 @@ class PulsePanel extends StatelessWidget {
             (steady: _, change: 0) => tr.pulseSteady,
             (steady: _, change: final d) => d < 0 ? tr.pulseFalling(-d) : tr.pulseRising(d),
           };
-    final trendIcon = lost || trend == null
-        ? null
-        : trend.change < 0
-        ? Icons.arrow_downward
-        : trend.change > 0
-        ? Icons.arrow_upward
-        : Icons.arrow_forward;
+    final trendArrow = switch (trend?.change) {
+      null => null,
+      < 0 => (Icons.arrow_downward, c.personalGoal),
+      > 0 => (Icons.arrow_upward, c.pulseColor),
+      _ => (Icons.arrow_forward, c.onPulseWork),
+    };
     final label = shown == null ? '–' : bpmLabel(shown);
     final number = shown == null ? '–' : '$shown';
 
@@ -189,17 +188,20 @@ class PulsePanel extends StatelessWidget {
                             TextSpan(text: label.substring(number.length), style: muted),
                         ],
                       )),
+                      if (trendArrow != null) ...[
+                        const SizedBox(width: 6),
+                        Icon(trendArrow.$1, size: 18, color: trendArrow.$2),
+                      ],
                     ]),
                   ),
-                  const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(children: [
-                      if (trendIcon != null) ...[Icon(trendIcon, size: 12, color: c.onSurface), const SizedBox(width: 3)],
-                      Text(trendText, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.onSurface)),
-                    ]),
-                  ),
+                  if (lost) ...[
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(trendText, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.onSurface)),
+                    ),
+                  ],
                 ]),
               ),
               if (time == null) Text(idle, style: muted),
@@ -211,7 +213,7 @@ class PulsePanel extends StatelessWidget {
             child: Stack(children: [
               Positioned.fill(
                 child: Semantics(
-                  label: [if (shown != null) label, trendText].join(', '),
+                  label: [if (shown != null) label, if (trendText.isNotEmpty) trendText].join(', '),
                   child: CustomPaint(
                     painter: LivePulseChart(
                       points,
