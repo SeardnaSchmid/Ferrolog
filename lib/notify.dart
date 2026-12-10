@@ -80,6 +80,21 @@ Future<void> syncTraining() async {
   await _call('training', trainingNotice(s, DateTime.now()));
 }
 
+/// Independent from the optional set/rest notification and available before
+/// the first logged set. Android still requires an ongoing system notification
+/// for the BLE foreground service; no heart-rate values are sent to it.
+Future<void> setBackgroundPulse(bool on) async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  await _call('pulseBackground', {
+    'on': on,
+    if (on) ...{
+      'title': tr.notifyChannelTraining,
+      'text': tr.recapPulse,
+      'channelName': tr.notifyChannelTraining,
+    },
+  });
+}
+
 /// The open set to do next: on the exercise of the set logged last while it has sets left, else the
 /// first exercise with an open set. Null once everything is done.
 ({ExerciseLog log, int set})? nextSet(Session s) {

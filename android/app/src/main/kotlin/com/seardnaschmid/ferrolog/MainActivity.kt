@@ -65,7 +65,7 @@ class MainActivity : FlutterActivity() {
                         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
                     }
                 }
-                "training" -> {
+                "training", "pulseBackground" -> {
                     val b = Bundle()
                     for ((k, v) in call.arguments as Map<*, *>) {
                         when (v) {
@@ -74,15 +74,39 @@ class MainActivity : FlutterActivity() {
                             is Number -> b.putLong(k as String, v.toLong())
                         }
                     }
+                    val pulse = call.method == "pulseBackground"
                     try {
-                        TrainingService.update(this, b)
-                    } catch (e: Exception) {
-                        // Not allowed from the background (Android 12+); the next change in the app tries again.
+                        if (!pulse) {
+                            TrainingService.update(this, b)
+                        } else if (!b.getBoolean("on")) {
+                            TrainingService.stopPulse()
+                        } else if (Build.VERSION.SDK_INT < 31 ||
+                            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED ||
+                            checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+                        ) {
+                            TrainingService.startPulse(this, b)
+                        } else {
+                            result.error("pulse_permission", "Bluetooth permission is missing", null)
+                            return@setMethodCallHandler
+                        }
+                    } catch (e: IllegalStateException) {
+                        // Android 12+ may reject starting a service if the Activity has already
+                        // moved to the background. Pulse recording retries on the next resume.
+                        if (pulse) {
+                            result.error("pulse_service_start", e.message, null)
+                            return@setMethodCallHandler
+                        }
+                    } catch (e: SecurityException) {
+                        // Bluetooth permission may have been revoked during the request.
+                        if (pulse) {
+                            result.error("pulse_permission", e.message, null)
+                            return@setMethodCallHandler
+                        }
                     }
                     result.success(null)
                 }
                 "trainingStop" -> {
-                    TrainingService.stop(this)
+                    TrainingService.stopTraining(this)
                     result.success(null)
                 }
                 "reminders" -> {
@@ -136,6 +160,13 @@ class MainActivity : FlutterActivity() {
                 call.argument<Boolean>("vibrate") == true)
             result.success(null)
         }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        // A destroyed engine can no longer collect the BLE callback stream.
+        // Ordinary app switching only pauses the Activity, not the engine.
+        TrainingService.stopPulse()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

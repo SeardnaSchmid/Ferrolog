@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ferrolog/edit.dart';
 import 'package:ferrolog/main.dart';
 import 'package:ferrolog/model.dart';
@@ -5,7 +7,9 @@ import 'package:ferrolog/pulse_sensor.dart';
 import 'package:ferrolog/session.dart';
 import 'package:ferrolog/training_pulse.dart';
 import 'package:ferrolog/units.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
@@ -15,10 +19,16 @@ class FakePulseMonitor extends PulseMonitor {
   int disconnects = 0;
   int connectionAttempts = 0;
   bool available = true;
+  Future<void>? connectionGate;
 
   @override
   Future<bool> connect(BleDevice selected, {bool background = false}) async {
     connectionAttempts++;
+    if (connectionGate case final gate?) {
+      busy = true;
+      await gate;
+      busy = false;
+    }
     if (!available) return false;
     device = selected;
     notifyListeners();
@@ -55,6 +65,127 @@ void main() {
     store = await Store.open();
     unit.value = WeightUnit.kg;
   });
+
+  testWidgets(
+    'Android requests pulse service before a pending connection is backgrounded',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final binding = tester.binding;
+      void changeLifecycle(List<AppLifecycleState> states) {
+        for (final state in states) {
+          binding.handleAppLifecycleStateChanged(state);
+        }
+      }
+
+      final resume = [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ];
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      addTearDown(() {
+        if (binding.lifecycleState == AppLifecycleState.paused) {
+          changeLifecycle(resume);
+        }
+      });
+      final messages = <bool>[];
+      const channel = MethodChannel('ferrolog/notify');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'pulseBackground') {
+          messages.add(((call.arguments as Map)['on'] as bool));
+          expect((call.arguments as Map).containsKey('bpm'), isFalse);
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final session = Session.start(Workout(name: 'Cardio'));
+      await store.saveActive(session);
+      final sensor = FakePulseMonitor();
+      final strap = BleDevice(deviceId: 'test-strap', name: 'Test strap');
+      var now = session.date;
+      var demo = true;
+      final recorder = TrainingPulse(
+        store,
+        monitor: sensor,
+        now: () => now,
+        lastSensor: () => null,
+        simulated: () => demo,
+      );
+      addTearDown(sensor.dispose);
+      recorder.follow(session);
+
+      var picker = recorder.beginSensorPick(session)!;
+      expect(await recorder.connectPickedSensor(picker, strap), isNull);
+      recorder.endSensorPick(picker);
+      await tester.pump();
+      expect(messages, isEmpty, reason: 'demo does not start a BLE service');
+
+      demo = false;
+      sensor.available = false;
+      picker = recorder.beginSensorPick(session)!;
+      expect(await recorder.connectPickedSensor(picker, strap), false);
+      recorder.endSensorPick(picker);
+      await tester.pump();
+      expect(messages, [
+        true,
+        false,
+      ], reason: 'failed initial attempt releases service');
+      messages.clear();
+
+      sensor.available = true;
+      final gate = Completer<void>();
+      sensor.connectionGate = gate.future;
+      picker = recorder.beginSensorPick(session)!;
+      final connecting = recorder.connectPickedSensor(picker, strap);
+      await tester.pump();
+      expect(sensor.busy, isTrue);
+      expect(sensor.device, isNull);
+      expect(session.setsDone, 0);
+      expect(messages, [true]);
+
+      changeLifecycle([
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      gate.complete();
+      expect(await connecting, isTrue);
+      sensor.connectionGate = null;
+      recorder.endSensorPick(picker);
+      now = now.add(const Duration(seconds: 5));
+      sensor.emit(120);
+      now = now.add(const Duration(seconds: 5));
+      sensor.emit(125);
+      expect(session.pulse, [(5, 120), (10, 125)]);
+      sensor.loseLink();
+      now = now.add(const Duration(seconds: 10));
+      expect(
+        session.pulse.length,
+        2,
+        reason: 'no samples synthesized on dropout',
+      );
+      await tester.pump();
+      expect(messages, [true], reason: 'temporary link loss allows reconnect');
+
+      changeLifecycle(resume);
+      await tester.pump();
+      expect(messages, [true, true], reason: 'retry Android start on resume');
+      await recorder.disconnect();
+      await tester.pump();
+      expect(messages, [true, true, false]);
+
+      picker = recorder.beginSensorPick(session)!;
+      expect(await recorder.connectPickedSensor(picker, strap), true);
+      recorder.endSensorPick(picker);
+      await store.saveActive(null);
+      await tester.pump();
+      expect(messages, [true, true, false, true, false]);
+    },
+  );
 
   testWidgets(
     'pulse recording survives the workout editor and stops at session end',
@@ -148,6 +279,7 @@ void main() {
   testWidgets('a lost strap reconnects while the workout editor is open', (
     tester,
   ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final workout = Workout(
       name: 'Push',
       exercises: [Exercise(name: 'Bankdrücken', weight: 55, sets: 2, reps: 5)],
