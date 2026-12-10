@@ -50,8 +50,6 @@ void main() {
     testWidgets('pulse direction and color in $brightness mode', (
       tester,
     ) async {
-      final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       for (final (step, icon, description) in [
         (0, Icons.arrow_forward, tr.pulseSteadyFor('0:30')),
         (5, Icons.arrow_upward, tr.pulseRising(30)),
