@@ -85,12 +85,23 @@ class MainActivity : FlutterActivity() {
                             checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
                         ) {
                             TrainingService.startPulse(this, b)
+                        } else {
+                            result.error("pulse_permission", "Bluetooth permission is missing", null)
+                            return@setMethodCallHandler
                         }
                     } catch (e: IllegalStateException) {
                         // Android 12+ may reject starting a service if the Activity has already
                         // moved to the background. Pulse recording retries on the next resume.
+                        if (pulse) {
+                            result.error("pulse_service_start", e.message, null)
+                            return@setMethodCallHandler
+                        }
                     } catch (e: SecurityException) {
                         // Bluetooth permission may have been revoked during the request.
+                        if (pulse) {
+                            result.error("pulse_permission", e.message, null)
+                            return@setMethodCallHandler
+                        }
                     }
                     result.success(null)
                 }

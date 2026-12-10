@@ -1,9 +1,10 @@
 # Android: Bluetooth heart rate when the app is in the background
 
 During an active workout, a real heart-rate strap keeps the existing Android
-workout service active as a `connectedDevice` foreground service. It starts as
-soon as the strap is subscribed, even before the first set and with the optional
-set/rest notification disabled. Android requires an ongoing system notification
+workout service active as a `connectedDevice` foreground service. FerroLog
+requests it before connecting to the strap, even before the first set and with
+the optional set/rest notification disabled. A failed initial connection
+releases the pulse service. Android requires an ongoing system notification
 for a foreground service. The notification does not show pulse readings and no
 additional Bluetooth permission prompt is introduced.
 
@@ -19,7 +20,8 @@ or the user stops the app, the device loses Bluetooth, or the task is swiped awa
    completing any sets. Check that the live chart updates.
 2. Press Home and use another app for at least 30 seconds; return and check the
    plotted interval. Repeat with the screen locked. Repeat with the optional
-   set/rest notification disabled.
+   set/rest notification disabled. Also repeat while the strap is still
+   connecting. After returning, verify that samples began before the app reopened.
 3. Disconnect the strap manually before the first set. The Bluetooth service
    notification should disappear and the chart should stop updating.
 4. Reconnect, briefly move out of Bluetooth range, then return. The chart should

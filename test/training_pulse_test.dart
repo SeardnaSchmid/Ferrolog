@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ferrolog/edit.dart';
 import 'package:ferrolog/main.dart';
 import 'package:ferrolog/model.dart';
@@ -17,10 +19,16 @@ class FakePulseMonitor extends PulseMonitor {
   int disconnects = 0;
   int connectionAttempts = 0;
   bool available = true;
+  Future<void>? connectionGate;
 
   @override
   Future<bool> connect(BleDevice selected, {bool background = false}) async {
     connectionAttempts++;
+    if (connectionGate case final gate?) {
+      busy = true;
+      await gate;
+      busy = false;
+    }
     if (!available) return false;
     device = selected;
     notifyListeners();
@@ -59,7 +67,7 @@ void main() {
   });
 
   testWidgets(
-    'Android pins real pulse before the first set, even while paused',
+    'Android requests pulse service before a pending connection is backgrounded',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -117,10 +125,25 @@ void main() {
       expect(messages, isEmpty, reason: 'demo does not start a BLE service');
 
       demo = false;
+      sensor.available = false;
       picker = recorder.beginSensorPick(session)!;
-      expect(await recorder.connectPickedSensor(picker, strap), true);
+      expect(await recorder.connectPickedSensor(picker, strap), false);
       recorder.endSensorPick(picker);
       await tester.pump();
+      expect(messages, [
+        true,
+        false,
+      ], reason: 'failed initial attempt releases service');
+      messages.clear();
+
+      sensor.available = true;
+      final gate = Completer<void>();
+      sensor.connectionGate = gate.future;
+      picker = recorder.beginSensorPick(session)!;
+      final connecting = recorder.connectPickedSensor(picker, strap);
+      await tester.pump();
+      expect(sensor.busy, isTrue);
+      expect(sensor.device, isNull);
       expect(session.setsDone, 0);
       expect(messages, [true]);
 
@@ -129,6 +152,10 @@ void main() {
         AppLifecycleState.hidden,
         AppLifecycleState.paused,
       ]);
+      gate.complete();
+      expect(await connecting, isTrue);
+      sensor.connectionGate = null;
+      recorder.endSensorPick(picker);
       now = now.add(const Duration(seconds: 5));
       sensor.emit(120);
       now = now.add(const Duration(seconds: 5));
@@ -252,6 +279,7 @@ void main() {
   testWidgets('a lost strap reconnects while the workout editor is open', (
     tester,
   ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final workout = Workout(
       name: 'Push',
       exercises: [Exercise(name: 'Bankdrücken', weight: 55, sets: 2, reps: 5)],

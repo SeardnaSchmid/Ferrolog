@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -97,8 +98,6 @@ class TrainingPulse {
     if (_session == null || !_autoConnect || _simulated()) {
       _setBackgroundPulse(false);
     } else if (monitor.device != null && !monitor.busy) {
-      // Start while Android still allows it, not in onPause. Once started,
-      // keep it during automatic retries so a strap can recover in the background.
       _setBackgroundPulse(true);
     }
   }
@@ -107,6 +106,7 @@ class TrainingPulse {
     final wasOn = _backgroundPulse;
     _refreshBackgroundPulse();
     if (wasOn && _backgroundPulse) unawaited(setBackgroundPulse(true));
+    _scheduleReconnect();
   }
 
   static const _retryInterval = Duration(seconds: 30);
@@ -143,6 +143,14 @@ class TrainingPulse {
     _retry = Timer(delay, () {
       _retry = null;
       if (!_canReconnect) return;
+      // The first connection needs to request the service while the app is
+      // visible. An existing pulse service can cover retries in the background.
+      if (!_backgroundPulse &&
+          !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
       final sensor = _lastSensor();
       if (sensor == null) return;
       _lastAttempt = _now();
@@ -151,12 +159,20 @@ class TrainingPulse {
   }
 
   Future<bool> _connect(BleDevice sensor, {required bool background}) async {
+    final session = _session;
+    final alreadyRequested = _backgroundPulse;
+    // Request Android's service before waiting for BLE discovery and
+    // subscription. The Activity can move to the background during those calls.
+    _setBackgroundPulse(true);
     final attempt = monitor.connect(sensor, background: background);
     _connectionAttempt = attempt;
     try {
       return await attempt;
     } finally {
       _connectionAttempt = null;
+      if (_session == session && !alreadyRequested && monitor.device == null) {
+        _setBackgroundPulse(false);
+      }
       _scheduleReconnect();
     }
   }
