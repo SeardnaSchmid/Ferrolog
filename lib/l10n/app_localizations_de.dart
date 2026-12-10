@@ -166,8 +166,51 @@ class L10nDe extends L10n {
       'JSON-Block aus dem Chat einfügen, mit Vorschau vor dem Speichern';
 
   @override
-  String get settingsCredits =>
-      'Muskeln der Übungen: wger.de (CC-BY-SA), free-exercise-db · Körperkarte: react-native-body-highlighter (MIT) · Lizenzen';
+  String get aboutTitle => 'Über FerroLog';
+
+  @override
+  String get aboutVersion => 'Version';
+
+  @override
+  String get aboutVersionLoading => 'Wird geladen …';
+
+  @override
+  String get aboutVersionUnavailable => 'Nicht verfügbar';
+
+  @override
+  String aboutVersionBuild(String version, String build) {
+    return '$version (Build $build)';
+  }
+
+  @override
+  String get aboutVersionCopy => 'Version kopieren';
+
+  @override
+  String get aboutVersionCopied => 'Version kopiert';
+
+  @override
+  String get aboutVersionCopyFailed => 'Version konnte nicht kopiert werden.';
+
+  @override
+  String get aboutLicenses => 'Open-Source-Lizenzen';
+
+  @override
+  String get aboutSources => 'Daten- & Grafikquellen';
+
+  @override
+  String get aboutWger =>
+      'wger-Mitwirkende · Übungsnamen und Muskelzuordnungen. Für FerroLog normalisiert und teilweise neu zugeordnet. CC BY-SA 3.0/4.0 oder CC0, je nach Eintrag.';
+
+  @override
+  String get aboutFreeExercises =>
+      'Übungsnamen und Muskelzuordnungen · Unlicense (gemeinfrei)';
+
+  @override
+  String get aboutBodyShapes =>
+      'Körperkarte, an FerroLogs Muskeln angepasst · © 2022 ELABBASSI Hicham · MIT';
+
+  @override
+  String get aboutSourceOpenFailed => 'Quelle konnte nicht geöffnet werden.';
 
   @override
   String get syncTitle => 'GitHub-Sync';

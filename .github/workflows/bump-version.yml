@@ -1,0 +1,45 @@
+# Raises the app version in pubspec.yaml after every merged pull request:
+# the minor version by default, only the patch version for PRs labelled `bug`.
+# The build number becomes the commit count of main, the same number
+# tool/build_apk.sh uses for local builds.
+name: Bump version
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-version
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Bump pubspec version
+        env:
+          PART: ${{ contains(github.event.pull_request.labels.*.name, 'bug') && 'patch' || 'minor' }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          current=$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' pubspec.yaml)
+          IFS=. read -r major minor patch <<< "$current"
+          if [ "$PART" = patch ]; then patch=$((patch + 1)); else minor=$((minor + 1)); patch=0; fi
+          # +1: the bump commit itself
+          build=$(( $(git rev-list --count HEAD) + 1 ))
+          next="$major.$minor.$patch+$build"
+          sed -i -E "s/^version: .*/version: $next/" pubspec.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Bump version to $next (#$PR)"
+          git push origin HEAD:main

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'app_about.dart';
 import 'language.dart';
 import 'main.dart';
 import 'model.dart';
@@ -492,17 +493,6 @@ class _SyncSettingsState extends State<SyncSettings> {
           subtitle: Text(tr.settingsPlanImportHint),
           onTap: () => openPlanImport(context),
         ),
-        // CC-BY-SA asks for the source to be named, MIT for its notice to ship (on the licence page).
-        InkWell(
-          onTap: () =>
-              showLicensePage(context: context, applicationName: 'FerroLog'),
-          child: Text(
-            tr.settingsCredits,
-            style: text.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
         const Divider(height: 32),
         Text(
           tr.syncTitle,
@@ -632,6 +622,8 @@ class _SyncSettingsState extends State<SyncSettings> {
                 )
               : const SizedBox.shrink(),
         ),
+        const Divider(height: 32),
+        const AppAbout(),
       ],
     );
   }
