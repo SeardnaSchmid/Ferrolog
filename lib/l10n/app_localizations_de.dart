@@ -379,7 +379,7 @@ class L10nDe extends L10n {
       'Training verwerfen? Nichts wird gespeichert.';
 
   @override
-  String get resumeTraining => 'Training fortsetzen';
+  String get resumeTraining => 'Fortsetzen';
 
   @override
   String comebackLighter(Object pct) {
@@ -1731,6 +1731,11 @@ class L10nDe extends L10n {
   @override
   String doneAround(Object time) {
     return 'fertig gegen $time';
+  }
+
+  @override
+  String untilTime(Object time) {
+    return 'bis $time';
   }
 
   @override

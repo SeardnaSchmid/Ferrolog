@@ -10,6 +10,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Pause and restart of the rest are behind a tap on its timer.
+Future<void> restMenu(WidgetTester tester, String item) async {
+  await tester.tap(find.byKey(const Key('restTimer')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.tap(find.text(item));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
 void main() {
   test('rest timer zones: orange from 30 s before the end to 30 s over, then red', () {
     expect([for (final left in [120, 31, 30, 1, 0, -29, -30, -90]) restZone(left, 120).name],
@@ -136,12 +146,12 @@ void main() {
     expect(find.textContaining('≈ 6 Min'), findsOneWidget);
     expect(find.textContaining('≈ 4 Min'), findsOneWidget);
     expect(find.text('noch ≈ 10 Min'), findsOneWidget);
-    expect(find.textContaining('fertig gegen'), findsOneWidget);
+    expect(find.textContaining('0/6 · bis'), findsOneWidget, reason: 'progress and end in the app bar');
 
     await tester.tap(find.text('–/5', findRichText: true).first);
     await tester.pump();
     expect(s.exercises.first.doneAt.first, isNotNull);
-    expect(find.textContaining('Sätze · ≈ 9 Min'), findsOneWidget, reason: 'two sets of bench left plus the plank, beside the rest');
+    expect(find.textContaining('1/6 · bis'), findsOneWidget);
     await tester.tap(find.text('5/5', findRichText: true).first); // fewer reps keep the time
     expect(s.exercises.first.doneAt.first, isNotNull);
   });
@@ -270,7 +280,7 @@ void main() {
     // Vibration off: the beeps stay, without it.
     await prefs.setBool('rest.vibrate', false);
     calls.clear();
-    await tester.tap(find.byTooltip('Neu starten'));
+    await restMenu(tester, 'Neu starten');
     s.restStartedAt = DateTime.now().subtract(const Duration(seconds: 33, milliseconds: 500));
     await tester.pump(const Duration(seconds: 1));
     expect(calls, ['last']);
@@ -279,7 +289,7 @@ void main() {
     // Countdown off: only the long one at 0.
     await prefs.setBool('rest.warning', false);
     calls.clear();
-    await tester.tap(find.byTooltip('Neu starten'));
+    await restMenu(tester, 'Neu starten');
     for (var left = 34; left >= -1; left--) {
       s.restStartedAt = DateTime.now().subtract(Duration(seconds: 35 - left, milliseconds: 500));
       await tester.pump(const Duration(seconds: 1));
@@ -289,8 +299,8 @@ void main() {
 
     // Paused: no beeps.
     calls.clear();
-    await tester.tap(find.byTooltip('Neu starten'));
-    await tester.tap(find.byTooltip('Anhalten'));
+    await restMenu(tester, 'Neu starten');
+    await restMenu(tester, 'Anhalten');
     await tester.pump();
     s.restStartedAt = DateTime.now().subtract(const Duration(seconds: 40));
     await tester.pump(const Duration(seconds: 1));
@@ -329,14 +339,13 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: SessionPage(reloaded)));
     expect(find.text('1:30'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Anhalten'));
-    await tester.pump();
+    await restMenu(tester, 'Anhalten');
     await tester.pumpWidget(const SizedBox());
     final paused = (await Store.open()).active!;
     expect(paused.restPausedAt, isNotNull, reason: 'the pause is saved right away');
     store.active = paused;
     await tester.pumpWidget(MaterialApp(home: SessionPage(paused)));
-    expect(find.text('ANGEHALTEN'), findsOneWidget);
+    expect(find.byIcon(Icons.pause), findsOneWidget);
     expect(find.text('1:30'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
 
@@ -391,7 +400,7 @@ void main() {
     expect(find.text('Puls noch hoch'), findsNothing);
     await at(90);
     expect(find.text('Puls noch hoch'), findsOneWidget);
-    expect(find.textContaining('LOS'), findsOneWidget);
+    expect(find.text('+0:00'), findsOneWidget);
     expect(find.text('128 bpm (sim.)'), findsOneWidget);
     expect(calls, [...warnings, 'end']);
 
@@ -399,12 +408,22 @@ void main() {
     expect(find.text('110 bpm (sim.)'), findsOneWidget);
     expect(find.text('Puls noch hoch'), findsOneWidget);
     expect(find.text('+1:13'), findsOneWidget);
-    await tester.tap(find.byTooltip('Anhalten'));
+    // Pause and restart are behind a tap on the timer.
+    Future<void> menu(String timer, String item) async {
+      await tester.tap(find.text(timer));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text(item));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await menu('+1:13', 'Anhalten');
     await tester.pump(const Duration(seconds: 2));
-    expect(find.textContaining('ANGEHALTEN'), findsOneWidget);
+    expect(find.byIcon(Icons.pause), findsOneWidget);
     expect(find.text('110 bpm (sim.)'), findsOneWidget);
     expect(calls, [...warnings, 'end']);
-    await tester.tap(find.byTooltip('Weiter'));
+    await menu('+1:13', 'Weiter');
     await at(164);
     expect(find.text('109 bpm (sim.)'), findsOneWidget);
     expect(find.text('Puls noch hoch'), findsNothing);
@@ -417,7 +436,7 @@ void main() {
     expect(calls, [...warnings, 'end'], reason: 'reopening does not replay the signal');
 
     s.restSeconds = 30;
-    await tester.tap(find.byTooltip('Neu starten'));
+    await menu('+1:16', 'Neu starten');
     await at(30);
     expect(find.text('Puls noch hoch'), findsOneWidget);
     expect(calls, [...warnings, 'end', 'end']);
@@ -429,7 +448,7 @@ void main() {
     expect(calls, [...warnings, 'end', 'end'], reason: 'the hint limit does not play another cue');
 
     s.restSeconds = 180;
-    await tester.tap(find.byTooltip('Neu starten'));
+    await menu('+0:30', 'Neu starten');
     await at(164);
     expect(find.text('Puls noch hoch'), findsNothing);
     expect(calls.where((call) => call == 'end'), hasLength(2));

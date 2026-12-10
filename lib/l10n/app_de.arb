@@ -221,7 +221,7 @@
   },
   "discardTraining": "Training verwerfen",
   "discardTrainingAsk": "Training verwerfen? Nichts wird gespeichert.",
-  "resumeTraining": "Training fortsetzen",
+  "resumeTraining": "Fortsetzen",
   "comebackLighter": "Nach der Pause {pct} % leichter zum Einstieg",
   "@comebackLighter": {
     "placeholders": {
@@ -1402,6 +1402,14 @@
     }
   },
   "doneAround": "fertig gegen {time}",
+  "untilTime": "bis {time}",
+  "@untilTime": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
   "@doneAround": {
     "placeholders": {
       "time": {

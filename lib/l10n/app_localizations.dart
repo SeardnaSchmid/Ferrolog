@@ -77,7 +77,8 @@ abstract class L10n {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -85,7 +86,9 @@ abstract class L10n {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -709,7 +712,7 @@ abstract class L10n {
   /// No description provided for @resumeTraining.
   ///
   /// In de, this message translates to:
-  /// **'Training fortsetzen'**
+  /// **'Fortsetzen'**
   String get resumeTraining;
 
   /// No description provided for @comebackLighter.
@@ -2931,6 +2934,12 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'fertig gegen {time}'**
   String doneAround(Object time);
+
+  /// No description provided for @untilTime.
+  ///
+  /// In de, this message translates to:
+  /// **'bis {time}'**
+  String untilTime(Object time);
 
   /// No description provided for @alreadyInTraining.
   ///

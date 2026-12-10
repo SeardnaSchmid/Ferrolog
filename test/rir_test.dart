@@ -48,7 +48,7 @@ void main() {
     await tester.pump();
     expect(question, findsOneWidget);
     expect(find.descendant(of: find.byType(Card).first, matching: question), findsOneWidget, reason: 'on its card');
-    expect(find.byTooltip('Anhalten'), findsOneWidget, reason: 'the rest strip stays as it is');
+    expect(find.byKey(const Key('restTimer')), findsOneWidget, reason: 'the rest strip stays as it is');
     await tester.tap(find.text('2'));
     await tester.pump();
     expect(bench.rir, 2);

@@ -580,6 +580,7 @@ class _SessionPageState extends State<SessionPage> {
           log.startedAt = null;
         } else {
           log.startedAt = DateTime.now();
+          lastSetAt = pausedAt = null; // cardio takes over from the rest
         }
       });
       store.saveActive(s);
@@ -701,13 +702,8 @@ class _SessionPageState extends State<SessionPage> {
         s.exercises.where((e) => e.setsDone < e.reps.length).firstOrNull;
     final now = DateTime.now();
     final left = sessionLeft(s, pace, now);
-    // What's left of the training and when it'll be done, null when nothing is left.
-    final (leftText, endText) = left <= Duration.zero
-        ? (null, null)
-        : (
-            tr.leftAbout(aboutLabel(left)),
-            tr.doneAround(timeOfDay(now.add(left))),
-          );
+    // What's left of the training, null when nothing is left.
+    final leftText = left <= Duration.zero ? null : tr.leftAbout(aboutLabel(left));
     return Scaffold(
       appBar: AppBar(
         leadingWidth: 104,
@@ -724,9 +720,25 @@ class _SessionPageState extends State<SessionPage> {
           child: Text(tr.discard),
         ),
         centerTitle: true,
-        title: Text(
-          s.workoutName,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+        // The training's progress under its name: sets done and when it'll be over.
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              s.workoutName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+            ),
+            Text(
+              [
+                '$done/$total',
+                if (left > Duration.zero) tr.untilTime(timeOfDay(now.add(left))),
+              ].join(' · '),
+              maxLines: 1,
+              style: muted.copyWith(fontSize: 11),
+            ),
+          ],
         ),
         actions: [
           if (!simulatedPulseEnabled)
@@ -747,175 +759,13 @@ class _SessionPageState extends State<SessionPage> {
       ),
       body: Column(
         children: [
-          // Live strip, same look as the running-training card on the overview. Always the same height,
-          // so the list below never jumps: status, the session's progress as a thin line, one big line
-          // for the rest (or a timed set, or what's left of the training) and the rest bar under it.
-          // With a heart rate sensor (or the demo's simulated one) the pulse panel takes its place.
+          // Live strip under the app bar (which carries the training's progress). Always the same
+          // height, so the list below never jumps. With a heart rate sensor (or the demo's simulated
+          // one) the pulse panel, else the timer with its bar.
           if (simulatedPulseEnabled || pulse.active)
-            pulsePanel(c, status, done, total, left, endText, leftText)
+            pulsePanel(c, status)
           else
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.15,
-            child: Container(
-              height: 104,
-              color: Color.alphaBlend(
-                c.primaryContainer.withValues(alpha: .45),
-                c.surface,
-              ),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 18,
-                    child: Row(
-                      children: [
-                        const LiveDot(),
-                        const SizedBox(width: 8),
-                        Text(
-                          tr.running,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
-                            color: c.primary,
-                          ),
-                        ),
-                        Text(
-                          ' · ',
-                          style: TextStyle(color: c.onSurfaceVariant),
-                        ),
-                        Elapsed(
-                          s.date,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: c.onSurfaceVariant,
-                          ),
-                        ),
-                        // While the line below is taken, what's left of the training moves up here.
-                        Expanded(
-                          child: Text(
-                            [
-                              tr.setsDone(done, total),
-                              if (status != null &&
-                                  left > Duration.zero)
-                                aboutLabel(left),
-                            ].join(' · '),
-                            textAlign: TextAlign.end,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: total == 0 ? 0 : done / total,
-                    minHeight: 3,
-                    borderRadius: BorderRadius.circular(2),
-                    color: c.onSurface.withValues(alpha: .55),
-                    backgroundColor: c.surfaceContainerHighest,
-                  ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 44,
-                    child: status == null
-                        ? Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  leftText ?? '',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w500,
-                                    color: c.onSurface,
-                                  ),
-                                ),
-                              ),
-                              if (endText case final end?)
-                                Text(
-                                  end,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: c.onSurfaceVariant,
-                                  ),
-                                ),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              Text(
-                                status.time,
-                                style: TextStyle(
-                                  fontSize: 36,
-                                  height: 1,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -.36,
-                                  color: status.color,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          status.icon,
-                                          size: 14,
-                                          color: status.color,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            status.word,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: .66,
-                                              color: status.color,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      status.detail,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: c.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              for (final (i, button)
-                                  in status.buttons.indexed) ...[
-                                if (i > 0) const SizedBox(width: 8),
-                                button,
-                              ],
-                            ],
-                          ),
-                  ),
-                  const SizedBox(height: 6),
-                  status?.bar ?? RestBar(color: c.onSurface, empty: true),
-                ],
-              ),
-            ),
-          ),
+            restStrip(c, status, leftText),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -954,40 +804,145 @@ class _SessionPageState extends State<SessionPage> {
     return (setStart: end - work, setEnd: end, planEnd: s.restEndsAt(DateTime.now())!);
   }
 
-  /// The live strip with the heart rate, retaining the regular rest states and timer.
+  /// The live strip without a heart rate sensor, laid out like the pulse panel: left the timer (a
+  /// rest, a timed set or cardio; between rests how long the training runs), right what it counts
+  /// against (between rests what's left of the training), the bar under it. The rest's pause and
+  /// restart are behind a tap on the timer ([restMenu]); a timed set keeps its button.
+  Widget restStrip(
+    ColorScheme c,
+    ({String time, Color color, IconData icon, String word, String detail, List<Widget> buttons, Widget bar})? status,
+    String? leftText,
+  ) {
+    final resting = hold == null && runningCardio == null && lastSetAt != null;
+    final muted = TextStyle(fontSize: 13, color: c.onSurfaceVariant);
+    final big = TextStyle(
+      fontSize: 38,
+      height: 1,
+      fontWeight: FontWeight.w600,
+      color: status?.color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Container(
+        height: 76,
+        color: Color.alphaBlend(c.primaryContainer.withValues(alpha: .45), c.surface),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 46,
+              child: Row(
+                children: [
+                  if (status != null)
+                    InkWell(
+                      key: const Key('restTimer'),
+                      onTap: resting ? restMenu : null,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Row(
+                          children: [
+                            Text(status.time, style: big),
+                            if (resting && pausedAt != null) ...[
+                              const SizedBox(width: 6),
+                              Icon(Icons.pause, size: 18, color: status.color),
+                            ],
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    Elapsed(
+                      s.date,
+                      style: big.copyWith(fontSize: 28, fontWeight: FontWeight.w500, color: c.onSurfaceVariant),
+                    ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      status?.detail ?? leftText ?? '',
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                  ),
+                  if (hold != null)
+                    for (final button in status?.buttons ?? const <Widget>[]) ...[const SizedBox(width: 8), button],
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            status?.bar ?? RestBar(color: c.onSurface, empty: true),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The cardio exercise whose stopwatch runs, null when none.
+  ExerciseLog? get runningCardio => s.exercises
+      .where((l) => l.cardio && l.startedAt != null && l.reps[0] == null)
+      .firstOrNull;
+
+  /// The live strip with the heart rate: the timer of the regular strip, its buttons only for a timed
+  /// set; the rest's pause and restart are behind a tap on the timer ([restMenu]).
   Widget pulsePanel(
     ColorScheme c,
     ({String time, Color color, IconData icon, String word, String detail, List<Widget> buttons, Widget bar})? status,
-    int done,
-    int total,
-    Duration left,
-    String? endText,
-    String? leftText,
   ) {
     final now = DateTime.now().difference(s.date).inSeconds;
-    final recovering =
-        hold == null && lastSetAt != null && pausedAt == null &&
-        showPulseRecovery(s, restLeft);
-    final color = status?.color ?? c.primary;
+    final cardio = runningCardio;
+    final resting = hold == null && cardio == null && lastSetAt != null;
+    final recovering = resting && pausedAt == null && showPulseRecovery(s, restLeft);
     return PulsePanel(
-      statusIcon: status == null
-          ? const LiveDot()
-          : Icon(status.icon, size: 14, color: color),
-      word: status?.word ?? tr.running,
-      sub: status == null ? '' : '· ${status.detail}',
-      recoveryHint: recovering ? tr.stripWaitingForPulse : null,
-      info: [tr.setsDone(done, total), if (left > Duration.zero) aboutLabel(left)].join(' · '),
-      color: color,
       time: status?.time,
-      idle: endText ?? leftText ?? '',
-      buttons: status?.buttons ?? const [],
+      // The rest's and the cardio's length are on the chart; only a timed set says its goal.
+      detail: hold == null ? '' : status?.detail ?? '',
+      icon: resting && pausedAt != null ? Icons.pause : null,
+      color: status?.color ?? c.primary,
+      onTimeTap: resting ? restMenu : null,
+      buttons: hold == null ? const [] : status?.buttons ?? const [],
+      hint: recovering ? tr.stripWaitingForPulse : null,
       samples: s.pulse,
       now: now,
       bpm: currentBpm,
       bpmLabel: simulatedPulseEnabled ? tr.simulatedPulse : tr.livePulse,
-      rest: restWindow(),
+      rest: resting ? restWindow() : null,
+      cardio: cardio == null
+          ? null
+          : (
+              start: cardio.startedAt!.difference(s.date).inSeconds,
+              goal: cardio.targetReps > 0 ? cardio.targetReps * 60 : null,
+            ),
       footer: hold == null ? null : status?.bar,
     );
+  }
+
+  /// The rest's rarely needed controls, behind a tap on its timer.
+  Future<void> restMenu() async {
+    final action = await showModalBottomSheet<VoidCallback>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(pausedAt == null ? Icons.pause : Icons.play_arrow),
+              title: Text(pausedAt == null ? tr.pause : tr.resumeRest),
+              onTap: () => Navigator.pop(context, toggleRestPause),
+            ),
+            ListTile(
+              leading: const Icon(Icons.restart_alt),
+              title: Text(tr.restart),
+              onTap: () => Navigator.pop(context, restartRest),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) action?.call();
   }
 
   /// What the big line of the live strip shows: a timed set (lead-in, then held) before a running
@@ -1017,7 +972,7 @@ class _SessionPageState extends State<SessionPage> {
               color: c.tertiary,
               icon: Icons.back_hand_outlined,
               word: tr.stripPickUp,
-              detail: h.log.name,
+              detail: tr.stripPickUp, // the lone countdown needs saying what it counts to
               buttons: [_roundButton(Icons.close, tr.cancel, stop)],
               bar: RestBar(color: c.tertiary, fraction: -held / max(1, leadIn)),
             )
@@ -1035,23 +990,26 @@ class _SessionPageState extends State<SessionPage> {
               ),
             );
     }
+    if (runningCardio case final log?) {
+      final ran = DateTime.now().difference(log.startedAt!).inSeconds;
+      final goal = log.targetReps * 60;
+      return (
+        time: clock(ran),
+        color: c.tertiary,
+        icon: Icons.directions_run,
+        word: log.name.toUpperCase(),
+        detail: goal > 0 ? tr.restOf(clock(goal)) : log.name,
+        buttons: const [],
+        bar: RestBar(color: c.tertiary, fraction: goal > 0 ? min(1, ran / goal) : null),
+      );
+    }
     if (lastSetAt == null) return null;
     final left = restLeft;
     final fraction = restTarget == 0
         ? 0.0
         : (left / restTarget).clamp(0.0, 1.0);
     final time = left > 0 ? clock(left) : '+${clock(-left)}';
-    final buttons = [
-      pausedAt == null
-          ? _roundButton(Icons.pause, tr.pause, toggleRestPause)
-          : _roundButton(
-              Icons.play_arrow,
-              tr.resumeRest,
-              toggleRestPause,
-              filled: true,
-            ),
-      _roundButton(Icons.restart_alt, tr.restart, restartRest),
-    ];
+    const buttons = <Widget>[]; // pause and restart are behind a tap on the timer
     final of = tr.restOf(clock(restTarget)),
         goal = tr.restGoal(clock(restTarget));
     if (pausedAt != null) {

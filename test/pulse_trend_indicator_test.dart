@@ -25,14 +25,11 @@ void main() {
           body: SizedBox(
             width: 360,
             child: PulsePanel(
-              statusIcon: const Icon(Icons.timer),
-              word: 'REST',
-              sub: 'of 1:30',
-              info: '9/24 sets',
+              icon: Icons.timer,
+              detail: 'of 1:30',
               color: colors.primary,
               time: '0:40',
-              idle: '',
-              buttons: const [Icon(Icons.pause), Icon(Icons.replay)],
+              buttons: const [],
               samples: [for (final (i, bpm) in readings.indexed) (5 * i, bpm)],
               now: lost ? 50 : 5 * (readings.length - 1),
               bpm: lost ? null : readings.last,

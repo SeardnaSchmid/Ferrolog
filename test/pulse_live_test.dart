@@ -16,12 +16,28 @@ void main() {
     expect(pulseTrend([(0, 128), (5, 128), (60, 128), (65, 128)]), isNull, reason: 'a gap breaks the plateau');
   });
 
-  test('chart window: to 30 s past the planned rest, then growing in steps of 30 s', () {
+  test('chart window: the set end at 10 % from the left, the rest end (or now, once past it) at 10 % from the right', () {
     const rest = (setStart: 75, setEnd: 100, planEnd: 220);
-    expect([for (final elapsed in [20, 140, 145, 146, 165]) pulseWindow(100 + elapsed, rest).$2], [150, 150, 150, 180, 180]);
-    expect(pulseWindow(120, rest).$1, -30);
-    expect(pulseWindow(120, (setStart: 40, setEnd: 100, planEnd: 220)).$1, -65, reason: 'a long set fits');
+    expect(pulseWindow(120, rest), (-15, 135));
+    expect(pulseWindow(220, rest), (-15, 135));
+    expect(pulseWindow(250, rest), (-19, 169), reason: 'grows with the overrun');
     expect(pulseWindow(500, null), (320, 505));
+  });
+
+  test('chart window during cardio: start at 10 %, goal (or now) at 90 %', () {
+    expect(pulseWindow(160, null, (start: 100, goal: 300)), (-38, 338));
+    expect(pulseWindow(500, null, (start: 100, goal: 300)), (-50, 450));
+    expect(pulseWindow(160, null, (start: 100, goal: null)), (-8, 68));
+    expect(pulseWindow(105, null, (start: 100, goal: null)), (-4, 34));
+  });
+
+  test('chart scale: fits the curve, at least 30 beats, lets go of old peaks slowly', () {
+    expect(pulseScale([(0, 80), (10, 84)], 0), (67.0, 97.0), reason: 'at least 30 beats tall');
+    expect(pulseScale([(0, 80), (10, 140)], 0), (75.0, 145.0));
+    // A peak 60 s out of view pulls 10 beats less, after 6 min it's gone.
+    expect(pulseScale([(0, 140), (100, 80), (110, 84)], 60).$2, 135.0);
+    expect(pulseScale([(0, 140), (400, 80), (410, 84)], 360).$2, 97.0);
+    expect(pulseScale([], 0), (60.0, 120.0));
   });
 
   test('the planned rest end holds still between seconds and moves on while paused', () {

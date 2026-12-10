@@ -561,7 +561,7 @@ class _ActiveTrainingCardState extends State<ActiveTrainingCard> {
         timed: {for (final l in s.exercises) if (l.timed) l.name},
         rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, null, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
         onTap: () => setState(() => expanded = false), // tap anywhere to collapse
-        actions: [
+        headerActions: [
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: tr.discardTraining,
@@ -569,7 +569,7 @@ class _ActiveTrainingCardState extends State<ActiveTrainingCard> {
               if (await confirm(context, tr.discardTrainingAsk)) store.saveActive(null);
             },
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           FilledButton.icon(
             icon: const Icon(Icons.play_circle_outline),
             label: Text(tr.resumeTraining),
@@ -666,13 +666,13 @@ class WorkoutCard extends StatelessWidget {
           (e.name, comeback.containsKey(e.name) ? store.comebackWeights(e, comeback[e.name]!) : e.weights,
               List<int?>.filled(e.sets, null), e.repsPerSet, _changes(last, e, showWeight: !comeback.containsKey(e.name)), e.km, e.cardio),
       ],
-      actions: [
+      headerActions: [
         IconButton(
           icon: const Icon(Icons.edit_outlined),
           tooltip: tr.edit,
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditWorkout(workout.copy()))),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
         FilledButton.icon(
           icon: const Icon(Icons.play_arrow),
           label: Text(tr.start),
@@ -752,6 +752,9 @@ class OverviewCard extends StatelessWidget {
   final List<(String, List<double>, List<int?>, List<int>, PlanChanges?, double?, bool)> rows;
   final List<Widget> actions;
 
+  /// Buttons right of the title, the subtitle then under it; e.g. edit and start of a workout.
+  final List<Widget> headerActions;
+
   /// The running training, if this card shows it: highlighted, with elapsed time and progress.
   final Session? live;
 
@@ -778,7 +781,8 @@ class OverviewCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     required this.rows,
-    required this.actions,
+    this.actions = const [],
+    this.headerActions = const [],
     this.live,
     this.onTap,
     this.footer,
@@ -833,6 +837,17 @@ class OverviewCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
               ],
+              if (headerActions.isNotEmpty)
+                Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                      if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
+                    ]),
+                  ),
+                  ...headerActions,
+                ])
+              else
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,

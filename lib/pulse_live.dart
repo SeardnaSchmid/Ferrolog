@@ -40,30 +40,69 @@ const _steadyBeats = 8, _steadySeconds = 30, _trendBeats = 8;
   return null;
 }
 
-/// The seconds the chart spans, relative to the set's end during a rest: from 30 s before (earlier
-/// for a longer set) to 30 s after the planned rest, growing in steps of 30 s once the rest runs over.
-/// Without a rest the last three minutes.
-(int, int) pulseWindow(int now, PulseRestWindow? rest) {
+/// A running cardio exercise on the live chart, in seconds since the training started: when it began
+/// and its time goal (null with a distance goal only).
+typedef PulseCardioWindow = ({int start, int? goal});
+
+/// The seconds the chart spans, relative to the set's end during a rest (or the cardio's start):
+/// that point sits at 10 % from the left, the planned end (or the cardio's goal) at 10 % from the
+/// right. Once the time runs past it, the now takes that place, so a tenth on the right always stays
+/// free. Without a time goal the cardio counts as 30 s at least. Without either the last three minutes.
+(int, int) pulseWindow(int now, PulseRestWindow? rest, [PulseCardioWindow? cardio]) {
+  (int, int) around(int end) => (-(end + 4) ~/ 8, end + (end + 4) ~/ 8);
+  if (cardio != null) return around(max(cardio.goal ?? 30, now - cardio.start));
   if (rest == null) return (now - 180, now + 5);
-  final plan = rest.planEnd - rest.setEnd;
-  final over = max(0, now - rest.setEnd + 5 - (plan + 30));
-  return (min(-30, rest.setStart - rest.setEnd - 5), plan + 30 + (over + 29) ~/ 30 * 30);
+  return around(max(rest.planEnd - rest.setEnd, now - rest.setEnd));
 }
 
-/// The live strip with a heart rate sensor: status, the timer with the heart rate and its trend, and
-/// the curve. Always [height] tall, so the list below doesn't move while training.
-class PulsePanel extends StatelessWidget {
-  static const height = 196.0;
+/// How long the training runs at [seconds] since its start: "54 Min.", from an hour "1:05 Std.".
+String trainingTime(int seconds) {
+  final m = seconds ~/ 60;
+  return m < 60 ? tr.elapsedMinutes(m) : tr.elapsedHours('${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}');
+}
 
-  final Widget statusIcon;
-  final String word, sub, info;
-  final String? recoveryHint;
+/// How fast the scale lets go of a value that has left the chart: beats per second.
+const _scaleDrag = 10 / 60;
+
+/// The heart rate range the chart shows, fitted to the curve with 5 beats of air and at least 30
+/// beats tall. Values before [from] (the window's start) still count, but less the longer they've
+/// been out of view ([_scaleDrag]), so the scale follows a falling or rising pulse slowly instead of
+/// jumping when a peak scrolls off. [points]: (seconds, bpm), same clock as [from].
+(double, double) pulseScale(List<(int, int)> points, int from) {
+  var lo = double.infinity, hi = double.negativeInfinity;
+  for (final (t, bpm) in points) {
+    final drag = t >= from ? 0.0 : (from - t) * _scaleDrag;
+    if (drag >= 60) continue;
+    hi = max(hi, bpm + 5 - drag);
+    lo = min(lo, bpm - 5 + drag);
+  }
+  if (hi == double.negativeInfinity) return (60, 120);
+  if (hi - lo < 30) {
+    final mid = (hi + lo) / 2;
+    (lo, hi) = (mid - 15, mid + 15);
+  }
+  return (max(0, lo), hi);
+}
+
+/// The live strip with a heart rate sensor: the timer (a rest, a timed set or cardio) with the heart
+/// rate and its trend, and the curve under it. Always [height] tall, so the list below doesn't move
+/// while training. The training's progress sits in the app bar.
+class PulsePanel extends StatelessWidget {
+  static const height = 172.0;
+
+  /// The big timer, null between rests (then how long the training runs takes its place). [detail]
+  /// beside it only where the chart doesn't show it (a timed set's goal), [icon] e.g. paused.
+  final String? time;
+  final String detail;
+  final IconData? icon;
   final Color color;
 
-  /// The big timer; null between rests, then [idle] takes its place.
-  final String? time;
-  final String idle;
+  /// Tap on the timer, e.g. the rest's menu (pause, restart).
+  final VoidCallback? onTimeTap;
   final List<Widget> buttons;
+
+  /// Under the heart rate: e.g. waiting for the pulse to come down.
+  final String? hint;
 
   /// Heart rate so far, [seconds since the training started, bpm].
   final List<(int, int)> samples;
@@ -73,26 +112,26 @@ class PulsePanel extends StatelessWidget {
   final int? bpm;
   final String Function(int) bpmLabel;
   final PulseRestWindow? rest;
+  final PulseCardioWindow? cardio;
 
   /// Shown below the chart in place of the time axis (a timed set's progress).
   final Widget? footer;
 
   const PulsePanel({
     super.key,
-    required this.statusIcon,
-    required this.word,
-    required this.sub,
-    required this.info,
-    this.recoveryHint,
-    required this.color,
     required this.time,
-    required this.idle,
+    required this.detail,
+    this.icon,
+    required this.color,
+    this.onTimeTap,
     required this.buttons,
+    this.hint,
     required this.samples,
     required this.now,
     required this.bpm,
     required this.bpmLabel,
     required this.rest,
+    this.cardio,
     this.footer,
   });
 
@@ -123,62 +162,61 @@ class PulsePanel extends StatelessWidget {
     };
     final label = shown == null ? '–' : bpmLabel(shown);
     final number = shown == null ? '–' : '$shown';
+    final below = lost ? trendText : hint;
 
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
       child: Container(
         height: height,
         color: Color.alphaBlend(c.primaryContainer.withValues(alpha: .45), c.surface),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // Left what to do (the timer; between rests how long the training runs), right how the body
+          // is doing (the heart rate).
           SizedBox(
-            height: 18,
+            height: 46,
             child: Row(children: [
-              statusIcon,
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    text: word,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .6, color: color),
-                    children: [TextSpan(text: ' $sub', style: muted.copyWith(fontWeight: FontWeight.w400, letterSpacing: 0))],
+              if (time case final t?)
+                InkWell(
+                  key: const Key('restTimer'),
+                  onTap: onTimeTap,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Row(children: [
+                      Text(t,
+                          style: TextStyle(
+                              fontSize: 38,
+                              height: 1,
+                              fontWeight: FontWeight.w600,
+                              color: color,
+                              fontFeatures: const [FontFeature.tabularFigures()])),
+                      if (icon case final i?) ...[const SizedBox(width: 6), Icon(i, size: 18, color: color)],
+                      if (detail.isNotEmpty) ...[const SizedBox(width: 6), Text(detail, style: muted)],
+                    ]),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(info, style: muted),
-            ]),
-          ),
-          if (recoveryHint case final hint?)
-            Text(hint, style: muted.copyWith(color: c.pulseColor, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 52,
-            child: Row(children: [
-              if (time case final t?) ...[
-                Text(t,
+                )
+              else
+                Text(trainingTime(now),
                     style: TextStyle(
-                        fontSize: 42,
+                        fontSize: 28,
                         height: 1,
-                        fontWeight: FontWeight.w600,
-                        color: color,
+                        fontWeight: FontWeight.w500,
+                        color: c.onSurfaceVariant,
                         fontFeatures: const [FontFeature.tabularFigures()])),
-                const SizedBox(width: 10),
-              ],
+              const SizedBox(width: 12),
               Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
+                    alignment: Alignment.centerRight,
                     child: Row(children: [
-                      Icon(Icons.favorite, size: 14, color: lost ? c.outlineVariant : c.pulseColor),
+                      Icon(Icons.favorite, size: 15, color: lost ? c.outlineVariant : c.pulseColor),
                       const SizedBox(width: 4),
                       Text.rich(TextSpan(
                         text: number,
                         style: TextStyle(
-                            fontSize: 28,
+                            fontSize: 26,
                             height: 1,
                             fontWeight: FontWeight.w500,
                             color: lost ? c.outline : c.onSurface,
@@ -189,26 +227,27 @@ class PulsePanel extends StatelessWidget {
                         ],
                       )),
                       if (trendArrow != null) ...[
-                        const SizedBox(width: 6),
-                        Icon(trendArrow.$1, size: 18, color: trendArrow.$2),
+                        const SizedBox(width: 4),
+                        Icon(trendArrow.$1, size: 17, color: trendArrow.$2),
                       ],
                     ]),
                   ),
-                  if (lost) ...[
+                  if (below case final b? when b.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(trendText, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.onSurface)),
-                    ),
+                    Text(b,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: lost ? c.onSurface : c.pulseColor)),
                   ],
                 ]),
               ),
-              if (time == null) Text(idle, style: muted),
               for (final button in buttons) ...[const SizedBox(width: 8), button],
             ]),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Expanded(
             child: Stack(children: [
               Positioned.fill(
@@ -219,12 +258,14 @@ class PulsePanel extends StatelessWidget {
                       points,
                       now: now,
                       rest: rest,
+                      cardio: cardio,
+                      axis: rest != null || cardio != null || footer != null,
                       lost: lost,
                       colors: c,
                       plateau: trend?.steady,
                       setLabel: tr.pulseChartSet,
-                      setEndLabel: tr.pulseChartSetEnd,
                       restEndLabel: tr.pulseChartRestEnd,
+                      goalLabel: tr.restGoal,
                       plateauLabel: tr.pulsePlateau,
                     ),
                   ),
@@ -241,31 +282,37 @@ class PulsePanel extends StatelessWidget {
 
 /// The live curve. During a rest: the set as an amber band, the rest so far in blue up to the planned
 /// end, hatched amber past it; the set's end and the planned end as lines; the peak since the set and
-/// a bracket over a plateau.
+/// a bracket over a plateau. During cardio: the time so far as an amber band and the goal as a line.
 class LivePulseChart extends CustomPainter {
   final List<(int, int)> points;
   final int now;
   final PulseRestWindow? rest;
+  final PulseCardioWindow? cardio;
+
+  /// Room for the time axis under the chart.
+  final bool axis;
   final bool lost;
   final ColorScheme colors;
   final int? plateau;
-  final String setLabel, setEndLabel, restEndLabel;
-  final String Function(String) plateauLabel;
+  final String setLabel, restEndLabel;
+  final String Function(String) plateauLabel, goalLabel;
 
   LivePulseChart(
     this.points, {
     required this.now,
     required this.rest,
+    this.cardio,
+    this.axis = true,
     required this.lost,
     required this.colors,
     required this.plateau,
     required this.setLabel,
-    required this.setEndLabel,
     required this.restEndLabel,
+    required this.goalLabel,
     required this.plateauLabel,
   });
 
-  static const _axis = 16.0;
+  static const _axis = 16.0, _gutter = 24.0;
 
   TextPainter _text(String s, Color color, {double size = 9.5, FontWeight? weight}) => TextPainter(
         text: TextSpan(text: s, style: TextStyle(fontSize: size, color: color, fontWeight: weight)),
@@ -275,21 +322,19 @@ class LivePulseChart extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = colors;
-    final w = size.width, h = size.height - _axis;
-    final r = rest;
-    final zero = r?.setEnd ?? 0;
-    final (from, to) = pulseWindow(now, r);
-    double x(num t) => ((t - from) / (to - from) * w).clamp(0.0, w);
+    final w = size.width, h = size.height - (axis ? _axis : 0);
+    final cardio = this.cardio;
+    final r = cardio == null ? rest : null;
+    final zero = cardio?.start ?? r?.setEnd ?? 0;
+    final (from, to) = pulseWindow(now, r, cardio);
+    // The heart rate labels get a column of their own on the right, so no line runs through them.
+    final pw = w - _gutter;
+    double x(num t) => ((t - from) / (to - from) * pw).clamp(0.0, pw);
     final visible = [
       for (final (t, bpm) in points)
         if (t - zero >= from - pulseGap) (t - zero, bpm),
     ];
-    // At least 100 to 170, so a few beats don't look like a cliff.
-    var lo = 100, hi = 170;
-    for (final (_, bpm) in visible) {
-      lo = min(lo, (bpm - 5) ~/ 10 * 10);
-      hi = max(hi, (bpm + 14) ~/ 10 * 10);
-    }
+    final (lo, hi) = pulseScale(points, zero + from);
     double y(num bpm) => h - (bpm - lo) / (hi - lo) * h;
 
     final card = RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, h), const Radius.circular(10));
@@ -317,18 +362,20 @@ class LivePulseChart extends CustomPainter {
         canvas.restore();
       }
     }
+    if (cardio != null) band(0, now - zero, c.pulseWork.withValues(alpha: .6));
 
-    for (var bpm = (lo ~/ 20 + 1) * 20; bpm < hi; bpm += 20) {
-      canvas.drawLine(Offset(0, y(bpm)), Offset(w, y(bpm)), Paint()..color = c.onSurface.withValues(alpha: .08));
+    final grid = hi - lo <= 40 ? 10 : (hi - lo <= 100 ? 20 : 40);
+    for (var bpm = (lo ~/ grid + 1) * grid; bpm < hi; bpm += grid) {
+      canvas.drawLine(Offset(0, y(bpm)), Offset(pw, y(bpm)), Paint()..color = c.onSurface.withValues(alpha: .08));
       final tp = _text('$bpm', c.onSurfaceVariant);
-      if (y(bpm) >= tp.height) tp.paint(canvas, Offset(w - tp.width - 4, y(bpm) - tp.height));
+      if (y(bpm) >= tp.height / 2 && y(bpm) <= h - tp.height / 2) tp.paint(canvas, Offset(w - tp.width - 4, y(bpm) - tp.height / 2));
     }
 
     // The curve with a light fill, broken where the sensor had no signal.
     final line = Path(), fill = Path();
     for (var i = 0; i < visible.length; i++) {
       final (t, bpm) = visible[i];
-      final px = (t - from) / (to - from) * w; // unclamped: the clip cuts the part before the window
+      final px = (t - from) / (to - from) * pw; // unclamped: the clip cuts the part before the window
       if (i == 0 || t - visible[i - 1].$1 > pulseGap) {
         line.moveTo(px, y(bpm));
         fill
@@ -363,14 +410,24 @@ class LivePulseChart extends CustomPainter {
       }
       void chip(String s, double left, Color background, Color color) {
         final tp = _text(s, color, weight: FontWeight.w500);
-        final box = Rect.fromLTWH(left, h - tp.height - 5, tp.width + 8, tp.height + 2);
+        final box = Rect.fromLTWH(left, 3, tp.width + 8, tp.height + 2);
         canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(5)), Paint()..color = background);
         tp.paint(canvas, Offset(box.left + 4, box.top + 1));
       }
 
-      chip(setEndLabel, x(0) + 4, c.surfaceContainerHighest, c.onSurface);
+      // The set's end needs no label: the line and "0:00" under it say it.
       chip(restEndLabel, x(plan) - _text(restEndLabel, c.onSurface, weight: FontWeight.w500).width - 12,
           c.primaryContainer, c.onPrimaryContainer);
+    }
+    if (cardio?.goal case final goal?) {
+      final dash = Paint()..color = c.tertiary..strokeWidth = 1.5;
+      for (var yy = 0.0; yy < h; yy += 6) {
+        canvas.drawLine(Offset(x(goal), yy), Offset(x(goal), min(yy + 3.5, h)), dash);
+      }
+      final tp = _text(goalLabel(clock(goal)), c.onTertiaryContainer, weight: FontWeight.w500);
+      final box = Rect.fromLTWH(x(goal) - tp.width - 12, 3, tp.width + 8, tp.height + 2);
+      canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(5)), Paint()..color = c.tertiaryContainer);
+      tp.paint(canvas, Offset(box.left + 4, box.top + 1));
     }
 
     if (visible.isNotEmpty) {
@@ -391,7 +448,7 @@ class LivePulseChart extends CustomPainter {
                 ..strokeWidth = 1.5,
             );
             final tp = _text(plateauLabel(clock(s)), c.onSurface, weight: FontWeight.w700);
-            tp.paint(canvas, Offset(min(left, w - tp.width - 2), top - tp.height));
+            tp.paint(canvas, Offset(min(left, pw - tp.width - 2), top - tp.height));
           }
         }
         // The peak since the set, once the curve has moved on from it.
@@ -402,7 +459,9 @@ class LivePulseChart extends CustomPainter {
             final p = Offset(x(peak.$1), y(peak.$2));
             canvas.drawCircle(p, 4, Paint()..color = c.pulseColor);
             final tp = _text('${peak.$2}', c.pulseColor, size: 11, weight: FontWeight.w700);
-            tp.paint(canvas, Offset(p.dx + 7, max(0, p.dy - tp.height / 2)));
+            // Right of the peak, left of it when the newest value sits there.
+            final room = x(end) - p.dx - 14 > tp.width;
+            tp.paint(canvas, Offset(room ? p.dx + 7 : p.dx - tp.width - 7, max(0, p.dy - tp.height / 2)));
           }
         }
       }
@@ -416,10 +475,10 @@ class LivePulseChart extends CustomPainter {
       canvas.drawCircle(p, 3.5, Paint()..color = lost ? c.surfaceContainerLowest : c.pulseColor);
     }
 
-    // Time since the set, every 30 s (further apart once the rest ran long).
-    if (r != null) {
+    // Time since the set (or the cardio's start), every 30 s (further apart once it ran long).
+    if (axis && (r != null || cardio != null)) {
       final step = max(1, (to / 180).ceil()) * 30;
-      for (var t = 0; t <= from + (to - from) * .95; t += step) {
+      for (var t = 0; t <= to; t += step) {
         final tp = _text(clock(t), c.onSurfaceVariant, size: 10);
         tp.paint(canvas, Offset((x(t) - tp.width / 2).clamp(0.0, w - tp.width), h + 3));
       }

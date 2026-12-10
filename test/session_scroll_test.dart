@@ -44,7 +44,6 @@ void main() {
     expect(card.bottom, lessThanOrEqualTo(screen), reason: 'the whole card stays in view');
     expect(timer.bottom, lessThan(card.top), reason: 'the timer is in the strip above the list');
     expect(timer.top, lessThan(150), reason: 'right under the app bar, not at the bottom');
-    expect(find.text('PAUSE'), findsOneWidget);
     expect(tester.getRect(find.byType(ListView)).top, listTop, reason: 'the strip keeps its height');
 
     await tester.pumpWidget(const SizedBox());

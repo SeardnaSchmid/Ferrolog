@@ -379,7 +379,7 @@ class L10nEn extends L10n {
       'Discard the workout? Nothing will be saved.';
 
   @override
-  String get resumeTraining => 'Resume workout';
+  String get resumeTraining => 'Resume';
 
   @override
   String comebackLighter(Object pct) {
@@ -1730,6 +1730,11 @@ class L10nEn extends L10n {
   @override
   String doneAround(Object time) {
     return 'done around $time';
+  }
+
+  @override
+  String untilTime(Object time) {
+    return 'until $time';
   }
 
   @override
