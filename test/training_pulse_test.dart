@@ -7,7 +7,6 @@ import 'package:ferrolog/pulse_sensor.dart';
 import 'package:ferrolog/session.dart';
 import 'package:ferrolog/training_pulse.dart';
 import 'package:ferrolog/units.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,8 +68,6 @@ void main() {
   testWidgets(
     'Android requests pulse service before a pending connection is backgrounded',
     (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final binding = tester.binding;
       void changeLifecycle(List<AppLifecycleState> states) {
         for (final state in states) {
@@ -185,6 +182,7 @@ void main() {
       await tester.pump();
       expect(messages, [true, true, false, true, false]);
     },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
   testWidgets(
