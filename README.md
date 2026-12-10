@@ -86,6 +86,19 @@ FerroLog closes the loop:
 - kg or lb, preset by region
 - Cardio, body weight, mood and tags per workout
 
+## App version and third-party notices
+
+In **Settings → About FerroLog**, tap **Version** to copy the installed version and build
+number (if provided by the platform). The Open-source licenses entry uses Flutter’s
+bundled license registry, including the registered MIT notice for the body-map project.
+Data & artwork sources lists the origins of the exercise data and body map separately.
+
+Before distributing a release, review the actual platform build for any native dependency
+notices missing from Flutter’s registry. Retain the per-entry attribution and license
+information from wger when refreshing its dataset; the current generated lookup is not
+a license inventory. For the extracted body-map paths, the existing project MIT notice
+is preserved; standalone artwork provenance and coverage should be verified before release.
+
 ## Quick start
 
 ```bash

@@ -77,8 +77,7 @@ abstract class L10n {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class L10n {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -349,11 +346,89 @@ abstract class L10n {
   /// **'JSON-Block aus dem Chat einfügen, mit Vorschau vor dem Speichern'**
   String get settingsPlanImportHint;
 
-  /// No description provided for @settingsCredits.
+  /// No description provided for @aboutTitle.
   ///
   /// In de, this message translates to:
-  /// **'Muskeln der Übungen: wger.de (CC-BY-SA), free-exercise-db · Körperkarte: react-native-body-highlighter (MIT) · Lizenzen'**
-  String get settingsCredits;
+  /// **'Über FerroLog'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In de, this message translates to:
+  /// **'Version'**
+  String get aboutVersion;
+
+  /// No description provided for @aboutVersionLoading.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird geladen …'**
+  String get aboutVersionLoading;
+
+  /// No description provided for @aboutVersionUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht verfügbar'**
+  String get aboutVersionUnavailable;
+
+  /// No description provided for @aboutVersionBuild.
+  ///
+  /// In de, this message translates to:
+  /// **'{version} (Build {build})'**
+  String aboutVersionBuild(String version, String build);
+
+  /// No description provided for @aboutVersionCopy.
+  ///
+  /// In de, this message translates to:
+  /// **'Version kopieren'**
+  String get aboutVersionCopy;
+
+  /// No description provided for @aboutVersionCopied.
+  ///
+  /// In de, this message translates to:
+  /// **'Version kopiert'**
+  String get aboutVersionCopied;
+
+  /// No description provided for @aboutVersionCopyFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Version konnte nicht kopiert werden.'**
+  String get aboutVersionCopyFailed;
+
+  /// No description provided for @aboutLicenses.
+  ///
+  /// In de, this message translates to:
+  /// **'Open-Source-Lizenzen'**
+  String get aboutLicenses;
+
+  /// No description provided for @aboutSources.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten- & Grafikquellen'**
+  String get aboutSources;
+
+  /// No description provided for @aboutWger.
+  ///
+  /// In de, this message translates to:
+  /// **'wger-Mitwirkende · Übungsnamen und Muskelzuordnungen. Für FerroLog normalisiert und teilweise neu zugeordnet. CC BY-SA 3.0/4.0 oder CC0, je nach Eintrag.'**
+  String get aboutWger;
+
+  /// No description provided for @aboutFreeExercises.
+  ///
+  /// In de, this message translates to:
+  /// **'Übungsnamen und Muskelzuordnungen · Unlicense (gemeinfrei)'**
+  String get aboutFreeExercises;
+
+  /// No description provided for @aboutBodyShapes.
+  ///
+  /// In de, this message translates to:
+  /// **'Körperkarte, an FerroLogs Muskeln angepasst · © 2022 ELABBASSI Hicham · MIT'**
+  String get aboutBodyShapes;
+
+  /// No description provided for @aboutSourceOpenFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Quelle konnte nicht geöffnet werden.'**
+  String get aboutSourceOpenFailed;
 
   /// No description provided for @syncTitle.
   ///
