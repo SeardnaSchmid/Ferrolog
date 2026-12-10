@@ -16,3 +16,8 @@ The demo data lives only in [tool/demo_server.py](tool/demo_server.py), never in
 - Open `http://localhost:8091/?reset` to reseed, `?reset&lang=en` to reseed in English (app language English, exercises under their English names; used for the README screenshots).
 - After editing the script, restart the `web-demo` server: it builds the data when a request comes in, but runs whatever code was loaded at start.
 - After a new web build, unregister the service worker and clear its caches in the browser, otherwise the old build shows.
+
+## Version
+
+- A GitHub Action ([.github/workflows/bump-version.yml](.github/workflows/bump-version.yml)) raises the version in `pubspec.yaml` after every merged PR: minor by default, patch for PRs labelled `bug`; build number = commit count of `main`. Don't bump the version by hand in a PR; pull `main` after a merge.
+- Build for the phone with `tool/build_apk.sh --install`: build number = commit count of `HEAD`, so PR-branch builds install over older ones (`adb install -r`, keeps data).
