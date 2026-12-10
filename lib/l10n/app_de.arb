@@ -2801,5 +2801,76 @@
         "type": "String"
       }
     }
+  },
+  "setPulseTitle": "Pulsreaktion pro Satz",
+  "setPulseCoverage": "{covered} von {total} {total, plural, one{Satz} other{Sätzen}} auswertbar",
+  "@setPulseCoverage": {
+    "placeholders": {
+      "covered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "setPulseChartKey": "Gestrichelt: geschätzter Beginn · Nummer: geloggtes Satzende",
+  "setPulseChartDescription": "Pulskurve des Übungsblocks. {markers}",
+  "@setPulseChartDescription": {
+    "placeholders": {
+      "markers": {
+        "type": "String"
+      }
+    }
+  },
+  "setPulseChartMarker": "Satz {set}: Beginn ca. {start}, Ende bei {end}.",
+  "@setPulseChartMarker": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "setPulseNoTimestamps": "Keine Satzzeitstempel vorhanden.",
+  "setPulseNoCurve": "Kein Puls aufgezeichnet.",
+  "setPulseValuesKey": "Ausgangspuls → geglättete Spitze (Änderung)",
+  "setPulseSet": "Satz {set}",
+  "@setPulseSet": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "setPulseValues": "{start} → {peak} bpm",
+  "@setPulseValues": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
+  "setPulseRecovery": "Erholung: {from} → {to} bpm bei ca. {pause} min Pause",
+  "@setPulseRecovery": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      },
+      "pause": {
+        "type": "String"
+      }
+    }
   }
 }

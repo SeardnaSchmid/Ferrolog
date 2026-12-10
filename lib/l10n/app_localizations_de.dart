@@ -3142,4 +3142,56 @@ class L10nDe extends L10n {
   String pulsePlateau(String time) {
     return 'Plateau · $time';
   }
+
+  @override
+  String get setPulseTitle => 'Pulsreaktion pro Satz';
+
+  @override
+  String setPulseCoverage(int covered, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Sätzen',
+      one: 'Satz',
+    );
+    return '$covered von $total $_temp0 auswertbar';
+  }
+
+  @override
+  String get setPulseChartKey =>
+      'Gestrichelt: geschätzter Beginn · Nummer: geloggtes Satzende';
+
+  @override
+  String setPulseChartDescription(String markers) {
+    return 'Pulskurve des Übungsblocks. $markers';
+  }
+
+  @override
+  String setPulseChartMarker(int set, String start, String end) {
+    return 'Satz $set: Beginn ca. $start, Ende bei $end.';
+  }
+
+  @override
+  String get setPulseNoTimestamps => 'Keine Satzzeitstempel vorhanden.';
+
+  @override
+  String get setPulseNoCurve => 'Kein Puls aufgezeichnet.';
+
+  @override
+  String get setPulseValuesKey => 'Ausgangspuls → geglättete Spitze (Änderung)';
+
+  @override
+  String setPulseSet(int set) {
+    return 'Satz $set';
+  }
+
+  @override
+  String setPulseValues(String start, String peak) {
+    return '$start → $peak bpm';
+  }
+
+  @override
+  String setPulseRecovery(int from, int to, String pause) {
+    return 'Erholung: $from → $to bpm bei ca. $pause min Pause';
+  }
 }

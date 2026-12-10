@@ -889,5 +889,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "setPulseTitle": "Heart rate response by set",
+  "setPulseCoverage": "{covered} of {total} {total, plural, one{set} other{sets}} with a measurable change",
+  "setPulseChartKey": "Dashed: estimated start · Number: logged set end",
+  "setPulseChartDescription": "Heart rate curve for this exercise. {markers}",
+  "setPulseChartMarker": "Set {set}: approximate start {start}, logged end {end}.",
+  "setPulseNoTimestamps": "No set timestamps available.",
+  "setPulseNoCurve": "No heart rate recorded.",
+  "setPulseValuesKey": "Starting heart rate → smoothed peak (change)",
+  "setPulseSet": "Set {set}",
+  "setPulseValues": "{start} → {peak} bpm",
+  "setPulseRecovery": "Recovery: {from} → {to} bpm over about {pause} min of rest"
 }

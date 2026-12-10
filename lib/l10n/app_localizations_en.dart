@@ -3141,4 +3141,57 @@ class L10nEn extends L10n {
   String pulsePlateau(String time) {
     return 'Plateau · $time';
   }
+
+  @override
+  String get setPulseTitle => 'Heart rate response by set';
+
+  @override
+  String setPulseCoverage(int covered, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'sets',
+      one: 'set',
+    );
+    return '$covered of $total $_temp0 with a measurable change';
+  }
+
+  @override
+  String get setPulseChartKey =>
+      'Dashed: estimated start · Number: logged set end';
+
+  @override
+  String setPulseChartDescription(String markers) {
+    return 'Heart rate curve for this exercise. $markers';
+  }
+
+  @override
+  String setPulseChartMarker(int set, String start, String end) {
+    return 'Set $set: approximate start $start, logged end $end.';
+  }
+
+  @override
+  String get setPulseNoTimestamps => 'No set timestamps available.';
+
+  @override
+  String get setPulseNoCurve => 'No heart rate recorded.';
+
+  @override
+  String get setPulseValuesKey =>
+      'Starting heart rate → smoothed peak (change)';
+
+  @override
+  String setPulseSet(int set) {
+    return 'Set $set';
+  }
+
+  @override
+  String setPulseValues(String start, String peak) {
+    return '$start → $peak bpm';
+  }
+
+  @override
+  String setPulseRecovery(int from, int to, String pause) {
+    return 'Recovery: $from → $to bpm over about $pause min of rest';
+  }
 }
