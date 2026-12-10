@@ -188,9 +188,9 @@ class PulsePanel extends StatelessWidget {
                             TextSpan(text: label.substring(number.length), style: muted),
                         ],
                       )),
-                      if (trendArrow case final (icon, color)?) ...[
+                      if (trendArrow != null) ...[
                         const SizedBox(width: 6),
-                        Icon(icon, size: 18, color: color),
+                        Icon(trendArrow.$1, size: 18, color: trendArrow.$2),
                       ],
                     ]),
                   ),
