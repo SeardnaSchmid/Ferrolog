@@ -9,6 +9,7 @@ import 'main.dart';
 import 'model.dart';
 import 'pulse_chart.dart';
 import 'pulse_compare.dart';
+import 'pulse_reaction_card.dart';
 import 'rest_learning.dart';
 import 'timing.dart';
 import 'units.dart';
@@ -433,12 +434,14 @@ class _RecapPageState extends State<RecapPage> {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => setState(() => mood = on ? null : value), // tap again to clear
-            child: SizedBox(
-              height: 76,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 76),
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(emoji, style: const TextStyle(fontSize: 30)),
                 const SizedBox(height: 2),
                 Text(label,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: on ? FontWeight.w600 : FontWeight.w400,
@@ -492,6 +495,10 @@ class _RecapPageState extends State<RecapPage> {
           if (s.pulse.length >= 2) ...[
             const SizedBox(height: 10),
             PulseCard(s),
+          ],
+          if (strength.any((l) => l.setsDone > 0)) ...[
+            const SizedBox(height: 10),
+            PulseReactionCard(s),
           ],
           const SizedBox(height: 10),
           Card(

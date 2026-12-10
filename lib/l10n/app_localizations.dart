@@ -4956,6 +4956,72 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Plateau · {time}'**
   String pulsePlateau(String time);
+
+  /// No description provided for @setPulseTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Pulsreaktion pro Satz'**
+  String get setPulseTitle;
+
+  /// No description provided for @setPulseCoverage.
+  ///
+  /// In de, this message translates to:
+  /// **'{covered} von {total} {total, plural, one{Satz} other{Sätzen}} auswertbar'**
+  String setPulseCoverage(int covered, int total);
+
+  /// No description provided for @setPulseChartKey.
+  ///
+  /// In de, this message translates to:
+  /// **'Gestrichelt: geschätzter Beginn · Nummer: geloggtes Satzende'**
+  String get setPulseChartKey;
+
+  /// No description provided for @setPulseChartDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Pulskurve des Übungsblocks. {markers}'**
+  String setPulseChartDescription(String markers);
+
+  /// No description provided for @setPulseChartMarker.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {set}: Beginn ca. {start}, Ende bei {end}.'**
+  String setPulseChartMarker(int set, String start, String end);
+
+  /// No description provided for @setPulseNoTimestamps.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Satzzeitstempel vorhanden.'**
+  String get setPulseNoTimestamps;
+
+  /// No description provided for @setPulseNoCurve.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Puls aufgezeichnet.'**
+  String get setPulseNoCurve;
+
+  /// No description provided for @setPulseValuesKey.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgangspuls → geglättete Spitze (Änderung)'**
+  String get setPulseValuesKey;
+
+  /// No description provided for @setPulseSet.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {set}'**
+  String setPulseSet(int set);
+
+  /// No description provided for @setPulseValues.
+  ///
+  /// In de, this message translates to:
+  /// **'{start} → {peak} bpm'**
+  String setPulseValues(String start, String peak);
+
+  /// No description provided for @setPulseRecovery.
+  ///
+  /// In de, this message translates to:
+  /// **'Erholung: {from} → {to} bpm bei ca. {pause} min Pause'**
+  String setPulseRecovery(int from, int to, String pause);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
