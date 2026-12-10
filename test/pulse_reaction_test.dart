@@ -254,4 +254,18 @@ void main() {
       ]);
     },
   );
+
+  test(
+    'an untimed set of another exercise blocks recovery only if it may fall in the pause',
+    () {
+      final squat = lift('Squat', [60, 220]);
+      // The row's untimed set 1 lies between its stamps at 20 and 400: maybe in the pause.
+      final open = lift('Row', [20, null, 400], seconds: [5, 5, 5]);
+      // Here a later row set was done at 30, before the pause began at 60.
+      final before = lift('Row', [10, null, 30], seconds: [5, 5, 5]);
+      Session session(ExerciseLog row) => training([squat, row], trace(until: 500, bpm: repsTrace));
+      expect(setPulseReactions(session(open))[squat]!.first.recovery, isNull);
+      expect(setPulseReactions(session(before))[squat]!.first.recovery, isNotNull);
+    },
+  );
 }

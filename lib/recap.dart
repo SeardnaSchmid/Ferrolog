@@ -496,7 +496,7 @@ class _RecapPageState extends State<RecapPage> {
             const SizedBox(height: 10),
             PulseCard(s),
           ],
-          if (strength.any((l) => l.setsDone > 0)) ...[
+          if (s.pulse.length >= 2 && strength.any((l) => l.setsDone > 0)) ...[
             const SizedBox(height: 10),
             PulseReactionCard(s),
           ],

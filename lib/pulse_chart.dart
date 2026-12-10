@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import 'language.dart';
@@ -26,18 +27,16 @@ class PulseCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            spacing: 8,
-            overflowSpacing: 2,
-            overflowAlignment: OverflowBarAlignment.end,
-            children: [
-              Text(tr.recapPulse, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              Text(tr.recapPulseSummary(summary.avg, summary.max),
+          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Text(tr.recapPulse, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 8),
+            // Wraps on its own lines, right-aligned, so the title stays on the left.
+            Expanded(
+              child: Text(tr.recapPulseSummary(summary.avg, summary.max),
                   textAlign: TextAlign.end,
                   style: small.copyWith(color: c.onSurface, fontWeight: FontWeight.w600)),
-            ],
-          ),
+            ),
+          ]),
           if (summary.above.inMinutes > 0)
             Align(
               alignment: Alignment.centerRight,
@@ -294,7 +293,9 @@ class PulseChart extends CustomPainter {
 
   @override
   bool shouldRepaint(PulseChart old) =>
-      old.pulse != pulse || old.line != line || old.markers.length != markers.length || old.end != end ||
-      old.origin != origin || old.focused != focused || old.setEnds != setEnds || old.estimatedStarts != estimatedStarts ||
+      // The lists are rebuilt on every build, so compare their contents, not their identity.
+      !listEquals(old.pulse, pulse) || old.line != line || old.markers.length != markers.length || old.end != end ||
+      !listEquals(old.sets, sets) || old.origin != origin || old.focused != focused ||
+      !listEquals(old.setEnds, setEnds) || !listEquals(old.estimatedStarts, estimatedStarts) ||
       old.label != label || old.grid != grid || old.marker != marker || old.markerText != markerText;
 }

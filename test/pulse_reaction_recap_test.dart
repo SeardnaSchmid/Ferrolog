@@ -85,7 +85,13 @@ void main() {
         lift('Squat', [null, null]),
       ], const []);
       await tester.pumpWidget(MaterialApp(home: RecapPage(legacy)));
-      await showPulseCard(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(PulseReactionCard), findsNothing,
+          reason: 'no heart rate recorded, so the recap leaves the card out');
+
+      await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: ListView(children: [PulseReactionCard(legacy)]))),
+      );
       expect(find.text('Heart rate response by set'), findsOneWidget);
       expect(find.text('0 of 2 sets with a measurable change'), findsOneWidget);
       expect(find.text('No set timestamps available.'), findsOneWidget);

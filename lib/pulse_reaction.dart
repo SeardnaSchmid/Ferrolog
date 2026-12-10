@@ -136,12 +136,13 @@ Map<ExerciseLog, List<SetPulseReaction>> setPulseReactions(Session session) {
     SetPulseRecovery? recovery;
     if (peak != null && i + 1 < activities.length && baselines[i + 1] != null) {
       final next = activities[i + 1];
-      // An untimed activity from another log has no known ordering. Never infer that it
-      // didn't happen during this pause. Within the log, an untimed set between these also blocks it.
+      // An untimed set from another log blocks it unless a stamped set of its own log
+      // places it outside this pause (sets of a log are done in order). Within the log,
+      // an untimed set between these also blocks it.
       final unknown = untimed.any(
-        (u) =>
-            u.$1 != log ||
-            (u.$2 > min(set, next.set) && u.$2 < max(set, next.set)),
+        (u) => u.$1 != log
+            ? !_outside(u.$1, u.$2, a.done, next.start, seconds, session.date)
+            : u.$2 > min(set, next.set) && u.$2 < max(set, next.set),
       );
       final ordered =
           (i == 0 || activities[i - 1].done < a.done) &&
@@ -193,6 +194,28 @@ Map<ExerciseLog, List<SetPulseReaction>> setPulseReactions(Session session) {
             if (reps != null) reaction(log, i),
         ],
   };
+}
+
+/// Whether untimed set [k] of [log] is known to lie outside the pause [from]..[to]: a later
+/// set of the log was done before the pause started, or an earlier one after it ended.
+bool _outside(
+  ExerciseLog log,
+  int k,
+  double from,
+  double to,
+  double Function(DateTime) seconds,
+  DateTime sessionStart,
+) {
+  for (final (j, stamp) in log.doneAt.indexed) {
+    if (stamp == null ||
+        stamp.isBefore(sessionStart) ||
+        log.reps.elementAtOrNull(j) == null)
+      continue;
+    final t = seconds(stamp);
+    if (j > k && t <= from) return true;
+    if (j < k && t >= to) return true;
+  }
+  return false;
 }
 
 /// Same gap and endpoint tolerance as the absolute-peak analysis; no smoothing across a break.
