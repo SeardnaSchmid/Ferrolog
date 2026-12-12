@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import 'language.dart';
+import 'live_logging.dart';
 import 'main.dart';
 import 'model.dart';
 import 'session.dart';
@@ -154,10 +155,9 @@ class _EditSessionPageState extends State<EditSessionPage> {
                           ),
                         ],
                       ]),
-                    if (!log.cardio &&
-                        !log.timed &&
-                        log.weights.every((w) => w >= 0) &&
-                        ((prefs.getBool('session.askRir') ?? false) || log.rir != null || autoRir(draft, log))) ...[
+                    // Where it's asked live ([rirEligible]); an answer already given can always be changed.
+                    if ((rirEligible(log) && ((prefs.getBool('session.askRir') ?? false) || autoRir(draft, log))) ||
+                        (log.rir != null && !log.cardio)) ...[
                       const SizedBox(height: 10),
                       // The reserve after the last set; the chosen one again takes it off.
                       Row(children: [

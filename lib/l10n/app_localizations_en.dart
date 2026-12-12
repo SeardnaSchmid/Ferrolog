@@ -142,7 +142,7 @@ class L10nEn extends L10n {
 
   @override
   String get settingsExportHint =>
-      'All data as JSON, the analysis prompt goes to the clipboard';
+      'All data as JSON, exercise cues included; the analysis prompt goes to the clipboard';
 
   @override
   String get settingsExportDone =>
@@ -3337,4 +3337,122 @@ class L10nEn extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String lastTime(Object summary) {
+    return 'Last time · $summary';
+  }
+
+  @override
+  String lastSet(int n, Object result) {
+    return 'Set $n: $result';
+  }
+
+  @override
+  String get lastSetSkipped => 'skipped';
+
+  @override
+  String withAssistance(Object weight) {
+    return '$weight assistance';
+  }
+
+  @override
+  String lastTimeSemantics(Object summary) {
+    return 'Last time, not a target: $summary';
+  }
+
+  @override
+  String undoSetLogged(int n) {
+    return 'Set $n logged';
+  }
+
+  @override
+  String undoSetChanged(int n) {
+    return 'Set $n changed';
+  }
+
+  @override
+  String undoSetCleared(int n) {
+    return 'Set $n cleared';
+  }
+
+  @override
+  String get rirRecoverQuestion => 'How many more reps could you have done?';
+
+  @override
+  String get rirRecoverWhy => 'Without an answer, auto mode held the weight.';
+
+  @override
+  String get rirLeaveOpen => 'Leave unanswered';
+
+  @override
+  String rirRecoverPreview(Object after, Object before) {
+    return 'Next time: $after (now $before)';
+  }
+
+  @override
+  String rirRecoverSame(Object target) {
+    return 'Next time stays at $target.';
+  }
+
+  @override
+  String get rirRecoverHistoryOnly =>
+      'Only the history changes, the plan stays: it was changed since, or this isn\'t the latest training of this workout.';
+
+  @override
+  String get rirRecoverApply => 'Apply';
+
+  @override
+  String get rirRecoverStale =>
+      'The training changed meanwhile. Please choose again.';
+
+  @override
+  String get cue => 'Cue';
+
+  @override
+  String get cueHint => 'Short, for this workout only, e.g. setup or technique';
+
+  @override
+  String get cueEdit => 'Edit cue';
+
+  @override
+  String get cueAdd => 'Add cue';
+
+  @override
+  String cueFor(Object workout) {
+    return 'For the plan “$workout” only, from now on.';
+  }
+
+  @override
+  String get cueNoPlan =>
+      'Only for exercises from the plan: swapped or added ones have no cue.';
+
+  @override
+  String get upNext => 'UP NEXT';
+
+  @override
+  String semSetOpen(int n, int total, Object target) {
+    return 'Set $n of $total, target $target, open';
+  }
+
+  @override
+  String semSetDone(int n, int total, Object done, Object target) {
+    return 'Set $n of $total, $done of $target, done';
+  }
+
+  @override
+  String semSetHeld(int n, int total, Object seconds) {
+    return 'Set $n of $total, running: $seconds s';
+  }
+
+  @override
+  String semWeight(int n, Object weight) {
+    return 'Weight set $n: $weight';
+  }
+
+  @override
+  String get semExpand => 'Expand';
+
+  @override
+  String get semCollapse => 'Collapse';
 }

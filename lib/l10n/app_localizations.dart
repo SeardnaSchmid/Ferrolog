@@ -310,7 +310,7 @@ abstract class L10n {
   /// No description provided for @settingsExportHint.
   ///
   /// In de, this message translates to:
-  /// **'Alle Daten als JSON, der Analyse-Prompt kommt in die Zwischenablage'**
+  /// **'Alle Daten als JSON, auch die Hinweise zu Übungen; der Analyse-Prompt kommt in die Zwischenablage'**
   String get settingsExportHint;
 
   /// No description provided for @settingsExportDone.
@@ -5274,6 +5274,180 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'{n, plural, =1{1 Workout} other{{n} Workouts}}'**
   String workoutsCount(int n);
+
+  /// No description provided for @lastTime.
+  ///
+  /// In de, this message translates to:
+  /// **'Letztes Mal · {summary}'**
+  String lastTime(Object summary);
+
+  /// No description provided for @lastSet.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {n}: {result}'**
+  String lastSet(int n, Object result);
+
+  /// No description provided for @lastSetSkipped.
+  ///
+  /// In de, this message translates to:
+  /// **'ausgelassen'**
+  String get lastSetSkipped;
+
+  /// No description provided for @withAssistance.
+  ///
+  /// In de, this message translates to:
+  /// **'{weight} Unterstützung'**
+  String withAssistance(Object weight);
+
+  /// No description provided for @lastTimeSemantics.
+  ///
+  /// In de, this message translates to:
+  /// **'Letztes Mal, kein Ziel: {summary}'**
+  String lastTimeSemantics(Object summary);
+
+  /// No description provided for @undoSetLogged.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {n} eingetragen'**
+  String undoSetLogged(int n);
+
+  /// No description provided for @undoSetChanged.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {n} geändert'**
+  String undoSetChanged(int n);
+
+  /// No description provided for @undoSetCleared.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {n} zurückgesetzt'**
+  String undoSetCleared(int n);
+
+  /// No description provided for @rirRecoverQuestion.
+  ///
+  /// In de, this message translates to:
+  /// **'Wie viele Wiederholungen hättest du noch geschafft?'**
+  String get rirRecoverQuestion;
+
+  /// No description provided for @rirRecoverWhy.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne Antwort hat die Automatik das Gewicht gehalten.'**
+  String get rirRecoverWhy;
+
+  /// No description provided for @rirLeaveOpen.
+  ///
+  /// In de, this message translates to:
+  /// **'Offen lassen'**
+  String get rirLeaveOpen;
+
+  /// No description provided for @rirRecoverPreview.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Mal: {after} (bisher {before})'**
+  String rirRecoverPreview(Object after, Object before);
+
+  /// No description provided for @rirRecoverSame.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Mal bleibt es bei {target}.'**
+  String rirRecoverSame(Object target);
+
+  /// No description provided for @rirRecoverHistoryOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur der Verlauf ändert sich, der Plan bleibt: Er wurde seitdem geändert, oder dies ist nicht das letzte Training dieses Workouts.'**
+  String get rirRecoverHistoryOnly;
+
+  /// No description provided for @rirRecoverApply.
+  ///
+  /// In de, this message translates to:
+  /// **'Übernehmen'**
+  String get rirRecoverApply;
+
+  /// No description provided for @rirRecoverStale.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Training wurde inzwischen geändert. Bitte noch einmal wählen.'**
+  String get rirRecoverStale;
+
+  /// No description provided for @cue.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinweis'**
+  String get cue;
+
+  /// No description provided for @cueHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Kurz, nur für dieses Workout, z. B. Aufbau oder Technik'**
+  String get cueHint;
+
+  /// No description provided for @cueEdit.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinweis bearbeiten'**
+  String get cueEdit;
+
+  /// No description provided for @cueAdd.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinweis hinzufügen'**
+  String get cueAdd;
+
+  /// No description provided for @cueFor.
+  ///
+  /// In de, this message translates to:
+  /// **'Gilt nur im Plan „{workout}“, ab sofort.'**
+  String cueFor(Object workout);
+
+  /// No description provided for @cueNoPlan.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur für Übungen aus dem Plan: getauschte oder hinzugefügte haben keinen Hinweis.'**
+  String get cueNoPlan;
+
+  /// No description provided for @upNext.
+  ///
+  /// In de, this message translates to:
+  /// **'ALS NÄCHSTES'**
+  String get upNext;
+
+  /// No description provided for @semSetOpen.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {n} von {total}, Ziel {target}, offen'**
+  String semSetOpen(int n, int total, Object target);
+
+  /// No description provided for @semSetDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {n} von {total}, {done} von {target}, erledigt'**
+  String semSetDone(int n, int total, Object done, Object target);
+
+  /// No description provided for @semSetHeld.
+  ///
+  /// In de, this message translates to:
+  /// **'Satz {n} von {total}, läuft: {seconds} s'**
+  String semSetHeld(int n, int total, Object seconds);
+
+  /// No description provided for @semWeight.
+  ///
+  /// In de, this message translates to:
+  /// **'Gewicht Satz {n}: {weight}'**
+  String semWeight(int n, Object weight);
+
+  /// No description provided for @semExpand.
+  ///
+  /// In de, this message translates to:
+  /// **'Aufklappen'**
+  String get semExpand;
+
+  /// No description provided for @semCollapse.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuklappen'**
+  String get semCollapse;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

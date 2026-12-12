@@ -177,23 +177,37 @@ class PulsePanel extends StatelessWidget {
             height: 46,
             child: Row(children: [
               if (time case final t?)
-                InkWell(
-                  key: const Key('restTimer'),
-                  onTap: onTimeTap,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Row(children: [
-                      Text(t,
-                          style: TextStyle(
-                              fontSize: 38,
-                              height: 1,
-                              fontWeight: FontWeight.w600,
-                              color: color,
-                              fontFeatures: const [FontFeature.tabularFigures()])),
-                      if (icon case final i?) ...[const SizedBox(width: 6), Icon(i, size: 18, color: color)],
-                      if (detail.isNotEmpty) ...[const SizedBox(width: 6), Text(detail, style: muted)],
-                    ]),
+                // Narrow screens and large text: the detail gives way first, never the heart rate or a button.
+                Flexible(
+                  flex: 3,
+                  child: InkWell(
+                    key: const Key('restTimer'),
+                    onTap: onTimeTap,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Flexible(
+                          flex: 3,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(t,
+                                style: TextStyle(
+                                    fontSize: 38,
+                                    height: 1,
+                                    fontWeight: FontWeight.w600,
+                                    color: color,
+                                    fontFeatures: const [FontFeature.tabularFigures()])),
+                          ),
+                        ),
+                        if (icon case final i?) ...[const SizedBox(width: 6), Icon(i, size: 18, color: color)],
+                        if (detail.isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          Flexible(flex: 2, child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted)),
+                        ],
+                      ]),
+                    ),
                   ),
                 )
               else
@@ -206,6 +220,7 @@ class PulsePanel extends StatelessWidget {
                         fontFeatures: const [FontFeature.tabularFigures()])),
               const SizedBox(width: 12),
               Expanded(
+                flex: 2,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                   FittedBox(
                     fit: BoxFit.scaleDown,

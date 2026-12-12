@@ -73,7 +73,7 @@
   "settingsUnitHint": "Gespeichert wird immer in kg, Umrechnung nur für die Anzeige.",
   "settingsData": "Daten",
   "settingsExport": "An KI senden / exportieren",
-  "settingsExportHint": "Alle Daten als JSON, der Analyse-Prompt kommt in die Zwischenablage",
+  "settingsExportHint": "Alle Daten als JSON, auch die Hinweise zu Übungen; der Analyse-Prompt kommt in die Zwischenablage",
   "settingsExportDone": "Prompt kopiert: im Chat einfügen, falls er fehlt",
   "settingsRestore": "Von GitHub wiederherstellen",
   "settingsRestoreHint": "Trainings und Pläne aus {repo} holen, nach einer Neuinstallation oder vom anderen Gerät",
@@ -3037,5 +3037,162 @@
         "type": "int"
       }
     }
-  }
+  },
+  "lastTime": "Letztes Mal · {summary}",
+  "@lastTime": {
+    "placeholders": {
+      "summary": {
+        "type": "Object"
+      }
+    }
+  },
+  "lastSet": "Satz {n}: {result}",
+  "@lastSet": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "lastSetSkipped": "ausgelassen",
+  "withAssistance": "{weight} Unterstützung",
+  "@withAssistance": {
+    "placeholders": {
+      "weight": {
+        "type": "Object"
+      }
+    }
+  },
+  "lastTimeSemantics": "Letztes Mal, kein Ziel: {summary}",
+  "@lastTimeSemantics": {
+    "placeholders": {
+      "summary": {
+        "type": "Object"
+      }
+    }
+  },
+  "undoSetLogged": "Satz {n} eingetragen",
+  "@undoSetLogged": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "undoSetChanged": "Satz {n} geändert",
+  "@undoSetChanged": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "undoSetCleared": "Satz {n} zurückgesetzt",
+  "@undoSetCleared": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rirRecoverQuestion": "Wie viele Wiederholungen hättest du noch geschafft?",
+  "rirRecoverWhy": "Ohne Antwort hat die Automatik das Gewicht gehalten.",
+  "rirLeaveOpen": "Offen lassen",
+  "rirRecoverPreview": "Nächstes Mal: {after} (bisher {before})",
+  "@rirRecoverPreview": {
+    "placeholders": {
+      "after": {
+        "type": "Object"
+      },
+      "before": {
+        "type": "Object"
+      }
+    }
+  },
+  "rirRecoverSame": "Nächstes Mal bleibt es bei {target}.",
+  "@rirRecoverSame": {
+    "placeholders": {
+      "target": {
+        "type": "Object"
+      }
+    }
+  },
+  "rirRecoverHistoryOnly": "Nur der Verlauf ändert sich, der Plan bleibt: Er wurde seitdem geändert, oder dies ist nicht das letzte Training dieses Workouts.",
+  "rirRecoverApply": "Übernehmen",
+  "rirRecoverStale": "Das Training wurde inzwischen geändert. Bitte noch einmal wählen.",
+  "cue": "Hinweis",
+  "cueHint": "Kurz, nur für dieses Workout, z. B. Aufbau oder Technik",
+  "cueEdit": "Hinweis bearbeiten",
+  "cueAdd": "Hinweis hinzufügen",
+  "cueFor": "Gilt nur im Plan „{workout}“, ab sofort.",
+  "@cueFor": {
+    "placeholders": {
+      "workout": {
+        "type": "Object"
+      }
+    }
+  },
+  "cueNoPlan": "Nur für Übungen aus dem Plan: getauschte oder hinzugefügte haben keinen Hinweis.",
+  "upNext": "ALS NÄCHSTES",
+  "semSetOpen": "Satz {n} von {total}, Ziel {target}, offen",
+  "@semSetOpen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "target": {
+        "type": "Object"
+      }
+    }
+  },
+  "semSetDone": "Satz {n} von {total}, {done} von {target}, erledigt",
+  "@semSetDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "done": {
+        "type": "Object"
+      },
+      "target": {
+        "type": "Object"
+      }
+    }
+  },
+  "semSetHeld": "Satz {n} von {total}, läuft: {seconds} s",
+  "@semSetHeld": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "Object"
+      }
+    }
+  },
+  "semWeight": "Gewicht Satz {n}: {weight}",
+  "@semWeight": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "weight": {
+        "type": "Object"
+      }
+    }
+  },
+  "semExpand": "Aufklappen",
+  "semCollapse": "Zuklappen"
 }

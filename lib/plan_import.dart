@@ -38,10 +38,12 @@ final capabilities = {
     'Auto mode asks after the last set how many reps were left (rir, 0 = at the limit, 4 = four or more). '
         'For other strength exercises the question is optional. The answer is recorded in the training.',
     'Barbell lifts can show plates per side when a matching bar and plate setup is known.',
+    'A short cue per exercise in a workout (cue, at most $cueMaxLength characters, e.g. a setup or technique '
+        'reminder), shown on the exercise during training. It belongs to that workout only.',
   ],
   'cannot': [
     'Supersets, circuits or giant sets: exercises are done one after the other; the rest timer runs per exercise.',
-    'Planned RPE / RIR targets, percentages of the 1RM, tempo, notes per exercise.',
+    'Planned RPE / RIR targets, percentages of the 1RM, tempo, notes per set or per training in the plan.',
     'Periodisation over weeks (waves, deload weeks, blocks): only the automatic steps above; a planned change '
         'has to be made by hand when it is due.',
     'A schedule (which workout on which day) or optional exercises: an exercise in the plan is planned every time.',
@@ -59,10 +61,10 @@ final planImport = {
       '(all its exercises, in the new order); without id it is a new workout; delete true (with id) removes one; '
       'workouts not listed stay as they are. Exercises use the fields of the plan format (see "format" and '
       '"capabilities"): name, weight, sets, reps, increment, up, decrement, down, failsToDeload, auto, restSeconds, and '
-      'where needed loadStep, failRestSeconds, setWeights, setReps, maxReps, type, km. For an exercise the app already has, '
+      'where needed loadStep, failRestSeconds, setWeights, setReps, maxReps, type, km, cue. For an exercise the app already has, '
       'progression and rest left out (increment, up, decrement, down, failsToDeload, auto, loadStep, restSeconds, failRestSeconds) '
       'stay as they are; setWeights, setReps, maxReps, type and km left out are gone. Leave out fails: the app '
-      'keeps the count. Keep an exercise\'s name exactly to keep its history; a new name starts '
+      'keeps the count. cue left out keeps the cue this exercise has in this workout; "" or null removes it. Keep an exercise\'s name exactly to keep its history; a new name starts '
       'a new one. muscles (optional, only for an exercise the app doesn\'t know): primary and secondary as muscle '
       'ids from ${Muscle.values.map((m) => m.name).join(', ')}. why (optional) = one sentence, shown before taking '
       'the plan over, not stored. The user sees every change and confirms it; the trainings are never touched.',
@@ -240,6 +242,7 @@ Exercise _exercise(Object? raw, String where, Workout? old, Map<String, String> 
   if (raw['weight'] is! num && raw['type'] != 'cardio') throw FormatException(tr.piNoWeight(label));
   if (raw['type'] case final t? when t != 'cardio' && t != 'timed') throw FormatException(tr.piBadType(label, t));
   final k = searchKey(name);
+  final here = old?.exercises.where((x) => searchKey(x.name) == k).firstOrNull;
   final prev = [...?old?.exercises, for (final w in store.workouts) ...w.exercises].where((x) => searchKey(x.name) == k).firstOrNull;
   final Exercise e;
   try {
@@ -255,6 +258,10 @@ Exercise _exercise(Object? raw, String where, Workout? old, Map<String, String> 
   } catch (x) {
     throw FormatException('$label: $x');
   }
+  // The cue belongs to this workout: left out, it stays as it was here (never taken from another workout);
+  // "" or null clears it.
+  if (raw['cue'] case final c? when c is! String) throw FormatException('$label · ${tr.cue}');
+  e.cue = raw.containsKey('cue') ? cleanCue(raw['cue'] as String?) : here?.cue;
   if (raw['loadStep'] != null && e.loadStep == null) {
     throw FormatException('$label · ${tr.loadStep}');
   }
@@ -329,6 +336,7 @@ List<(String, String Function(Exercise))> get _aspects => [
   (tr.aspectIncrease, (e) => e.cardio ? '' : e.auto ? tr.auto : e.up ? '+${weightLabel(e.increment)}' : tr.off),
   (tr.aspectDeload, (e) => e.cardio || e.auto ? '' : e.down ? tr.deloadAfter(weightLabel(e.decrement), e.failsToDeload) : tr.off),
   (tr.rest, (e) => [if (e.restSeconds > 0) '${e.restSeconds} s', if (e.failRestSeconds case final f?) tr.restAfterMiss(f)].join(', ')),
+  (tr.cue, (e) => e.cue ?? ''),
 ];
 
 String _kind(Exercise e) => e.cardio ? tr.cardio : e.timed ? tr.timedKind : '';

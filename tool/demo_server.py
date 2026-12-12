@@ -322,6 +322,23 @@ def demo_data():
                 'after': {**target, 'weight': after_kg, 'fails': after_fails},
             }
 
+    # 0.12: the newest Romanian deadlift (auto mode) went unanswered, so the auto mode held the weight for want
+    # of a reserve; its recap offers to add it (and, the newest of its workout, to redo the plan once).
+    rdl = 'Rumänisches Kreuzheben'
+    for s in reversed(sessions):
+        e = next((e for e in s['exercises'] if e['name'] == rdl and 'decision' in e), None)
+        if e is None:
+            continue
+        if None not in e['reps'] and all(r >= e['targetReps'] for r in e['reps']) and \
+                s is next(x for x in reversed(sessions) if x['workoutId'] == s['workoutId']):
+            e.pop('rir', None)
+            held = s['planBefore'][rdl]['weight']
+            e['decision']['outcome'] = e['progression'] = 'reserveNeeded'
+            e['decision']['after']['weight'] = held
+            e['decision']['after']['fails'] = e['decision']['before']['fails']
+            weight[rdl], fails[rdl] = held, e['decision']['before']['fails']
+        break
+
     def plan(name, sets, reps, w, step=2.5, cardio=False, timed=False, top=None):
         e = {'name': name, 'weight': w, 'sets': sets, 'reps': reps, 'increment': step, 'up': True, 'decrement': 10.0,
              'down': True, 'failsToDeload': 3, 'fails': fails.get(name, 0), 'restSeconds': 180 if sets == 5 else 90}
@@ -338,7 +355,9 @@ def demo_data():
 
     workouts = [
         {'id': 'wA', 'name': 'StrongLifts A', 'exercises': [
-            plan('Kniebeuge', 5, 5, weight['Kniebeuge']), plan('Bankdrücken', 5, 5, weight['Bankdrücken']),
+            # 0.12 cues belong to this workout: the squat in B has none.
+            {**plan('Kniebeuge', 5, 5, weight['Kniebeuge']), 'cue': 'Tief, Knie nach außen, Brust raus'},
+            {**plan('Bankdrücken', 5, 5, weight['Bankdrücken']), 'cue': 'Schulterblätter zusammen, Füße fest am Boden'},
             # The accessories run in auto mode (switched on lately: their history came from the fixed steps).
             plan('Langhantelrudern', 5, 5, weight['Langhantelrudern']),
             {**plan('Bizepscurls', 3, 8, weight['Bizepscurls'], top=12), 'auto': True},
@@ -352,6 +371,14 @@ def demo_data():
             plan('Laufen', 1, 20, 0.0, 0.0, cardio=True)]},
     ]
     sessions.reverse()  # newest first
+    # Each workout's plan as its newest training left it (the app moves only that workout's plan): the squat
+    # of A stays where A's last training put it, though B trained it since.
+    for w in workouts:
+        newest = next((s for s in sessions if s['workoutId'] == w['id']), None)
+        for e in w['exercises']:
+            d = next((x.get('decision') for x in (newest or {}).get('exercises', []) if x['name'] == e['name']), None)
+            if d:
+                e['weight'], e['fails'] = d['after']['weight'], d['after'].get('fails', 0)
     # Only the newest training of a workout keeps the plan before it (editing it recomputes the plan). The
     # squat is shared by A and B here, unlike in the app: it goes to the newer one only.
     seen_workouts, seen_lifts = set(), set()
@@ -401,13 +428,21 @@ ENGLISH = {
 }
 
 
+CUES_EN = {
+    'Tief, Knie nach außen, Brust raus': 'Deep, knees out, chest up',
+    'Schulterblätter zusammen, Füße fest am Boden': 'Shoulder blades together, feet planted',
+}
+
+
 def in_english(data):
-    """[data] with every exercise name (plans, trainings, swaps, plans before) in English."""
+    """[data] with every exercise name (plans, trainings, swaps, plans before) and cue in English."""
     def name(n):
         return ENGLISH.get(n, n)
     for w in data['workouts']:
         for e in w['exercises']:
             e['name'] = name(e['name'])
+            if 'cue' in e:
+                e['cue'] = CUES_EN.get(e['cue'], e['cue'])
     for s in data['sessions']:
         for e in s['exercises']:
             e['name'] = name(e['name'])

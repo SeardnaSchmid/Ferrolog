@@ -131,4 +131,59 @@ void main() {
     await store.finishSession(Session.start(b));
     expect(p.stale, isTrue);
   });
+
+  group('0.12 cues', () {
+    test('12.6: a cue in A survives renaming and an import that leaves it out; B and the notes stay', () async {
+      a.exercises.first.cue = '  Tief, Knie raus  ';
+      expect(a.exercises.first.cue, 'Tief, Knie raus', reason: 'trimmed');
+      b.exercises.add(Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5));
+      await store.replacePlans([a, b], muscles: {});
+      final notes = Session.start(a)..note = 'Knie zwickt';
+      store.sessions.add(notes);
+
+      await store.renameExercise('Kniebeuge', 'Back Squat');
+      expect(store.workouts[0].exercises.first.cue, 'Tief, Knie raus');
+      expect(store.workouts[1].exercises.last.cue, isNull, reason: 'B has its own');
+
+      final p = parsePlanImport(plan([
+        {'id': 'a', 'name': 'Full Body', 'exercises': [ex('Back Squat', 122.5, 3, 5), ex('Klimmzüge', 0, 3, 5)]},
+        {'id': 'b', 'name': 'Kurz', 'exercises': [ex('Bankdrücken', 80, 3, 5), ex('Back Squat', 100, 3, 5)]},
+      ]));
+      expect(p.workouts[0].exercises.first.cue, 'Tief, Knie raus', reason: 'left out: kept');
+      expect(p.workouts[1].exercises.last.cue, isNull, reason: 'never taken from another workout');
+      await applyPlanImport(p);
+      expect(store.workouts[0].exercises.first.cue, 'Tief, Knie raus');
+      expect(store.sessions.last.note, 'Knie zwickt');
+
+      // Explicitly cleared or replaced; shown in the preview.
+      final cleared = parsePlanImport(plan([
+        {'id': 'a', 'name': 'Full Body', 'exercises': [ex('Back Squat', 122.5, 3, 5, {'cue': ''}), ex('Klimmzüge', 0, 3, 5, {'cue': 'Schultern unten'})]},
+      ]));
+      expect(cleared.workouts[0].exercises.map((e) => e.cue), [null, 'Schultern unten']);
+      expect(cleared.diff.first.exercises.first.details, ['Hinweis: Tief, Knie raus → –']);
+      final nulled = parsePlanImport(plan([
+        {'id': 'a', 'name': 'Full Body', 'exercises': [ex('Back Squat', 122.5, 3, 5, {'cue': null})]},
+      ]));
+      expect(nulled.workouts[0].exercises.first.cue, isNull);
+      expect(() => parsePlanImport(plan([
+            {'id': 'a', 'name': 'Full Body', 'exercises': [ex('Back Squat', 122.5, 3, 5, {'cue': 3})]},
+          ])), throwsFormatException);
+    });
+
+    test('cues: at most 240 characters; in the backup and back; an old plan without one loads', () async {
+      final long = Exercise(name: 'Rudern', cue: 'x' * 300);
+      expect(long.cue!.length, cueMaxLength);
+      expect(Exercise(name: 'Rudern', cue: '   ').cue, isNull);
+      a.exercises.first.cue = 'Bauch fest';
+      await store.replacePlans([a, b], muscles: {});
+      final backup = jsonDecode(store.exportJson()) as Map<String, dynamic>;
+      expect(backup['workouts'][0]['exercises'][0]['cue'], 'Bauch fest');
+      expect(backup['workouts'][0]['exercises'][1].containsKey('cue'), isFalse, reason: 'absent without one');
+      expect(backup['format'], contains('cue'));
+      final copy = Workout.fromJson(jsonDecode(jsonEncode(a.toJson())));
+      expect(copy.exercises.first.cue, 'Bauch fest', reason: 'duplicated with the workout');
+      expect(Exercise.fromJson({'name': 'Alt', 'weight': 20, 'sets': 3, 'reps': 5, 'increment': 2.5}).cue, isNull);
+      expect(capabilities['can'].toString(), contains('cue'));
+    });
+  });
 }

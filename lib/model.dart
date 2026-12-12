@@ -205,6 +205,13 @@ class Exercise {
   /// When a rest suggestion was last turned down: the same one waits for newer trainings.
   DateTime? restDeclined;
 
+  /// A short cue for this exercise in this workout ("Schulterblätter zusammen"), shown on its card while training;
+  /// at most [cueMaxLength] characters, null without one. Belongs to the workout: the same exercise in another
+  /// workout has its own. Not a training note, nothing per set. Stored clean, see [cleanCue].
+  String? get cue => _cue;
+  set cue(String? text) => _cue = cleanCue(text);
+  String? _cue;
+
   Exercise({
     required this.name,
     this.weight = 20,
@@ -233,7 +240,9 @@ class Exercise {
     Map<int, int>? setRests,
     this.restTrial,
     this.restDeclined,
-  }) : setRests = setRests ?? {};
+    String? cue,
+  })  : setRests = setRests ?? {},
+        _cue = cleanCue(cue);
 
   /// A cardio exercise with a distance goal ([km]) or else a duration goal ([minutes]).
   Exercise.cardio({required this.name, required int minutes, this.km})
@@ -507,6 +516,7 @@ class Exercise {
         if (setRests.isNotEmpty) 'setRests': {for (final MapEntry(:key, :value) in setRests.entries) '$key': value},
         if (restTrial case final t?) 'restTrial': restTrialToJson(t),
         if (restDeclined case final d?) 'restDeclined': d.toIso8601String(),
+        'cue': ?cue,
       };
 
   factory Exercise.fromJson(Map<String, dynamic> j) => Exercise(
@@ -541,7 +551,18 @@ class Exercise {
         },
         restTrial: restTrialFromJson(j['restTrial']),
         restDeclined: j['restDeclined'] == null ? null : DateTime.parse(j['restDeclined']),
+        cue: j['cue'] is String ? j['cue'] : null,
       );
+}
+
+/// The longest cue an exercise can have, so its line on the card stays short.
+const cueMaxLength = 240;
+
+/// A cue as stored: trimmed, at most [cueMaxLength] characters, null when empty.
+String? cleanCue(String? text) {
+  final t = text?.trim() ?? '';
+  if (t.isEmpty) return null;
+  return t.length > cueMaxLength ? t.substring(0, cueMaxLength).trimRight() : t;
 }
 
 /// What the auto mode remembers of an exercise between trainings.
@@ -1519,6 +1540,8 @@ class Store extends ChangeNotifier {
             '(outcome "override", no step, misses, fails and rep bridges unchanged). exercises[].planWeights = the plan\'s set '
             'weights as the user changed them on purpose in the training, applied to this workout only when it was finished '
             '(outcome "planEdited", no step on top). '
+            'workouts[].exercises[].cue = a short cue the user wrote for the exercise in that workout, shown while '
+            'training (setup or technique reminder; up to $cueMaxLength characters, absent without one). '
             'exercises[].rir = reps in reserve after the last set as the user answered (0 = at the limit, 4 = four or more; '
             'only asked if switched on, missing = not answered). '
             'muscles = muscle groups the user set for an exercise (primary; secondary count half); other exercises '
@@ -1553,7 +1576,12 @@ class Store extends ChangeNotifier {
   /// Called after every saved change (used for GitHub sync, which then builds the export).
   void Function()? onSaved;
 
+  /// Counts saves of plans and trainings (not of the running training): views built from the history
+  /// rebuild only when it changed, never on a timer tick or a pulse sample.
+  int revision = 0;
+
   Future<void> _save() async {
+    revision++;
     notifyListeners();
     await _prefs.setString(_key, jsonEncode(toJson()));
     onSaved?.call();
@@ -1812,21 +1840,79 @@ class Store extends ChangeNotifier {
 
   /// Takes an edited copy of a stored training (same id): the history re-sorted by date and, for the
   /// newest training of its workout, the plan recomputed. A training moved behind another of its workout
-  /// leaves the plan as it is and no longer moves it.
-  Future<void> replaceSession(Session edited) {
+  /// leaves the plan as it is and no longer moves it. Without [replan] only the history changes.
+  Future<void> replaceSession(Session edited, {bool replan = true}) {
     final i = sessions.indexWhere((x) => x.id == edited.id);
     if (i < 0) return Future.value();
     final moves = movesPlan(sessions[i]);
     sessions[i] = edited;
     sessions.sort((a, b) => b.date.compareTo(a.date));
     if (moves && movesPlan(edited)) {
-      reapplyProgression(edited);
+      if (replan) reapplyProgression(edited);
     } else {
       // Only the newest training of a workout keeps the plan before it.
       for (final s in sessions.where((x) => x.workoutId == edited.workoutId).skip(moves ? 0 : 1)) {
         s.planBefore = null;
       }
     }
+    return _save();
+  }
+
+  /// Whether redoing [s]'s progression can be trusted: it's the newest training of its workout, knows the plan
+  /// before it ([movesPlan]), and the plan is still exactly what finishing it left (every recorded decision's
+  /// "after", or [only] that exercise's), so no change by hand since would be undone.
+  bool planAsLeftBy(Session s, {String? only}) {
+    final w = _workoutOf(s);
+    if (w == null || !movesPlan(s)) return false;
+    for (final log in s.exercises) {
+      final d = log.decision;
+      if (d == null || (only != null && log.name != only)) continue;
+      final e = planEntryOf(w, s.exercises, log);
+      if (e == null || jsonEncode(planTargetToJson(planTargetOf(e))) != jsonEncode(planTargetToJson(d.after))) return false;
+    }
+    return true;
+  }
+
+  /// What redoing the progression of [edited] (an edited copy of a stored training) would make of [name]'s plan
+  /// and why, worked out on copies: nothing here changes. Null when it isn't in the plan.
+  ({PlanTarget target, Progression? outcome})? previewReplan(Session edited, String name) {
+    final scratch = Store._empty(_prefs)
+      ..workouts = [for (final w in workouts) w.copy()]
+      ..sessions = [for (final x in sessions) x.id == edited.id ? edited.copy() : x]
+      ..muscles = muscles;
+    final copy = scratch.sessions.firstWhere((x) => x.id == edited.id);
+    scratch.reapplyProgression(copy);
+    final log = copy.exercises.where((l) => l.name == name).firstOrNull;
+    final e = log == null ? null : planEntryOf(scratch._workoutOf(copy), copy.exercises, log);
+    if (log == null || e == null) return null;
+    return (target: planTargetOf(e), outcome: log.decision?.outcome);
+  }
+
+  /// Saves [edited] (an edited copy of a stored training) and redoes the progression of [name] alone, once, from
+  /// the plan before the training: worked out as [previewReplan] does, then only that exercise's plan entry and
+  /// its decision are taken over. Every other exercise keeps its plan and its recorded decision. Falls back to
+  /// the history only when that can't be trusted ([planAsLeftBy]).
+  Future<void> replanExercise(Session edited, String name) {
+    final i = sessions.indexWhere((x) => x.id == edited.id);
+    if (i < 0) return Future.value();
+    final stored = sessions[i];
+    if (!planAsLeftBy(stored, only: name)) return replaceSession(edited, replan: false);
+    final scratch = Store._empty(_prefs)
+      ..workouts = [for (final w in workouts) w.copy()]
+      ..sessions = [for (final x in sessions) x.id == edited.id ? edited.copy() : x]
+      ..muscles = muscles;
+    final copy = scratch.sessions.firstWhere((x) => x.id == edited.id);
+    scratch.reapplyProgression(copy);
+    final w = _workoutOf(stored)!;
+    final log = edited.exercises.firstWhere((l) => l.name == name);
+    final redone = copy.exercises.firstWhere((l) => l.name == name);
+    final planned = planEntryOf(w, edited.exercises, log);
+    final next = planEntryOf(scratch._workoutOf(copy), copy.exercises, redone);
+    if (planned != null && next != null) w.exercises[w.exercises.indexOf(planned)] = next;
+    log
+      ..decision = redone.decision
+      ..progression = redone.progression;
+    sessions[i] = edited;
     return _save();
   }
 
@@ -1901,9 +1987,11 @@ class Store extends ChangeNotifier {
       ];
 
   /// Histories by exercise when several are needed at once. Each list has the same order as [historyOf].
-  Map<String, ExerciseHistory> exerciseHistories() {
+  /// [excludeSession]: leave out the training with this id (the one being looked at).
+  Map<String, ExerciseHistory> exerciseHistories({String? excludeSession}) {
     final histories = <String, ExerciseHistory>{};
     for (final s in sessions.reversed) {
+      if (s.id == excludeSession) continue;
       for (final e in s.exercises) {
         if (e.setsDone > 0) (histories[e.name] ??= []).add((s.date, e));
       }
