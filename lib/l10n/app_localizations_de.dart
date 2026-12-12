@@ -3204,4 +3204,25 @@ class L10nDe extends L10n {
   String bestSetLabel(int set, Object weight, int reps) {
     return 'Bester Satz $set: $weight × $reps';
   }
+
+  @override
+  String get progOverride => 'Nur heute geändert, Plan bleibt';
+
+  @override
+  String get progPlanEdited => 'Plan im Training geändert';
+
+  @override
+  String get weightTodayOnly => 'Nur heute';
+
+  @override
+  String get weightUpdatePlan => 'Plan dieses Workouts ändern';
+
+  @override
+  String weightPlanSummary(Object workout, Object before, Object after) {
+    return 'Plan „$workout“: $before → $after. Gilt ab dem Beenden, ohne Steigerung diesmal.';
+  }
+
+  @override
+  String get weightPlanUnavailable =>
+      'Nur heute: getauschte, zusätzliche oder anders aufgebaute Übungen ändern den Plan nicht.';
 }

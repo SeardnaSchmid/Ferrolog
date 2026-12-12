@@ -2939,5 +2939,24 @@
         "type": "int"
       }
     }
-  }
+  },
+  "progOverride": "Nur heute geändert, Plan bleibt",
+  "progPlanEdited": "Plan im Training geändert",
+  "weightTodayOnly": "Nur heute",
+  "weightUpdatePlan": "Plan dieses Workouts ändern",
+  "weightPlanSummary": "Plan „{workout}“: {before} → {after}. Gilt ab dem Beenden, ohne Steigerung diesmal.",
+  "@weightPlanSummary": {
+    "placeholders": {
+      "workout": {
+        "type": "Object"
+      },
+      "before": {
+        "type": "Object"
+      },
+      "after": {
+        "type": "Object"
+      }
+    }
+  },
+  "weightPlanUnavailable": "Nur heute: getauschte, zusätzliche oder anders aufgebaute Übungen ändern den Plan nicht."
 }

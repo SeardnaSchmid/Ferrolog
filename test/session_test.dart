@@ -104,8 +104,48 @@ void main() {
     await tester.tap(find.text('Speichern'));
     await settle();
     expect(log.weights, [70, 70, 70]);
+    expect(w.exercises.single.weights, [60, 60, 60], reason: 'today only by default: no plan touched');
+    expect((log.weightOverride, log.planWeights), (true, null));
+
+    // The plan on purpose: staged with a before/after summary, written only when finishing.
+    await tester.tap(find.text('70 kg').at(1));
+    await settle();
+    await tester.enterText(find.byType(TextField), '75');
+    await tester.tap(find.text('Offene Sätze'));
+    await tester.tap(find.text('Plan dieses Workouts ändern'));
+    await tester.pump();
+    expect(find.textContaining('Plan „Push A“: 60 kg → 60/75/75 kg'), findsOneWidget);
+    await tester.tap(find.text('Speichern'));
+    await settle();
+    expect(log.weights, [70, 75, 75]);
+    expect(log.planWeights, [60, 75, 75]);
+    expect(w.exercises.single.weights, [60, 60, 60]);
 
     await tester.pumpWidget(const SizedBox()); // stops the page's timers
+  });
+
+  testWidgets('weight sheet: no plan choice for an added exercise', (tester) async {
+    unit.value = WeightUnit.kg;
+    final w = Workout(name: 'Push A', exercises: [Exercise(name: 'Bankdrücken', weight: 60, sets: 1, reps: 5)]);
+    await store.saveWorkout(w);
+    final s = Session.start(w);
+    s.exercises.add(ExerciseLog.fromPlan(Exercise(name: 'Dips', weight: 10, sets: 1, reps: 8), added: true));
+    await store.saveActive(s);
+    tester.view.physicalSize = const Size(500, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    await tester.pump();
+    await tester.ensureVisible(find.text('10 kg'));
+    await tester.tap(find.text('10 kg'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Nur heute:'), findsOneWidget);
+    await tester.tap(find.text('Plan dieses Workouts ändern'));
+    await tester.pump();
+    expect(find.textContaining('Plan „Push A“'), findsNothing, reason: 'disabled');
+    await tester.tap(find.text('Schließen'));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('finishing opens the recap, and it stays open', (tester) async {

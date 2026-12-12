@@ -5112,6 +5112,42 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Bester Satz {set}: {weight} × {reps}'**
   String bestSetLabel(int set, Object weight, int reps);
+
+  /// No description provided for @progOverride.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur heute geändert, Plan bleibt'**
+  String get progOverride;
+
+  /// No description provided for @progPlanEdited.
+  ///
+  /// In de, this message translates to:
+  /// **'Plan im Training geändert'**
+  String get progPlanEdited;
+
+  /// No description provided for @weightTodayOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur heute'**
+  String get weightTodayOnly;
+
+  /// No description provided for @weightUpdatePlan.
+  ///
+  /// In de, this message translates to:
+  /// **'Plan dieses Workouts ändern'**
+  String get weightUpdatePlan;
+
+  /// No description provided for @weightPlanSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Plan „{workout}“: {before} → {after}. Gilt ab dem Beenden, ohne Steigerung diesmal.'**
+  String weightPlanSummary(Object workout, Object before, Object after);
+
+  /// No description provided for @weightPlanUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur heute: getauschte, zusätzliche oder anders aufgebaute Übungen ändern den Plan nicht.'**
+  String get weightPlanUnavailable;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

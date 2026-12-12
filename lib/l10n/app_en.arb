@@ -902,5 +902,11 @@
   "setPulseSet": "Set {set}",
   "setPulseValues": "{start} → {peak} bpm",
   "setPulseRecovery": "Recovery: {from} → {to} bpm over about {pause} min of rest",
-  "bestSetLabel": "Best set {set}: {weight} × {reps}"
+  "bestSetLabel": "Best set {set}: {weight} × {reps}",
+  "progOverride": "Changed for today only, plan kept",
+  "progPlanEdited": "Plan changed during the workout",
+  "weightTodayOnly": "Today only",
+  "weightUpdatePlan": "Update this workout plan",
+  "weightPlanSummary": "Plan “{workout}”: {before} → {after}. Applies when you finish, no increase this time.",
+  "weightPlanUnavailable": "Today only: swapped, added or reshaped exercises don't change the plan."
 }

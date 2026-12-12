@@ -532,4 +532,84 @@ void main() {
       }
     });
   });
+
+  group('0.11 logging apart from planning', () {
+    Future<(Store, Workout, Workout)> setup() async {
+      SharedPreferences.setMockInitialValues({});
+      final store = await Store.open();
+      final a = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 80, sets: 2, reps: 5, fails: 1)]);
+      final b = Workout(name: 'B', exercises: [Exercise(name: 'Kniebeuge', weight: 80, sets: 2, reps: 5)]);
+      await store.saveWorkout(a);
+      await store.saveWorkout(b);
+      return (store, a, b);
+    }
+
+    test('11.3 today only survives a restart, holds both plans; the plan option changes A only', () async {
+      var (store, a, b) = await setup();
+      final s = store.startSession(a);
+      s.exercises.single
+        ..weights.setAll(0, [75, 75])
+        ..weightOverride = true
+        ..reps.setAll(0, [5, 5]);
+      await store.saveActive(s);
+
+      store = await Store.open(); // restart
+      final resumed = store.active!;
+      expect(resumed.exercises.single.weightOverride, isTrue);
+      await store.finishSession(resumed);
+      a = store.workouts.first;
+      b = store.workouts.last;
+      expect(store.sessions.single.exercises.single.weights, [75, 75]);
+      expect((a.exercises.single.weight, b.exercises.single.weight, a.exercises.single.fails), (80.0, 80.0, 1),
+          reason: 'held: no step, the fail counter as it was');
+      expect(store.sessions.single.exercises.single.decision?.outcome, Progression.override);
+
+      final heavier = store.startSession(a);
+      heavier.exercises.single
+        ..weights.setAll(0, [100, 100])
+        ..weightOverride = true
+        ..reps.setAll(0, [5, 5]);
+      await store.finishSession(heavier);
+      expect(a.exercises.single.weight, 80, reason: 'a heavier one-off does not sneak into the plan');
+
+      final edit = store.startSession(a);
+      edit.exercises.single
+        ..weights.setAll(0, [75, 75])
+        ..planWeights = [75, 75]
+        ..reps.setAll(0, [5, 5]);
+      await store.finishSession(edit);
+      expect((a.exercises.single.weight, b.exercises.single.weight), (75.0, 80.0), reason: 'no increase on top this time');
+      expect(edit.exercises.single.decision?.outcome, Progression.planEdited);
+
+      await store.deleteSession(edit);
+      expect(a.exercises.single.weight, 80, reason: 'the pre-edit snapshot undoes it');
+    });
+
+    test('a staged per-set plan change goes back on delete, normal logging still progresses', () async {
+      final (store, a, _) = await setup();
+      final s = store.startSession(a);
+      s.exercises.single
+        ..planWeights = [80, 70]
+        ..reps.setAll(0, [5, 5]);
+      await store.finishSession(s);
+      expect(a.exercises.single.setWeights, [80, 70]);
+      await store.deleteSession(s);
+      expect((a.exercises.single.weight, a.exercises.single.setWeights), (80.0, null));
+
+      final normal = store.startSession(a);
+      normal.exercises.single.reps.setAll(0, [5, 5]);
+      await store.finishSession(normal);
+      expect(a.exercises.single.weight, 82.5);
+    });
+
+    test('override and staged plan survive JSON; discarding drops them', () {
+      final log = ExerciseLog(name: 'X', weight: 50, targetReps: 5, reps: [null], weightOverride: true, planWeights: [45]);
+      final back = ExerciseLog.fromJson(jsonDecode(jsonEncode(log.toJson())));
+      expect(back.weightOverride, isTrue);
+      expect(back.planWeights, [45]);
+      final old = ExerciseLog.fromJson({'name': 'X', 'weight': 50, 'targetReps': 5, 'reps': [5]});
+      expect((old.weightOverride, old.planWeights), (false, null), reason: 'older data: no override');
+    });
+  });
 }
+

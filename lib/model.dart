@@ -614,7 +614,16 @@ RestTrial? restTrialFromJson(Object? j) => j is Map
       )
     : null;
 
-enum Progression { up, up2, half, limit, bridge, range, miss, reset, badDay, pain, deload, lighter, fewer, reserveNeeded, stepTooLarge }
+enum Progression {
+  up, up2, half, limit, bridge, range, miss, reset, badDay, pain, deload, lighter, fewer, reserveNeeded, stepTooLarge,
+
+  /// The weight was changed for today only ([ExerciseLog.weightOverride]): the plan stays as it was, misses,
+  /// fails and rep bridges included.
+  override,
+
+  /// The plan was changed on purpose in the training ([ExerciseLog.planWeights]): that change instead of a step.
+  planEdited,
+}
 
 /// "Rep bridge: goal 7, original goal 5 reps", in seconds for a holding time.
 String bridgeLabel(int target, int base, {bool timed = false}) =>
@@ -641,6 +650,8 @@ String progressionLabel(Progression p, [Exercise? e, PlanTarget? after]) => swit
       Progression.deload => tr.progDeload(autoFails),
       Progression.lighter => tr.progLighter,
       Progression.fewer => tr.progFewer,
+      Progression.override => tr.progOverride,
+      Progression.planEdited => tr.progPlanEdited,
     };
 
 /// Tags after a training that excuse a miss in the auto mode (twice in a row at most). The mood doesn't:
@@ -751,6 +762,15 @@ class ExerciseLog {
   /// A rest test ran in this training: [trialSeconds] before set [trialSet] (index), see [RestTrial].
   int? trialSet, trialSeconds;
 
+  /// A weight was changed in the training for today only: finishing holds the plan ([Progression.override]),
+  /// so a heavier or lighter one-off never moves it. Kept with the running training, so it survives a restart.
+  bool weightOverride;
+
+  /// The plan's set weights as changed on purpose in the training ("Update this workout plan"), staged: written to
+  /// this workout's plan once, when the training is finished, instead of its progression ([Progression.planEdited]).
+  /// Discarding the training drops it. Null without such a change.
+  List<double>? planWeights;
+
   ExerciseLog({
     required this.name,
     required double weight,
@@ -778,6 +798,8 @@ class ExerciseLog {
     this.decision,
     this.trialSet,
     this.trialSeconds,
+    this.weightOverride = false,
+    this.planWeights,
   })  : weights = weights ?? List.filled(reps.length, weight),
         doneAt = doneAt ?? List.filled(reps.length, null),
         targets = targets ?? List.filled(reps.length, targetReps);
@@ -837,6 +859,8 @@ class ExerciseLog {
       backoff: backoff,
       trialSet: trialSet,
       trialSeconds: trialSeconds,
+      weightOverride: weightOverride,
+      planWeights: planWeights?.length == n ? planWeights : null, // another set count: the staged shape no longer fits
     );
   }
 
@@ -874,6 +898,8 @@ class ExerciseLog {
         decision: decision,
         trialSet: trialSet,
         trialSeconds: trialSeconds,
+        weightOverride: weightOverride,
+        planWeights: planWeights?.length == reps.length ? planWeights : null,
       );
 
   /// Target reps of the first set; for cardio the planned minutes.
@@ -935,6 +961,8 @@ class ExerciseLog {
         'progression': ?progression?.name,
         'decision': ?decision?.toJson(),
         if ((trialSet, trialSeconds) case (final set?, final seconds?)) 'restTrial': {'set': set, 'seconds': seconds},
+        if (weightOverride) 'weightOverride': true,
+        'planWeights': ?planWeights,
         if (barbellSetups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(barbellSetups),
         // A planned exercise has these in the plan; one from outside it keeps them for the running training.
         if (replaces != null || added) ...{
@@ -972,6 +1000,8 @@ class ExerciseLog {
         decision: PlanDecision.fromJson(j['decision']),
         trialSet: (j['restTrial'] as Map?)?['set'],
         trialSeconds: (j['restTrial'] as Map?)?['seconds'],
+        weightOverride: j['weightOverride'] == true,
+        planWeights: j['planWeights'] == null ? null : [for (final w in j['planWeights']) (w as num).toDouble()],
       );
 }
 
@@ -1425,7 +1455,7 @@ class Store extends ChangeNotifier {
             'the same values as progression but also in the fixed mode. "limit" means no progression increase was applied. '
             'In fixed mode an increase may be disabled or zero. In Auto, the next weight or an extra rep may not fit '
             'the recorded performance and reserve, or the exercise may have reached a load or assistance limit. Other outcomes '
-            'include up, stepTooLarge, range, miss, deload, lighter, fewer, reserveNeeded and bridge; absent for cardio, '
+            'include up, stepTooLarge, range, miss, deload, lighter, fewer, reserveNeeded, bridge, override and planEdited; absent for cardio, '
             'exercises skipped entirely or outside the plan, and older trainings. '
             'sessions = completed trainings, '
             'newest first; exercises[].reps holds reps done per set, null = set skipped (targets = target per set when '
@@ -1439,6 +1469,10 @@ class Store extends ChangeNotifier {
             'exercises[].doneAt = when each set was logged (null = not done or not recorded); date = start of the training. '
             'pulse = heart rate from a Bluetooth sensor while training, [seconds since date, bpm] about every '
             '$pulseSampleSeconds s, gaps = no signal; absent without a sensor. '
+            'exercises[].weightOverride = a weight was changed in the training for today only: the plan was held '
+            '(outcome "override", no step, misses, fails and rep bridges unchanged). exercises[].planWeights = the plan\'s set '
+            'weights as the user changed them on purpose in the training, applied to this workout only when it was finished '
+            '(outcome "planEdited", no step on top). '
             'exercises[].rir = reps in reserve after the last set as the user answered (0 = at the limit, 4 = four or more; '
             'only asked if switched on, missing = not answered). '
             'muscles = muscle groups the user set for an exercise (primary; secondary count half); other exercises '
@@ -1568,7 +1602,18 @@ class Store extends ChangeNotifier {
       if (e == null || log.setsDone == 0) continue;
       final (step, source) = loadStepOf(e);
       final before = planTargetOf(e);
-      final why = e.decide(log, badDay: bad, pain: pain, grid: step);
+      final Progression? why;
+      if (e.cardio) {
+        why = null;
+      } else if (log.planWeights case final staged? when staged.length == e.sets) {
+        // Changed on purpose: that change, once, and no step on top of it this time.
+        e.setPlanWeights({for (final (i, kg) in staged.indexed) i: kg});
+        why = Progression.planEdited;
+      } else if (log.weightOverride) {
+        why = Progression.override; // today only: the plan stays as it was
+      } else {
+        why = e.decide(log, badDay: bad, pain: pain, grid: step);
+      }
       log.progression = e.auto ? why : null;
       if (e.cardio) continue;
       log.decision = PlanDecision(
@@ -1662,7 +1707,9 @@ class Store extends ChangeNotifier {
     }
     for (final MapEntry(key: name, value: before) in s.planBefore!.entries) {
       final e = w.exercises.where((x) => x.name == name).firstOrNull;
-      if (e == null || before.setWeights?.length != e.setWeights?.length) continue;
+      // A plan changed on purpose in the training may have changed its shape; that change goes back too.
+      final staged = s.exercises.any((l) => l.name == name && l.planWeights != null);
+      if (e == null || (!staged && before.setWeights?.length != e.setWeights?.length)) continue;
       e
         ..weight = before.weight
         ..setWeights = before.setWeights == null ? null : List.of(before.setWeights!)

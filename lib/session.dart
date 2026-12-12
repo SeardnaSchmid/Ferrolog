@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -383,8 +384,8 @@ class _SessionPageState extends State<SessionPage> {
       setState(() {
         replaceLog(log, [next]);
         touched = next;
+        stageEditorWeights(log, next);
       });
-      takeWeights(log, log.weights, next);
     }
     if (!e.cardio) unawaited(store.updateExercise(e.name, (x) => x.takeSettings(e)));
     store.saveActive(s);
@@ -611,23 +612,50 @@ class _SessionPageState extends State<SessionPage> {
     store.saveActive(s);
   }
 
-  /// Sets the weight of set [i], and depending on [scope] of other sets of the exercise too. For more
-  /// than this one set it's a correction: the plans take it too (one set alone is a drop set).
-  void applyWeight(ExerciseLog log, int i, double w, WeightScope scope) {
+  /// Sets the weight of set [i], and depending on the scope of other sets of the exercise too. Today only
+  /// (the default) holds the plan when finishing; with `plan` the change is staged for this workout's plan,
+  /// see [ExerciseLog.planWeights]. Never another workout's plan.
+  void applyWeight(ExerciseLog log, int i, WeightChoice r) {
     final before = List.of(log.weights);
-    setState(() => applyWeightScope(log, i, w, scope));
+    setState(() {
+      if (r.plan) {
+        log.planWeights = stagedPlanWeights(log, i, r.kg, r.scope) ?? log.planWeights;
+      }
+      applyWeightScope(log, i, r.kg, r.scope);
+      if (!r.plan && !listEquals(before, log.weights)) log.weightOverride = true;
+    });
     store.saveActive(s);
-    if (scope != WeightScope.set) takeWeights(log, before, log);
   }
 
-  /// The weights of [next]'s open sets that differ from [before] go into every workout's plan of the exercise.
-  void takeWeights(ExerciseLog old, List<double> before, ExerciseLog next) {
+  /// The plan's set weights with [kg] applied as [scope] from set [i], on top of a change staged before; null
+  /// when this workout's plan can't take it: swapped in, added, cardio, or another set count than planned.
+  List<double>? stagedPlanWeights(ExerciseLog log, int i, double kg, WeightScope scope) {
+    final base = planWeightsOf(log);
+    if (base == null) return null;
+    return [for (final (j, w) in base.indexed) scopeHits(log, i, j, scope) ? kg : w];
+  }
+
+  /// The plan's set weights as they will be (a staged change included), or null when it can't be changed here.
+  List<double>? planWeightsOf(ExerciseLog log) {
+    final plan = planOf(log);
+    if (plan == null || log.cardio || plan.cardio || plan.sets != log.reps.length) return null;
+    return List.of(log.planWeights ?? plan.weights);
+  }
+
+  /// Weights changed in the exercise editor during the training: an edit of the exercise, so staged for this
+  /// workout's plan where it fits, else for today only.
+  void stageEditorWeights(ExerciseLog old, ExerciseLog next) {
     if (next.cardio) return;
-    final bySet = {
+    final changed = {
       for (final (i, r) in next.reps.indexed)
-        if (r == null && (i >= before.length || before[i] != next.weights[i])) i: next.weights[i],
+        if (r == null && (i >= old.weights.length || old.weights[i] != next.weights[i])) i: next.weights[i],
     };
-    if (bySet.isNotEmpty) unawaited(store.updateExercise(next.name, (e) => e.setPlanWeights(bySet)));
+    if (changed.isEmpty) return;
+    if (planWeightsOf(next) case final base?) {
+      next.planWeights = [for (final (i, w) in base.indexed) changed[i] ?? w];
+    } else {
+      next.weightOverride = true;
+    }
   }
 
   Future<void> finish() async {
@@ -685,8 +713,9 @@ class _SessionPageState extends State<SessionPage> {
       log,
       i,
       step: store.loadStepOf(exerciseOf(log)).$1,
+      plan: (workout: s.workoutName, weights: planWeightsOf(log)),
     );
-    if (result case (final w, final scope)) applyWeight(log, i, w, scope);
+    if (result != null) applyWeight(log, i, result);
   }
 
   @override
@@ -1521,15 +1550,34 @@ bool autoRir(Session s, ExerciseLog log) =>
 /// Which sets a weight change in the sheet applies to.
 enum WeightScope { set, open, all }
 
+/// What the weight sheet returns: the weight, which sets of today it applies to and whether this workout's plan
+/// takes it too.
+typedef WeightChoice = ({double kg, WeightScope scope, bool plan});
+
+/// Whether a change to set [i] with [scope] hits set [j].
+bool scopeHits(ExerciseLog log, int i, int j, WeightScope scope) => switch (scope) {
+      WeightScope.set => j == i,
+      WeightScope.open => j == i || log.reps[j] == null,
+      WeightScope.all => true,
+    };
+
+/// "80 kg", or per set "80/80/70 kg".
+String weightsLabel(List<double> kg) =>
+    kg.toSet().length == 1 ? weightLabel(kg.first) : '${kg.map(weightNum).join('/')} $unitLabel';
+
 /// Sheet to edit the weight of set [i]: type it or step it by [step], choose which sets it applies
-/// to ([scope] preselected), then save. Null when closed without saving.
-Future<(double, WeightScope)?> showWeightSheet(
+/// to ([scope] preselected) and, with a [plan], whether only today or this workout's plan too (today by
+/// default; `weights` null = the plan can't take it here, the choice shows why). Without [plan] (a past
+/// training) there's no plan choice at all. Null when closed without saving.
+Future<WeightChoice?> showWeightSheet(
   BuildContext context,
   ExerciseLog log,
   int i, {
   required double step,
   WeightScope scope = WeightScope.open,
+  ({String workout, List<double>? weights})? plan,
 }) async {
+  var toPlan = false;
   final setup =
       log.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value);
   final field = TextEditingController(text: weightNum(log.weights[i]));
@@ -1538,7 +1586,7 @@ Future<(double, WeightScope)?> showWeightSheet(
     final kg? when kg >= minWeight && kg <= 1000 => kg,
     _ => null,
   };
-  final result = await showModalBottomSheet<(double, WeightScope)>(
+  final result = await showModalBottomSheet<WeightChoice>(
     context: context,
     isScrollControlled: true, // lets the sheet move above the keyboard
     showDragHandle: true,
@@ -1671,6 +1719,36 @@ Future<(double, WeightScope)?> showWeightSheet(
                 selected: {scope},
                 onSelectionChanged: (v) => setSheet(() => scope = v.single),
               ),
+              if (plan != null) ...[
+                const SizedBox(height: 12),
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: false, label: Text(tr.weightTodayOnly)),
+                    ButtonSegment(
+                      value: true,
+                      enabled: plan.weights != null,
+                      label: Text(tr.weightUpdatePlan),
+                    ),
+                  ],
+                  selected: {toPlan},
+                  onSelectionChanged: (v) => setSheet(() => toPlan = v.single),
+                ),
+                const SizedBox(height: 8),
+                if (plan.weights == null)
+                  Text(tr.weightPlanUnavailable, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant))
+                else if (toPlan && w != null)
+                  Text(
+                    tr.weightPlanSummary(
+                      plan.workout,
+                      weightsLabel(plan.weights!),
+                      weightsLabel([
+                        for (final (j, kg) in plan.weights!.indexed) scopeHits(log, i, j, scope) ? w : kg,
+                      ]),
+                    ),
+                    style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
+                  ),
+              ],
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -1691,7 +1769,7 @@ Future<(double, WeightScope)?> showWeightSheet(
                       ),
                       onPressed: w == null
                           ? null
-                          : () => Navigator.pop(context, (w, scope)),
+                          : () => Navigator.pop(context, (kg: w, scope: scope, plan: toPlan && plan?.weights != null)),
                       child: Text(tr.save),
                     ),
                   ),
@@ -1710,12 +1788,7 @@ Future<(double, WeightScope)?> showWeightSheet(
 /// Sets the weight of set [i], and depending on [scope] of other sets of the exercise too.
 void applyWeightScope(ExerciseLog log, int i, double w, WeightScope scope) {
   for (var j = 0; j < log.weights.length; j++) {
-    final hit = switch (scope) {
-      WeightScope.set => j == i,
-      WeightScope.open => j == i || log.reps[j] == null,
-      WeightScope.all => true,
-    };
-    if (hit) log.weights[j] = w;
+    if (scopeHits(log, i, j, scope)) log.weights[j] = w;
   }
 }
 

@@ -42,7 +42,8 @@ class _EditSessionPageState extends State<EditSessionPage> {
 
   Future<void> editWeight(ExerciseLog log, int i) async {
     final result = await showWeightSheet(context, log, i, step: stepOf(log), scope: WeightScope.set);
-    if (result case (final w, final scope)) setState(() => applyWeightScope(log, i, w, scope));
+    // A past training only: never a plan option here.
+    if (result != null) setState(() => applyWeightScope(log, i, result.kg, result.scope));
   }
 
   Future<void> editCardio(ExerciseLog log) async {
