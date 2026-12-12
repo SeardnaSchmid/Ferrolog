@@ -3455,4 +3455,273 @@ class L10nEn extends L10n {
 
   @override
   String get semCollapse => 'Collapse';
+
+  @override
+  String nextLine(String target) {
+    return 'Next · $target';
+  }
+
+  @override
+  String nextHold(String reason) {
+    return 'Hold · $reason';
+  }
+
+  @override
+  String nextIf(String line, String condition) {
+    return '$line if $condition';
+  }
+
+  @override
+  String nextIfAll(int reps) {
+    return 'all sets reach $reps';
+  }
+
+  @override
+  String get nextIfTargets => 'all sets reach their target';
+
+  @override
+  String nextWithReserve(String goal, String reserve) {
+    return '$goal, with $reserve';
+  }
+
+  @override
+  String nextReserveOpen(String target, String reserve) {
+    return 'Reserve open · $target with $reserve, else hold';
+  }
+
+  @override
+  String nextTodayOnly(String target) {
+    return 'Today only · the plan stays at $target';
+  }
+
+  @override
+  String get nextNotInPlan => 'Not in the plan · the plan stays unchanged';
+
+  @override
+  String get nextNotInPlanDetail =>
+      'Swapped in or added: this exercise doesn\'t change any plan. Next time the plan is back.';
+
+  @override
+  String nextHoldStep(String step) {
+    return 'the smallest available increase is $step';
+  }
+
+  @override
+  String get nextHoldAssistance => 'the assistance can\'t go lower';
+
+  @override
+  String get nextHoldNoReserve => 'no reps left on the last set';
+
+  @override
+  String get nextHoldOff => 'the increase is switched off';
+
+  @override
+  String nextHoldRange(int top) {
+    return 'more reps first, up to $top';
+  }
+
+  @override
+  String nextHoldMissCount(int fails, int of) {
+    return 'target missed, $fails of $of before a deload';
+  }
+
+  @override
+  String get nextHoldMiss => 'target missed';
+
+  @override
+  String get nextHoldBadDay => 'bad day, the miss doesn\'t count';
+
+  @override
+  String get nextHoldPain => 'pain noted, the weight stays';
+
+  @override
+  String get nextHoldLighter => 'a set was lighter than planned';
+
+  @override
+  String get nextHoldFewer => 'not all sets done';
+
+  @override
+  String get nextHoldReserve => 'until the reserve is answered';
+
+  @override
+  String get nextHoldToday => 'weight changed for today only';
+
+  @override
+  String get nextHoldLimit => 'no next step';
+
+  @override
+  String get nextSheetTitle => 'Next time';
+
+  @override
+  String nextDetailCurrent(String target) {
+    return 'Current target: $target';
+  }
+
+  @override
+  String get nextDetailAssumed =>
+      'Assumed: you finish all remaining sets at target.';
+
+  @override
+  String nextDetailAssumedTop(int top) {
+    return 'Assumed: all remaining sets reach $top.';
+  }
+
+  @override
+  String nextDetailInputs(String inputs) {
+    return 'Goes by: $inputs';
+  }
+
+  @override
+  String nextDetailReserveAssumed(String reserve) {
+    return 'assuming $reserve';
+  }
+
+  @override
+  String nextDetailReason(String reason) {
+    return 'Why: $reason';
+  }
+
+  @override
+  String nextDetailIf(String reps, String result) {
+    return 'All sets at $reps: $result';
+  }
+
+  @override
+  String get nextDetailTodayOnly =>
+      'The weight is changed for today only; the plan stays unchanged.';
+
+  @override
+  String get nextDetailNoPromise =>
+      'How the plan would move, not a forecast of your performance.';
+
+  @override
+  String nextEstimateAbove(int reps, String estimate, String next) {
+    return 'Estimated load for $reps reps: $estimate · $next is above it';
+  }
+
+  @override
+  String nextEstimateFits(int reps, String estimate, String next) {
+    return 'Estimated load for $reps reps: $estimate · $next fits';
+  }
+
+  @override
+  String get nextExploreRir => 'Try a reserve (nothing is saved)';
+
+  @override
+  String nextStepRepeated(String step, String dates) {
+    return 'Held twice in a row by the $step step ($dates), not by strength.';
+  }
+
+  @override
+  String nextStepConflict(String step, String plates) {
+    return 'The set step of $step doesn\'t fit your plates ($plates per pair).';
+  }
+
+  @override
+  String get reviewEquipment => 'Review equipment';
+
+  @override
+  String reviewTitle(String name) {
+    return 'Equipment · $name';
+  }
+
+  @override
+  String reviewAlternative(String step) {
+    return 'From your plates: $step';
+  }
+
+  @override
+  String reviewPreview(String result) {
+    return 'Next time with it: $result';
+  }
+
+  @override
+  String get reviewNoAlternative =>
+      'Your saved equipment allows no smaller step. If that\'s how it is, keep the plan – the reps keep climbing.';
+
+  @override
+  String reviewUse(String step) {
+    return 'Use the $step step';
+  }
+
+  @override
+  String reviewConfirm(String name, String step) {
+    return 'Remove the manually set step for $name from every workout? This workout and the current training will use $step. Other workouts use their own plates or the automatic step.';
+  }
+
+  @override
+  String get reviewKeep => 'Keep the current plan';
+
+  @override
+  String reviewApplied(String step) {
+    return 'Step $step from the plates';
+  }
+
+  @override
+  String plateauCauseStep(int n, String step) {
+    return 'Held $n of the last 3 times because the next step ($step) was larger than the result supports – not a loss of strength.';
+  }
+
+  @override
+  String plateauCauseStepUnknown(int n) {
+    return 'Held $n of the last 3 times because the next step was larger than the result supports. Not a loss of strength.';
+  }
+
+  @override
+  String plateauCauseReserve(int n) {
+    return 'Reserve not answered in $n of the last 3 workouts; auto mode holds without it.';
+  }
+
+  @override
+  String plateauCauseMissed(int n) {
+    return 'Target missed in $n of the last 3 workouts.';
+  }
+
+  @override
+  String get plateauCauseOff =>
+      'The increase is switched off for this exercise.';
+
+  @override
+  String get plateauCauseUnclear =>
+      'The recorded workouts show no clear reason.';
+
+  @override
+  String get plateauAdviceStep =>
+      'Check the load step and plates in the exercise. If your gym has nothing smaller, keep the plan.';
+
+  @override
+  String get plateauAdviceReserve =>
+      'After the last set, answer how many reps were left – auto mode needs it to add weight.';
+
+  @override
+  String get plateauAdviceOff =>
+      'On purpose? Then dismiss this. Otherwise switch on the increase in the exercise.';
+
+  @override
+  String plateauTitleOff(String name, String weight) {
+    return '$name stays at $weight';
+  }
+
+  @override
+  String nextEvenIf(String line, String condition) {
+    return '$line even if $condition';
+  }
+
+  @override
+  String nextIncrementNoFit(String increment, String step) {
+    return 'The $increment increment doesn\'t fit the $step step.';
+  }
+
+  @override
+  String get rirLeftOne => '1 rep in reserve';
+
+  @override
+  String nextShortAt(String line, String sets) {
+    return '$line at $sets';
+  }
+
+  @override
+  String nextReserveOpenShort(String target, String reserve) {
+    return 'Reserve open · $target with $reserve';
+  }
 }

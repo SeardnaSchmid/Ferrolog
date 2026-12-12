@@ -5,10 +5,11 @@ import 'pulse_rest.dart';
 import 'units.dart';
 
 /// Whether the reps in reserve can be asked for [log] at all: strength sets only, all of them done. No cardio,
-/// no holds, no assistance (the reps aren't the limit there). The one rule the live question, the history
-/// editor and the recap share; whether it's asked is up to the setting and the auto mode.
+/// no holds. With assistance too (since 0.13): kept for the history and the plateau finding, while the
+/// progression goes by the target alone there (less assistance once it's met). The one rule the live question,
+/// the history editor and the recap share; whether it's asked is up to the setting and the auto mode.
 bool rirEligible(ExerciseLog log) =>
-    !log.cardio && !log.timed && log.reps.isNotEmpty && log.weights.every((w) => w >= 0) && log.setsDone == log.reps.length;
+    !log.cardio && !log.timed && log.reps.isNotEmpty && log.setsDone == log.reps.length;
 
 /// An exercise's previous result: the training's date and what was logged.
 typedef LastResult = ({DateTime date, ExerciseLog log});

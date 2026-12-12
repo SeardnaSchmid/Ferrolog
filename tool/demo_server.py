@@ -339,6 +339,29 @@ def demo_data():
             weight[rdl], fails[rdl] = held, e['decision']['before']['fails']
         break
 
+    # 0.13: the overhead press of B has a 5 kg step set by hand while the plates saved for it go down to 1,25 kg
+    # (2,5 kg a pair). Its last two trainings hit every rep and still held, the step too large for the increment:
+    # the workout card's "next time" line flags it, and "Ausrüstung prüfen" previews the plates' step.
+    ohp = 'Schulterdrücken'
+    held_ohp = [s for s in sessions if s['workoutId'] == 'wB'
+                and any(e['name'] == ohp and 'decision' in e for e in s['exercises'])][-2:]
+    if len(held_ohp) == 2:
+        kg = held_ohp[0]['planBefore'][ohp]['weight']
+        for s in held_ohp:
+            e = next(e for e in s['exercises'] if e['name'] == ohp)
+            e['weights'] = [kg] * len(e['reps'])
+            e['weight'] = kg
+            e['reps'] = [e['targetReps']] * len(e['reps'])
+            e['loadStep'] = 5.0
+            if e.get('rir') == 0:
+                e['rir'] = 2
+            s['planBefore'][ohp].update({'weight': kg, 'fails': 0})
+            d = e['decision']
+            d['before'].update({'weight': kg, 'fails': 0})
+            d['after'].update({'weight': kg, 'fails': 0})
+            d.update({'loadStep': 5.0, 'loadStepSource': 'set', 'outcome': 'stepTooLarge'})
+        weight[ohp], fails[ohp] = kg, 0
+
     def plan(name, sets, reps, w, step=2.5, cardio=False, timed=False, top=None):
         e = {'name': name, 'weight': w, 'sets': sets, 'reps': reps, 'increment': step, 'up': True, 'decrement': 10.0,
              'down': True, 'failsToDeload': 3, 'fails': fails.get(name, 0), 'restSeconds': 180 if sets == 5 else 90}
@@ -365,7 +388,9 @@ def demo_data():
             # An own exercise the app knows no muscles of: the workout card asks for them.
             {**plan('Atemübung', 1, 10, 0.0, 0.0), 'up': False, 'down': False}]},
         {'id': 'wB', 'name': 'StrongLifts B', 'exercises': [
-            plan('Kniebeuge', 5, 5, weight['Kniebeuge']), plan('Schulterdrücken', 5, 5, weight['Schulterdrücken']),
+            plan('Kniebeuge', 5, 5, weight['Kniebeuge']),
+            {**plan('Schulterdrücken', 5, 5, weight['Schulterdrücken']), 'loadStep': 5.0,
+             'barbellSetups': {'kg': {'bar': 20.0, 'plates': [20.0, 10.0, 5.0, 2.5, 1.25]}}},
             plan('Kreuzheben', 1, 5, weight['Kreuzheben'], 5.0), plan('Klimmzüge', 3, 8, 0.0, 0.0),
             plan('Farmers Walk', 2, 30, carry_kg, timed=True, top=45),
             plan('Laufen', 1, 20, 0.0, 0.0, cardio=True)]},

@@ -299,19 +299,38 @@ List<Finding> _balance(List<Session> recent, List<Workout> workouts, double week
   return result;
 }
 
+/// What the recorded evidence says held an exercise at one weight, see [plateauCause].
+enum PlateauCause { loadStep, reserveMissing, missed, increaseOff }
+
+/// Why [e] stayed at [at] over [recent] (its last three complete logs, newest first), from what was recorded: the
+/// load step held it at least twice ([Progression.stepTooLarge]), the auto mode waited for a reserve at least twice
+/// ([Progression.reserveNeeded]), a set was missed or done lighter, or the increase is off in the fixed mode while
+/// every target was met. Null when nothing recorded explains it (then there's no finding: a weight held on purpose
+/// in the auto mode, say, is no plateau).
+PlateauCause? plateauCause(Exercise e, List<ExerciseLog> recent, double at) {
+  final outcomes = [for (final l in recent) l.decision?.outcome ?? l.progression];
+  if (outcomes.where((o) => o == Progression.stepTooLarge).length >= 2) return PlateauCause.loadStep;
+  if (outcomes.where((o) => o == Progression.reserveNeeded).length >= 2) return PlateauCause.reserveMissing;
+  if (recent.any((l) => !l.succeeded || l.weights.any((kg) => kg < at))) return e.up || e.auto ? PlateauCause.missed : null;
+  if (!e.up && !e.auto) return PlateauCause.increaseOff;
+  return null;
+}
+
 /// "100–150 %" or "ab 60 %", the guide range as the card and the findings write it.
 String guideRange(double low, double high) =>
     high.isFinite ? '${(low * 100).round()}–${(high * 100).round()} %' : tr.guideFrom((low * 100).round());
 
-/// Planned exercises with weight stuck: the last three complete logs at the same weight, some set missed
-/// or done lighter, no more reps at that weight than three trainings ago (a range climbing in reps is
-/// no plateau), and no increase planned. Without progression switched on there's nothing to be stuck on.
+/// Planned exercises with weight stuck: the last three complete logs at the same weight, no more reps at that weight
+/// than three trainings ago (a range climbing in reps is no plateau), no increase planned, and a cause in the
+/// recorded evidence ([PlateauCause]): a set missed or done lighter, the load step holding it twice (an equipment
+/// limit, not a loss of strength), the reserve left unanswered in the auto mode, or the increase switched off on
+/// purpose. Never a diagnosis of fatigue: a missed target or the pulse alone says nothing about why.
 List<Finding> _plateaus(List<Session> sessions, List<Workout> workouts) {
   final result = <Finding>[];
   final seen = <String>{};
   for (final w in workouts) {
     for (final e in w.exercises) {
-      if (e.cardio || e.timed || e.weight == 0 || !e.up || !seen.add(e.name)) continue;
+      if (e.cardio || e.timed || e.weight == 0 || !seen.add(e.name)) continue;
       final logs = [
         for (final s in sessions)
           for (final l in s.exercises)
@@ -324,8 +343,9 @@ List<Finding> _plateaus(List<Session> sessions, List<Workout> workouts) {
       final last3 = stuck.take(3).toList().reversed;
       // Reps at the full weight: a set dropped back doesn't count as more.
       int full(ExerciseLog l) => [for (final (i, r) in l.reps.indexed) if (l.weights[i] >= at) r ?? 0].fold(0, (a, b) => a + b);
-      if (last3.every((x) => x.$2.succeeded && x.$2.weights.every((kg) => kg >= at))) continue;
-      if (full(stuck.first.$2) > full(stuck[2].$2)) continue; // still more reps
+      final cause = plateauCause(e, [for (final (_, l) in stuck.take(3)) l], at);
+      if (cause == null) continue;
+      if (cause == PlateauCause.missed && full(stuck.first.$2) > full(stuck[2].$2)) continue; // still more reps
       String sets(ExerciseLog l) => [
             for (final (i, r) in l.reps.indexed)
               r == null ? '–' : l.weights[i] < at ? '$r @ ${weightNum(l.weights[i])}' : '$r',
@@ -338,23 +358,48 @@ List<Finding> _plateaus(List<Session> sessions, List<Workout> workouts) {
       final deload = e.down
           ? tr.plateauDeloadAfter(e.failsToDeload, e.fails)
           : tr.plateauDeloadOff;
-      result.add(Finding('plateau:${e.name}', FindingType.plateau, tr.plateauTitle(e.name, weightLabel(at)),
+      final outcomes = [for (final (_, l) in stuck.take(3)) l.decision?.outcome ?? l.progression];
+      final heldByStep = outcomes.where((o) => o == Progression.stepTooLarge).length;
+      final steps = [
+        for (final (_, l) in stuck.take(3))
+          if (l.decision?.outcome == Progression.stepTooLarge) l.decision!.step,
+      ];
+      final missed = stuck.take(3).where((x) => !x.$2.succeeded || x.$2.weights.any((kg) => kg < at)).length;
+      result.add(Finding('plateau:${e.name}', FindingType.plateau,
+          cause == PlateauCause.increaseOff ? tr.plateauTitleOff(e.name, weightLabel(at)) : tr.plateauTitle(e.name, weightLabel(at)),
           tr.plateauEvidence(stuck.length),
           why: [
             for (final (d, l) in last3) '${_date(d)}: ${sets(l)}',
-            if (lighter) tr.plateauLighter,
-            if (reserve != null && reserve >= 2) tr.plateauReserve(reserve >= 4 ? tr.plateauReserveMany : '$reserve'),
-            if (limit) tr.plateauLimit,
-            deload,
+            switch (cause) {
+              PlateauCause.loadStep => steps.length == heldByStep && steps.toSet().length == 1
+                  ? tr.plateauCauseStep(heldByStep, weightLabel(steps.first))
+                  : tr.plateauCauseStepUnknown(heldByStep),
+              PlateauCause.reserveMissing =>
+                tr.plateauCauseReserve(outcomes.where((o) => o == Progression.reserveNeeded).length),
+              PlateauCause.increaseOff => tr.plateauCauseOff,
+              PlateauCause.missed => tr.plateauCauseMissed(missed),
+            },
+            if (cause == PlateauCause.missed) ...[
+              if (lighter) tr.plateauLighter,
+              if (reserve != null && reserve >= 2) tr.plateauReserve(reserve >= 4 ? tr.plateauReserveMany : '$reserve'),
+              if (limit) tr.plateauLimit,
+              deload,
+            ],
           ].join('\n'),
-          advice: reserve != null && reserve >= 2
-              ? tr.plateauAdviceTechnique
-              : limit
-                  ? tr.plateauAdviceDeload
-                  : tr.plateauAdviceHold,
+          advice: switch (cause) {
+            PlateauCause.loadStep => tr.plateauAdviceStep,
+            PlateauCause.reserveMissing => tr.plateauAdviceReserve,
+            PlateauCause.increaseOff => tr.plateauAdviceOff,
+            PlateauCause.missed => reserve != null && reserve >= 2
+                ? tr.plateauAdviceTechnique
+                : limit
+                    ? tr.plateauAdviceDeload
+                    : tr.plateauAdviceHold,
+          },
           source: statsAt(StatsView.exercise, exercise: e.name, dates: [for (final (d, _) in stuck) d]),
           exercise: e.name,
-          weight: stuck.length.toDouble()));
+          // On purpose ranks last among plateaus.
+          weight: cause == PlateauCause.increaseOff ? 0 : stuck.length.toDouble()));
     }
   }
   return result;

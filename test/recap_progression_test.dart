@@ -201,7 +201,7 @@ void main() {
       expect((w.exercises[0].weight, store.sessions.first.exercises[0].rir), (80, null));
     });
 
-    testWidgets('not for holds, assistance or a set left open', (tester) async {
+    testWidgets('not for a set left open', (tester) async {
       await setUpBench(tester);
       final other = Session.start(w);
       other.exercises[0].reps.setAll(0, [5, 5, null]);
