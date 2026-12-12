@@ -1435,13 +1435,16 @@ class _SessionPageState extends State<SessionPage> {
         ),
       );
 
-  void openNext(ExerciseLog log, NextTarget n) => showNextTargetSheet(
-        context,
-        session: s,
-        log: log,
-        next: n,
-        onUsePlatesStep: () => usePlatesStep(log),
-      );
+  Future<void> openNext(ExerciseLog log, NextTarget n) async {
+    final kept = await showNextTargetSheet(
+      context,
+      session: s,
+      log: log,
+      next: n,
+      onUsePlatesStep: () => usePlatesStep(log),
+    );
+    if (kept == true && mounted) setState(() => _next.remove(log));
+  }
 
   /// One exercise as a card; the current one outlined and tinted like the running training on the overview.
   /// A done one folds to its name and result ([folded]); the next one is named.

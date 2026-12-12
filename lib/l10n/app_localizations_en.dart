@@ -3646,7 +3646,7 @@ class L10nEn extends L10n {
 
   @override
   String reviewConfirm(String name, String step) {
-    return 'Use the plates\' step ($step) for $name in every workout? The running training uses it too.';
+    return 'Remove the manually set step for $name from every workout? This workout and the current training will use $step. Other workouts use their own plates or the automatic step.';
   }
 
   @override
@@ -3660,6 +3660,11 @@ class L10nEn extends L10n {
   @override
   String plateauCauseStep(int n, String step) {
     return 'Held $n of the last 3 times because the next step ($step) was larger than the result supports – not a loss of strength.';
+  }
+
+  @override
+  String plateauCauseStepUnknown(int n) {
+    return 'Held $n of the last 3 times because the next step was larger than the result supports. Not a loss of strength.';
   }
 
   @override

@@ -3649,7 +3649,7 @@ class L10nDe extends L10n {
 
   @override
   String reviewConfirm(String name, String step) {
-    return 'Für $name in allen Workouts den Schritt aus den Scheiben ($step) nutzen? Das laufende Training nutzt ihn auch.';
+    return 'Den manuell gesetzten Schritt für $name in allen Workouts entfernen? Das aktuelle Workout und die laufende Einheit nutzen dann $step. Andere Workouts nutzen ihren eigenen Scheiben-Schritt oder die automatische Vorgabe.';
   }
 
   @override
@@ -3663,6 +3663,11 @@ class L10nDe extends L10n {
   @override
   String plateauCauseStep(int n, String step) {
     return '$n von 3 Mal gehalten, weil der nächste Schritt ($step) größer war, als das Ergebnis trägt – kein Kraftverlust.';
+  }
+
+  @override
+  String plateauCauseStepUnknown(int n) {
+    return '$n von 3 Mal gehalten, weil der nächste Schritt größer war, als das Ergebnis trägt. Kein Kraftverlust.';
   }
 
   @override

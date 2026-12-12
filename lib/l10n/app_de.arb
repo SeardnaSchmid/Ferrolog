@@ -3441,7 +3441,7 @@
       }
     }
   },
-  "reviewConfirm": "Für {name} in allen Workouts den Schritt aus den Scheiben ({step}) nutzen? Das laufende Training nutzt ihn auch.",
+  "reviewConfirm": "Den manuell gesetzten Schritt für {name} in allen Workouts entfernen? Das aktuelle Workout und die laufende Einheit nutzen dann {step}. Andere Workouts nutzen ihren eigenen Scheiben-Schritt oder die automatische Vorgabe.",
   "@reviewConfirm": {
     "placeholders": {
       "name": {
@@ -3469,6 +3469,14 @@
       },
       "step": {
         "type": "String"
+      }
+    }
+  },
+  "plateauCauseStepUnknown": "{n} von 3 Mal gehalten, weil der nächste Schritt größer war, als das Ergebnis trägt. Kein Kraftverlust.",
+  "@plateauCauseStepUnknown": {
+    "placeholders": {
+      "n": {
+        "type": "int"
       }
     }
   },

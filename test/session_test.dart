@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ferrolog/live_logging.dart';
+import 'package:ferrolog/loading.dart';
 import 'package:ferrolog/main.dart';
 import 'package:ferrolog/model.dart';
 import 'package:ferrolog/session.dart';
@@ -844,6 +845,40 @@ void main() {
       expect((jsonEncode(w.toJson()), jsonEncode(s.toJson())), (plan, active), reason: 'trying a reserve writes nothing');
       expect(s.exercises.single.rir, isNull);
       await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('keeping the equipment plan removes the cached hint immediately', (tester) async {
+      final w = Workout(name: 'Equipment hint', exercises: [
+        Exercise(
+          name: 'Kniebeuge', weight: 80, sets: 3, reps: 5, loadStep: 3,
+          barbellSetups: {WeightUnit.kg: BarbellSetup(20, [1.25])},
+        ),
+      ]);
+      await store.saveWorkout(w);
+      final s = Session.start(w);
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+      final line = find.byKey(const Key('next:Kniebeuge'));
+      final marker = find.descendant(of: line, matching: find.byIcon(Icons.fitness_center));
+      expect(marker, findsOneWidget);
+      await tester.tap(line);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ausrüstung prüfen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Schritt 2,5 kg nutzen'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Andere Workouts nutzen ihren eigenen Scheiben-Schritt'), findsOneWidget);
+      await tester.tap(find.text('Abbrechen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Plan so lassen'));
+      await tester.pumpAndSettle();
+      expect(marker, findsNothing);
+      expect(w.exercises.single.loadStep, 3, reason: 'dismissal never changes the plan');
+      await tester.pumpWidget(const SizedBox());
+      await prefs.remove('stepHint.kept');
     });
   });
 }

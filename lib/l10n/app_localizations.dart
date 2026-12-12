@@ -5722,7 +5722,7 @@ abstract class L10n {
   /// No description provided for @reviewConfirm.
   ///
   /// In de, this message translates to:
-  /// **'Für {name} in allen Workouts den Schritt aus den Scheiben ({step}) nutzen? Das laufende Training nutzt ihn auch.'**
+  /// **'Den manuell gesetzten Schritt für {name} in allen Workouts entfernen? Das aktuelle Workout und die laufende Einheit nutzen dann {step}. Andere Workouts nutzen ihren eigenen Scheiben-Schritt oder die automatische Vorgabe.'**
   String reviewConfirm(String name, String step);
 
   /// No description provided for @reviewKeep.
@@ -5742,6 +5742,12 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'{n} von 3 Mal gehalten, weil der nächste Schritt ({step}) größer war, als das Ergebnis trägt – kein Kraftverlust.'**
   String plateauCauseStep(int n, String step);
+
+  /// No description provided for @plateauCauseStepUnknown.
+  ///
+  /// In de, this message translates to:
+  /// **'{n} von 3 Mal gehalten, weil der nächste Schritt größer war, als das Ergebnis trägt. Kein Kraftverlust.'**
+  String plateauCauseStepUnknown(int n);
 
   /// No description provided for @plateauCauseReserve.
   ///

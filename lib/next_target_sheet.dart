@@ -28,14 +28,14 @@ Future<void> keepStepHint(String name, [DateTime? now]) async {
 /// comes from, why, and the note that it's no forecast. Without a reserve it lets the user try 0–4+ (nothing saved).
 /// With a [NextTarget.stepHint] one action, "Ausrüstung prüfen": what the saved plates would make of it next time,
 /// changed only after a confirmation ([onUsePlatesStep]), or keep the plan.
-Future<void> showNextTargetSheet(
+Future<bool?> showNextTargetSheet(
   BuildContext context, {
   required Session session,
   required ExerciseLog log,
   required NextTarget next,
   required Future<void> Function() onUsePlatesStep,
 }) =>
-    showModalBottomSheet(
+    showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -151,7 +151,7 @@ class _NextTargetSheetState extends State<_NextTargetSheet> {
             onPressed: () async {
               final navigator = Navigator.of(context);
               await keepStepHint(name);
-              navigator.pop();
+              if (context.mounted) navigator.pop(true);
             },
             child: Text(tr.reviewKeep),
           ),
