@@ -9,7 +9,7 @@ Stand der Umsetzung von [FerroLog-0.11-Reliability](todo-ideas/FerroLog-0.11-Rel
 | 11A | PR-Checks [.github/workflows/checks.yml](../.github/workflows/checks.yml) | fertig |
 | 11B | Rekorde, Volumen, e1RM aus tatsächlich gehobenen Sätzen | fertig |
 | 11C | Loggen getrennt vom Planen | fertig |
-| 11D | Trainings vs. Trainingstage, „Im Verlauf zusammenfassen“ | offen |
+| 11D | Trainings vs. Trainingstage, „Im Verlauf zusammenfassen“ | fertig |
 | 11E | KI-Prompt-Schlüssel, lokale Wiederherstellung, Sync-Schutz | offen |
 
 ## Festlegungen
@@ -24,10 +24,16 @@ Stand der Umsetzung von [FerroLog-0.11-Reliability](todo-ideas/FerroLog-0.11-Rel
 | C3 | Plan ändern | Nur dieses Workout. Vorgemerkt in `planWeights`, erst beim Beenden geschrieben, dann ohne Steigerung (`Progression.planEdited`). Verwerfen verwirft es; Löschen stellt über `planBefore` zurück. |
 | C4 | Wann kein Plan-Knopf | Getauschte oder hinzugefügte Übung, andere Satzzahl als im Plan, Cardio, Bearbeiten vergangener Trainings. |
 | C5 | Übungs-Editor im Training | Geänderte Gewichte gehen wie C3 in `planWeights` (falls der Plan passt), sonst wie C2. Einstellungen (Schritte, Pausen) weiter direkt. |
+| D1 | Zählen | Verlauf zeigt „N Trainings an M Tagen“; Tagesansicht nennt die Zahl der Einträge. Wochenziel bleibt in Trainings, jetzt mit Einheit („3 Trainings pro Woche“). |
+| D2 | Zusammenfassen | Nur Ansicht: Liste von Session-IDs unter `history.groups` in den Prefs ([lib/history_groups.dart](../lib/history_groups.dart)), nie im Export, nach Wiederherstellung weg. Trainings bleiben unverändert (IDs, Puls, Entscheidungen, Snapshots). |
+| D3 | Wann angeboten | ≥2 Einträge desselben Workouts am selben Tag, noch nicht gruppiert. Vorschau: Zeiten, Übungen, Summen je Übung, Gesamtdauer; Bestätigen; „Trennen“ jederzeit. |
+| D4 | Dauer | Summe nur ohne Überlappung und mit Ende je Teil, sonst „Zeiten überlappen, ohne Summe“. |
+| D5 | Auflösen | Gelöschte oder auf einen anderen Tag verschobene Teile fallen raus; unter 2 Teilen ist die Gruppe weg (beim Anzeigen bereinigt). |
 
 ## Tests
 
 - 11.1, 11.2, kg/lb: [test/model_test.dart](../test/model_test.dart) Gruppe „0.11 sets actually lifted“
+- 11.4 (Tage/Zusammenfassen): [test/history_test.dart](../test/history_test.dart)
 - 11.3: [test/model_test.dart](../test/model_test.dart) Gruppe „0.11 logging apart from planning“, [test/session_test.dart](../test/session_test.dart) Gewichts-Sheet
 
 ## Release-Notiz

@@ -270,14 +270,14 @@
       }
     }
   },
-  "streakTooltip": "{weeks} in Folge mindestens {goal}× trainiert",
+  "streakTooltip": "{weeks} in Folge mindestens {goal, plural, =1{1 Training} other{{goal} Trainings}} pro Woche",
   "@streakTooltip": {
     "placeholders": {
       "weeks": {
         "type": "Object"
       },
       "goal": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -292,26 +292,26 @@
     }
   },
   "noTrainingsYet": "Noch keine Trainings geloggt.",
-  "streakGoal": "Ziel: {goal}× pro Woche",
+  "streakGoal": "Ziel: {goal, plural, =1{1 Training} other{{goal} Trainings}} pro Woche",
   "@streakGoal": {
     "placeholders": {
       "goal": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
-  "streakWeeks": "{weeks} in Folge · {goal}× pro Woche",
+  "streakWeeks": "{weeks} in Folge · {goal, plural, =1{1 Training} other{{goal} Trainings}} pro Woche",
   "@streakWeeks": {
     "placeholders": {
       "weeks": {
         "type": "Object"
       },
       "goal": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
-  "streakWeekDone": "Diese Woche geschafft ({done}/{goal}). Weiter so!",
+  "streakWeekDone": "Diese Woche geschafft ({done}/{goal} Trainings). Weiter so!",
   "@streakWeekDone": {
     "placeholders": {
       "done": {
@@ -322,7 +322,7 @@
       }
     }
   },
-  "streakWeekOpen": "Diese Woche {done}/{goal} · noch {left}",
+  "streakWeekOpen": "Diese Woche {done}/{goal} Trainings · noch {left}",
   "@streakWeekOpen": {
     "placeholders": {
       "done": {
@@ -336,7 +336,7 @@
       }
     }
   },
-  "streakWeekOpenKeep": "Diese Woche {done}/{goal} · noch {left}, um die Serie zu halten",
+  "streakWeekOpenKeep": "Diese Woche {done}/{goal} Trainings · noch {left}, um die Serie zu halten",
   "@streakWeekOpenKeep": {
     "placeholders": {
       "done": {
@@ -2958,5 +2958,37 @@
       }
     }
   },
-  "weightPlanUnavailable": "Nur heute: getauschte, zusätzliche oder anders aufgebaute Übungen ändern den Plan nicht."
+  "weightPlanUnavailable": "Nur heute: getauschte, zusätzliche oder anders aufgebaute Übungen ändern den Plan nicht.",
+  "trainingsOnDays": "{trainings} an {days, plural, =1{1 Tag} other{{days} Tagen}}",
+  "@trainingsOnDays": {
+    "placeholders": {
+      "trainings": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "combineInHistory": "Im Verlauf zusammenfassen",
+  "combineTitle": "„{workout}“ zusammenfassen?",
+  "@combineTitle": {
+    "placeholders": {
+      "workout": {
+        "type": "String"
+      }
+    }
+  },
+  "combineNote": "Nur eine Ansicht auf diesem Gerät: Die Trainings bleiben einzeln gespeichert, mit Puls, Plan und Fortschritt. Nicht im Export; nach einer Wiederherstellung ist die Zusammenfassung weg. Trennen geht jederzeit.",
+  "combineConfirm": "Zusammenfassen",
+  "combinedHeader": "{n} Teile zusammengefasst",
+  "@combinedHeader": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "combinedOverlap": "Zeiten überlappen, ohne Summe",
+  "ungroup": "Trennen"
 }

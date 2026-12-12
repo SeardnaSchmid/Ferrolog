@@ -766,8 +766,8 @@ abstract class L10n {
   /// No description provided for @streakTooltip.
   ///
   /// In de, this message translates to:
-  /// **'{weeks} in Folge mindestens {goal}× trainiert'**
-  String streakTooltip(Object weeks, Object goal);
+  /// **'{weeks} in Folge mindestens {goal, plural, =1{1 Training} other{{goal} Trainings}} pro Woche'**
+  String streakTooltip(Object weeks, int goal);
 
   /// No description provided for @today.
   ///
@@ -796,31 +796,31 @@ abstract class L10n {
   /// No description provided for @streakGoal.
   ///
   /// In de, this message translates to:
-  /// **'Ziel: {goal}× pro Woche'**
-  String streakGoal(Object goal);
+  /// **'Ziel: {goal, plural, =1{1 Training} other{{goal} Trainings}} pro Woche'**
+  String streakGoal(int goal);
 
   /// No description provided for @streakWeeks.
   ///
   /// In de, this message translates to:
-  /// **'{weeks} in Folge · {goal}× pro Woche'**
-  String streakWeeks(Object weeks, Object goal);
+  /// **'{weeks} in Folge · {goal, plural, =1{1 Training} other{{goal} Trainings}} pro Woche'**
+  String streakWeeks(Object weeks, int goal);
 
   /// No description provided for @streakWeekDone.
   ///
   /// In de, this message translates to:
-  /// **'Diese Woche geschafft ({done}/{goal}). Weiter so!'**
+  /// **'Diese Woche geschafft ({done}/{goal} Trainings). Weiter so!'**
   String streakWeekDone(Object done, Object goal);
 
   /// No description provided for @streakWeekOpen.
   ///
   /// In de, this message translates to:
-  /// **'Diese Woche {done}/{goal} · noch {left}'**
+  /// **'Diese Woche {done}/{goal} Trainings · noch {left}'**
   String streakWeekOpen(Object done, Object goal, Object left);
 
   /// No description provided for @streakWeekOpenKeep.
   ///
   /// In de, this message translates to:
-  /// **'Diese Woche {done}/{goal} · noch {left}, um die Serie zu halten'**
+  /// **'Diese Woche {done}/{goal} Trainings · noch {left}, um die Serie zu halten'**
   String streakWeekOpenKeep(Object done, Object goal, Object left);
 
   /// No description provided for @todayButton.
@@ -5148,6 +5148,54 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Nur heute: getauschte, zusätzliche oder anders aufgebaute Übungen ändern den Plan nicht.'**
   String get weightPlanUnavailable;
+
+  /// No description provided for @trainingsOnDays.
+  ///
+  /// In de, this message translates to:
+  /// **'{trainings} an {days, plural, =1{1 Tag} other{{days} Tagen}}'**
+  String trainingsOnDays(String trainings, int days);
+
+  /// No description provided for @combineInHistory.
+  ///
+  /// In de, this message translates to:
+  /// **'Im Verlauf zusammenfassen'**
+  String get combineInHistory;
+
+  /// No description provided for @combineTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'„{workout}“ zusammenfassen?'**
+  String combineTitle(String workout);
+
+  /// No description provided for @combineNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur eine Ansicht auf diesem Gerät: Die Trainings bleiben einzeln gespeichert, mit Puls, Plan und Fortschritt. Nicht im Export; nach einer Wiederherstellung ist die Zusammenfassung weg. Trennen geht jederzeit.'**
+  String get combineNote;
+
+  /// No description provided for @combineConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Zusammenfassen'**
+  String get combineConfirm;
+
+  /// No description provided for @combinedHeader.
+  ///
+  /// In de, this message translates to:
+  /// **'{n} Teile zusammengefasst'**
+  String combinedHeader(int n);
+
+  /// No description provided for @combinedOverlap.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeiten überlappen, ohne Summe'**
+  String get combinedOverlap;
+
+  /// No description provided for @ungroup.
+  ///
+  /// In de, this message translates to:
+  /// **'Trennen'**
+  String get ungroup;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

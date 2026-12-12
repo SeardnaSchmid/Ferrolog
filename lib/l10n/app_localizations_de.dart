@@ -421,8 +421,14 @@ class L10nDe extends L10n {
   }
 
   @override
-  String streakTooltip(Object weeks, Object goal) {
-    return '$weeks in Folge mindestens $goal× trainiert';
+  String streakTooltip(Object weeks, int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal Trainings',
+      one: '1 Training',
+    );
+    return '$weeks in Folge mindestens $_temp0 pro Woche';
   }
 
   @override
@@ -440,28 +446,40 @@ class L10nDe extends L10n {
   String get noTrainingsYet => 'Noch keine Trainings geloggt.';
 
   @override
-  String streakGoal(Object goal) {
-    return 'Ziel: $goal× pro Woche';
+  String streakGoal(int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal Trainings',
+      one: '1 Training',
+    );
+    return 'Ziel: $_temp0 pro Woche';
   }
 
   @override
-  String streakWeeks(Object weeks, Object goal) {
-    return '$weeks in Folge · $goal× pro Woche';
+  String streakWeeks(Object weeks, int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal Trainings',
+      one: '1 Training',
+    );
+    return '$weeks in Folge · $_temp0 pro Woche';
   }
 
   @override
   String streakWeekDone(Object done, Object goal) {
-    return 'Diese Woche geschafft ($done/$goal). Weiter so!';
+    return 'Diese Woche geschafft ($done/$goal Trainings). Weiter so!';
   }
 
   @override
   String streakWeekOpen(Object done, Object goal, Object left) {
-    return 'Diese Woche $done/$goal · noch $left';
+    return 'Diese Woche $done/$goal Trainings · noch $left';
   }
 
   @override
   String streakWeekOpenKeep(Object done, Object goal, Object left) {
-    return 'Diese Woche $done/$goal · noch $left, um die Serie zu halten';
+    return 'Diese Woche $done/$goal Trainings · noch $left, um die Serie zu halten';
   }
 
   @override
@@ -3225,4 +3243,41 @@ class L10nDe extends L10n {
   @override
   String get weightPlanUnavailable =>
       'Nur heute: getauschte, zusätzliche oder anders aufgebaute Übungen ändern den Plan nicht.';
+
+  @override
+  String trainingsOnDays(String trainings, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days Tagen',
+      one: '1 Tag',
+    );
+    return '$trainings an $_temp0';
+  }
+
+  @override
+  String get combineInHistory => 'Im Verlauf zusammenfassen';
+
+  @override
+  String combineTitle(String workout) {
+    return '„$workout“ zusammenfassen?';
+  }
+
+  @override
+  String get combineNote =>
+      'Nur eine Ansicht auf diesem Gerät: Die Trainings bleiben einzeln gespeichert, mit Puls, Plan und Fortschritt. Nicht im Export; nach einer Wiederherstellung ist die Zusammenfassung weg. Trennen geht jederzeit.';
+
+  @override
+  String get combineConfirm => 'Zusammenfassen';
+
+  @override
+  String combinedHeader(int n) {
+    return '$n Teile zusammengefasst';
+  }
+
+  @override
+  String get combinedOverlap => 'Zeiten überlappen, ohne Summe';
+
+  @override
+  String get ungroup => 'Trennen';
 }
