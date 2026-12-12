@@ -1417,28 +1417,37 @@ class Store extends ChangeNotifier {
     } catch (e) {
       throw FormatException(tr.fileBroken(e));
     }
-    if (merge) {
-      final ids = {for (final s in sessions) s.id};
-      sessions = [...sessions, ...other.sessions.where((s) => !ids.contains(s.id))]..sort((a, b) => b.date.compareTo(a.date));
-      final theirs = {for (final w in other.workouts) w.id};
-      workouts = [...other.workouts, ...workouts.where((w) => !theirs.contains(w.id))];
-      muscles = {...muscles, ...other.muscles};
-    } else {
-      workouts = other.workouts;
-      sessions = other.sessions..sort((a, b) => b.date.compareTo(a.date)); // files needn't be in order
-      muscles = other.muscles;
-    }
     try {
       await beforeSave?.call();
-      await _save();
+      if (merge) {
+        final ids = {for (final s in sessions) s.id};
+        sessions = [...sessions, ...other.sessions.where((s) => !ids.contains(s.id))]..sort((a, b) => b.date.compareTo(a.date));
+        final theirs = {for (final w in other.workouts) w.id};
+        workouts = [...other.workouts, ...workouts.where((w) => !theirs.contains(w.id))];
+        muscles = {...muscles, ...other.muscles};
+      } else {
+        workouts = other.workouts;
+        sessions = other.sessions..sort((a, b) => b.date.compareTo(a.date)); // files needn't be in order
+        muscles = other.muscles;
+      }
+      if (!await _prefs.setString(_key, jsonEncode(toJson()))) {
+        throw StateError('Storage rejected the write');
+      }
     } catch (e) {
-      // Nothing half-written: this device keeps what it had, the error is shown to the user.
+      // SharedPreferences also caches rejected writes. Reload it from disk before reporting failure.
+      try {
+        await _prefs.reload();
+      } catch (_) {
+        // The in-memory training still has to be restored if the backend is unavailable.
+      }
       workouts = before.$1;
       sessions = before.$2;
       muscles = before.$3;
       notifyListeners();
       throw FormatException(tr.restoreSaveFailed(e));
     }
+    notifyListeners();
+    onSaved?.call();
   }
 
   /// A backup file (the export) checked in full before anything is written: what restoring it brings.
@@ -1454,6 +1463,28 @@ class Store extends ChangeNotifier {
     final Store other;
     try {
       other = Store._empty(_prefs).._load(j);
+      // Parsing checks the field types, not the matching lengths required by the UI.
+      // Refuse the file before replacing data if a set could index a missing value.
+      for (final w in other.workouts) {
+        for (final e in w.exercises) {
+          if (e.sets < 1 ||
+              (e.cardio && e.sets != 1) ||
+              (e.setWeights != null && e.setWeights!.length != e.sets) ||
+              (e.setReps != null && e.setReps!.length != e.sets)) {
+            throw FormatException(e.name);
+          }
+        }
+      }
+      for (final session in other.sessions) {
+        for (final l in session.exercises) {
+          if ((l.cardio && l.reps.length != 1) ||
+              l.targets.length != l.reps.length ||
+              l.weights.length != l.reps.length ||
+              l.doneAt.length != l.reps.length) {
+            throw FormatException(l.name);
+          }
+        }
+      }
     } catch (e) {
       throw FormatException(tr.fileBroken(e));
     }

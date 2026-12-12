@@ -127,12 +127,13 @@ class _SyncSettingsState extends State<SyncSettings> {
     if (!mounted) return;
     final ok = await showDialog<bool>(context: context, builder: (_) => RestoreDialog(preview)) ?? false;
     if (!ok || !mounted) return;
-    await run(
-      () => store.restoreBackup(preview, beforeSave: () async {
-        await historyGroups.clear();
+    await run(() async {
+      await store.restoreBackup(preview, beforeSave: () async {
         if (sync.configured) await sync.hold();
-      }),
-    );
+      });
+      // Do not discard existing groups if the backup itself could not be saved.
+      await historyGroups.clear();
+    });
     if (mounted && error == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.restoreDone)));
     }
