@@ -1681,7 +1681,7 @@ class _HistoryListState extends State<HistoryList> {
 
 (int, int, int) dayKey(DateTime d) => (d.year, d.month, d.day);
 
-String hourMinute(DateTime d) => DateFormat.Hm(appLocale.languageCode).format(d);
+String hourMinute(DateTime d) => DateFormat.Hm(appLocale.languageCode).format(d.toLocal());
 
 /// "9:00–9:40, 10:05–10:30"; a part without an end shows its start only.
 String timeRanges(List<Session> parts) => [

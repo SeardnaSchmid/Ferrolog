@@ -425,8 +425,8 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       goal,
       locale: localeName,
-      other: '$goal trainings',
-      one: '1 training',
+      other: '$goal workouts',
+      one: '1 workout',
     );
     return 'At least $_temp0 a week for $weeks in a row';
   }
@@ -450,8 +450,8 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       goal,
       locale: localeName,
-      other: '$goal trainings',
-      one: '1 training',
+      other: '$goal workouts',
+      one: '1 workout',
     );
     return 'Goal: $_temp0 a week';
   }
@@ -461,25 +461,25 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       goal,
       locale: localeName,
-      other: '$goal trainings',
-      one: '1 training',
+      other: '$goal workouts',
+      one: '1 workout',
     );
     return '$weeks in a row · $_temp0 a week';
   }
 
   @override
   String streakWeekDone(Object done, Object goal) {
-    return 'This week done ($done/$goal trainings). Keep it up!';
+    return 'This week done ($done/$goal workouts). Keep it up!';
   }
 
   @override
   String streakWeekOpen(Object done, Object goal, Object left) {
-    return 'This week $done/$goal trainings · $left to go';
+    return 'This week $done/$goal workouts · $left to go';
   }
 
   @override
   String streakWeekOpenKeep(Object done, Object goal, Object left) {
-    return 'This week $done/$goal trainings · $left more to keep the streak';
+    return 'This week $done/$goal workouts · $left more to keep the streak';
   }
 
   @override
