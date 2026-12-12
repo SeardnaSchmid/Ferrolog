@@ -133,7 +133,7 @@ void main() {
   test('1RM from all sets, setbacks, trend', () {
     ExerciseLog squat(double kg, List<int?> reps) => ExerciseLog(name: 'Kniebeuge', weight: kg, targetReps: 5, reps: reps);
     expect(estimated1rm(squat(90, [5, 5, 5])), 105);
-    expect(estimated1rm(squat(90, [5, 5, 2])), 90 * (1 + 4 / 30), reason: 'missed reps lower it');
+    expect(estimated1rm(squat(90, [5, 5, 2])), 105, reason: 'the best set counts, a missed one does not lower it');
     expect(estimated1rm(squat(90, [null, null, null])), 0);
 
     final now = DateTime(2026, 11, 4);
@@ -150,7 +150,7 @@ void main() {
 
     final (trend, change) = trendOf(history, now)!;
     expect(trend, Trend.up);
-    expect(change, closeTo((96.25 / (80 * (1 + 14 / 3 / 30)) - 1) * 100, .01), reason: 'Oct 1 (last before the window) → now');
+    expect(change, closeTo((96.25 / (80 * (1 + 5 / 30)) - 1) * 100, .01), reason: 'Oct 1 (last before the window, best set 80 × 5) → now');
     expect(trendOf([(DateTime(2026, 10, 1), squat(80, [5, 5, 5])), (DateTime(2026, 11, 3), squat(80, [5, 5, 5]))], now)!.$1,
         Trend.flat);
     expect(trendOf(history.take(3).toList(), DateTime(2026, 9, 6))!.$1, Trend.stuck, reason: 'two of the last three missed');
@@ -475,5 +475,61 @@ void main() {
     final log = ExerciseLog.fromPlan(Exercise(name: 'Rudern', restSeconds: 90), added: true);
     final next = log.reshaped(Exercise(name: 'Rudern', restSeconds: 150, failRestSeconds: 200));
     expect((next.restSeconds, next.failRestSeconds), (150, 200));
+  });
+
+  group('0.11 sets actually lifted', () {
+    final now = DateTime(2026, 12, 12, 20);
+    Session at(int daysAgo, ExerciseLog log) =>
+        Session(workoutId: 'w', workoutName: 'A', date: now.subtract(Duration(days: daysAgo)), exercises: [log]);
+
+    test('11.1 a skipped heavier set sets no record and no estimate', () {
+      final before = ExerciseLog(name: 'Kniebeuge', weight: 90, targetReps: 5, reps: [5, 5]);
+      final today = ExerciseLog(name: 'Kniebeuge', weight: 100, targetReps: 5, reps: [5, null], weights: [80, 100]);
+      expect(today.weight, 100, reason: 'the configured weight stays for editing and progression');
+      expect((today.topLoad, today.liftedWeight), (80.0, 80.0));
+      expect(today.volume, 400);
+      expect(estimated1rm(today), 0, reason: 'incomplete: no new estimate');
+      final sessions = [at(0, today), at(3, before)];
+      final p = periodStats(sessions, now, days: 30);
+      expect((p.recordLifts, p.lastRecord, p.volume), (0, null, 400 + 900.0));
+      expect(sessionRecap(sessions.first, sessions).records, isEmpty);
+    });
+
+    test('a heavier set done in a partly done exercise is a record, a tie is not', () {
+      final first = ExerciseLog(name: 'Bankdrücken', weight: 60, targetReps: 5, reps: [5, 5]);
+      final partial = ExerciseLog(name: 'Bankdrücken', weight: 65, targetReps: 5, reps: [5, null], weights: [65, 60]);
+      final tie = ExerciseLog(name: 'Bankdrücken', weight: 65, targetReps: 5, reps: [5, 5]);
+      expect(periodStats([at(1, partial), at(5, first)], now).lastRecord?.$2, 65);
+      expect(periodStats([at(0, tie), at(1, partial), at(5, first)], now).lastRecord?.$3, now.subtract(const Duration(days: 1)));
+      expect(periodStats([at(5, first)], now).recordLifts, 0, reason: 'a first training is the baseline');
+    });
+
+    test('11.2 best set estimate from the strongest single set', () {
+      final log = ExerciseLog(name: 'Bankdrücken', weight: 52.5, targetReps: 5, reps: [5, 4, 3], weights: [52.5, 52.5, 45]);
+      final best = bestSetEstimate(log)!;
+      expect(best.kg, closeTo(61.25, 1e-9));
+      expect((best.set.index, best.set.reps, best.set.kg), (0, 5, 52.5));
+      expect(estimated1rm(log), best.kg);
+    });
+
+    test('no estimate for assistance, holds, unloaded or non-finite sets', () {
+      expect(bestSetEstimate(ExerciseLog(name: 'Klimmzüge', weight: -10, targetReps: 5, reps: [5, 5])), isNull);
+      expect(bestSetEstimate(ExerciseLog(name: 'Farmers Walk', weight: 24, targetReps: 30, reps: [30], timed: true)), isNull);
+      expect(bestSetEstimate(ExerciseLog(name: 'Liegestütze', weight: 0, targetReps: 10, reps: [10])), isNull);
+      final broken = ExerciseLog(name: 'X', weight: 50, targetReps: 5, reps: [5, 5], weights: [double.nan, 50]);
+      expect((broken.liftedSets.length, broken.topLoad, broken.volume), (1, 50.0, 250.0));
+      final zero = ExerciseLog(name: 'X', weight: 50, targetReps: 5, reps: [0, 5], weights: [80, 50]);
+      expect(zero.topLoad, 50, reason: 'zero reps are no set done');
+    });
+
+    test('kg/lb parity: the estimate is in kg, the unit only changes the display', () {
+      final kg = ExerciseLog(name: 'Kniebeuge', weight: 100, targetReps: 5, reps: [5, 5]);
+      unit.value = WeightUnit.lb;
+      try {
+        expect(estimated1rm(kg), closeTo(100 * (1 + 5 / 30), 1e-9));
+      } finally {
+        unit.value = WeightUnit.kg;
+      }
+    });
   });
 }

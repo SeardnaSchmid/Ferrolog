@@ -3799,7 +3799,7 @@ abstract class L10n {
   /// No description provided for @chartE1rmHint.
   ///
   /// In de, this message translates to:
-  /// **'Veränderung des geschätzten 1RM seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.'**
+  /// **'Veränderung der Bester-Satz-Schätzung (1RM) seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.'**
   String get chartE1rmHint;
 
   /// No description provided for @exercises.
@@ -4201,13 +4201,13 @@ abstract class L10n {
   /// No description provided for @measureWeightHint.
   ///
   /// In de, this message translates to:
-  /// **'Arbeitsgewicht ({unit}). ▲ = Rückschritt.'**
+  /// **'Schwerster erledigter Satz ({unit}). ▲ = Rückschritt.'**
   String measureWeightHint(Object unit);
 
   /// No description provided for @measureE1rmHint.
   ///
   /// In de, this message translates to:
-  /// **'Geschätztes 1RM aus Trainings, in denen alle Sätze der Übung erfasst wurden ({unit}). ▲ = Rückschritt.'**
+  /// **'Bester-Satz-Schätzung: das höchste geschätzte 1RM (kg × (1 + Wdh./30)) eines Satzes, aus Trainings mit allen Sätzen der Übung ({unit}). ▲ = Rückschritt.'**
   String measureE1rmHint(Object unit);
 
   /// No description provided for @measureVolumeHint.
@@ -5106,6 +5106,12 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Erholung: {from} → {to} bpm bei ca. {pause} min Pause'**
   String setPulseRecovery(int from, int to, String pause);
+
+  /// No description provided for @bestSetLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Bester Satz {set}: {weight} × {reps}'**
+  String bestSetLabel(int set, Object weight, int reps);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -614,7 +614,7 @@
   "background": "Background",
   "strengthProgress": "Strength progress",
   "chartWeightHint": "Working weight for workouts where all sets of the exercise were logged. ▲ = setback.",
-  "chartE1rmHint": "Change in estimated 1RM since the first workout in the period with all sets of the exercise logged. ▲ = setback.",
+  "chartE1rmHint": "Change in the best set estimate (1RM) since the first workout in the period with all sets of the exercise logged. ▲ = setback.",
   "exercises": "Exercises",
   "statusLast4Weeks": "Status: last 4 weeks",
   "exercisesCount": "{n, plural, =1{1 exercise} other{{n} exercises}}",
@@ -681,8 +681,8 @@
   "skippedOn": "Skipped on {dates}",
   "weight": "Weight",
   "bestE1rm": "Best 1RM {weight}",
-  "measureWeightHint": "Working weight ({unit}). ▲ = setback.",
-  "measureE1rmHint": "Estimated 1RM for workouts with all sets of the exercise logged ({unit}). ▲ = setback.",
+  "measureWeightHint": "Heaviest set done ({unit}). ▲ = setback.",
+  "measureE1rmHint": "Best set estimate: the highest estimated 1RM (kg × (1 + reps/30)) of any set, from workouts with all sets of the exercise logged ({unit}). ▲ = setback.",
   "measureVolumeHint": "Volume: weight × reps ({unit}). ▲ = setback.",
   "minutesPerTraining": "Minutes per workout",
   "cardioTotal": "Total: {minutes} in {trainings}",
@@ -901,5 +901,6 @@
   "setPulseValuesKey": "Starting heart rate → smoothed peak (change)",
   "setPulseSet": "Set {set}",
   "setPulseValues": "{start} → {peak} bpm",
-  "setPulseRecovery": "Recovery: {from} → {to} bpm over about {pause} min of rest"
+  "setPulseRecovery": "Recovery: {from} → {to} bpm over about {pause} min of rest",
+  "bestSetLabel": "Best set {set}: {weight} × {reps}"
 }

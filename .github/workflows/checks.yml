@@ -1,0 +1,45 @@
+# Checks every pull request to main: analyze, tests and a web build (the web build catches imports that only
+# work on Android). Read-only: no secrets, no publishing, no version change; the version job stays in
+# bump-version.yml.
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.9
+          cache: true
+
+      - name: Dependencies (committed lockfile)
+        run: flutter pub get --enforce-lockfile
+
+      - name: Localisations
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/l10n
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test
+
+      - name: Web build
+        run: flutter build web

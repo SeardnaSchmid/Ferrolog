@@ -92,7 +92,16 @@
   "aboutVersionLoading": "Wird geladen …",
   "aboutVersionUnavailable": "Nicht verfügbar",
   "aboutVersionBuild": "{version} (Build {build})",
-  "@aboutVersionBuild": {"placeholders": {"version": {"type": "String"}, "build": {"type": "String"}}},
+  "@aboutVersionBuild": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
   "aboutVersionCopy": "Version kopieren",
   "aboutVersionCopied": "Version kopiert",
   "aboutVersionCopyFailed": "Version konnte nicht kopiert werden.",
@@ -1891,7 +1900,7 @@
   "background": "Hintergrund",
   "strengthProgress": "Kraftentwicklung",
   "chartWeightHint": "Arbeitsgewicht aus Trainings, in denen alle Sätze der Übung erfasst wurden. ▲ = Rückschritt.",
-  "chartE1rmHint": "Veränderung des geschätzten 1RM seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.",
+  "chartE1rmHint": "Veränderung der Bester-Satz-Schätzung (1RM) seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.",
   "exercises": "Übungen",
   "statusLast4Weeks": "Status: letzte 4 Wochen",
   "exercisesCount": "{n, plural, =1{1 Übung} other{{n} Übungen}}",
@@ -2183,7 +2192,7 @@
       }
     }
   },
-  "measureWeightHint": "Arbeitsgewicht ({unit}). ▲ = Rückschritt.",
+  "measureWeightHint": "Schwerster erledigter Satz ({unit}). ▲ = Rückschritt.",
   "@measureWeightHint": {
     "placeholders": {
       "unit": {
@@ -2191,7 +2200,7 @@
       }
     }
   },
-  "measureE1rmHint": "Geschätztes 1RM aus Trainings, in denen alle Sätze der Übung erfasst wurden ({unit}). ▲ = Rückschritt.",
+  "measureE1rmHint": "Bester-Satz-Schätzung: das höchste geschätzte 1RM (kg × (1 + Wdh./30)) eines Satzes, aus Trainings mit allen Sätzen der Übung ({unit}). ▲ = Rückschritt.",
   "@measureE1rmHint": {
     "placeholders": {
       "unit": {
@@ -2587,7 +2596,19 @@
   "restPulseInfoTitle": "Herzfrequenz in der Pause",
   "restPulseInfo": "Nur mit verbundenem Pulssensor.\n\nDer Countdown und die Töne oder Vibrationen folgen immer der eingestellten Pause. Liegt dein Puls danach noch bei mindestens 110 bpm, zeigt FerroLog „Puls noch hoch“. Der Hinweis verschwindet, sobald der Puls darunter fällt, das Signal fehlt oder die doppelte Pausenzeit erreicht ist. Du kannst jederzeit mit dem nächsten Satz beginnen.\n\nSmart wertet weiterhin die tatsächlich genommene Pause aus.",
   "restResetBody": "Vor Satz {set} gilt dann wieder der Startwert {start} statt {learned}.",
-  "@restResetBody": {"placeholders": {"set": {"type": "int"}, "learned": {"type": "String"}, "start": {"type": "String"}}},
+  "@restResetBody": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "learned": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      }
+    }
+  },
   "measurePulse": "Max. Puls",
   "measurePulseHint": "Höchster Puls während der Sätze dieser Übung. Wege und Pausen dazwischen zählen nicht.",
   "pulseNone": "Kein Pulswert",
@@ -2757,11 +2778,35 @@
     }
   },
   "decisionTarget": "{sets} mit {weight}",
-  "@decisionTarget": {"placeholders": {"sets": {"type": "String"}, "weight": {"type": "String"}}},
+  "@decisionTarget": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
   "decisionBefore": "Vorher: {target}",
-  "@decisionBefore": {"placeholders": {"target": {"type": "String"}}},
+  "@decisionBefore": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "decisionStep": "Schritt: {step} · {source}",
-  "@decisionStep": {"placeholders": {"step": {"type": "String"}, "source": {"type": "String"}}},
+  "@decisionStep": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "loadSourceSet": "in der Übung festgelegt",
   "loadSourcePlates": "aus den Scheiben",
   "loadSourceLearned": "aus den bisherigen Gewichten",
@@ -2878,6 +2923,20 @@
       },
       "pause": {
         "type": "String"
+      }
+    }
+  },
+  "bestSetLabel": "Bester Satz {set}: {weight} × {reps}",
+  "@bestSetLabel": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "weight": {
+        "type": "Object"
+      },
+      "reps": {
+        "type": "int"
       }
     }
   }

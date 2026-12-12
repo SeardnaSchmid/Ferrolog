@@ -2289,7 +2289,7 @@ class L10nEn extends L10n {
 
   @override
   String get chartE1rmHint =>
-      'Change in estimated 1RM since the first workout in the period with all sets of the exercise logged. ▲ = setback.';
+      'Change in the best set estimate (1RM) since the first workout in the period with all sets of the exercise logged. ▲ = setback.';
 
   @override
   String get exercises => 'Exercises';
@@ -2578,12 +2578,12 @@ class L10nEn extends L10n {
 
   @override
   String measureWeightHint(Object unit) {
-    return 'Working weight ($unit). ▲ = setback.';
+    return 'Heaviest set done ($unit). ▲ = setback.';
   }
 
   @override
   String measureE1rmHint(Object unit) {
-    return 'Estimated 1RM for workouts with all sets of the exercise logged ($unit). ▲ = setback.';
+    return 'Best set estimate: the highest estimated 1RM (kg × (1 + reps/30)) of any set, from workouts with all sets of the exercise logged ($unit). ▲ = setback.';
   }
 
   @override
@@ -3198,5 +3198,10 @@ class L10nEn extends L10n {
   @override
   String setPulseRecovery(int from, int to, String pause) {
     return 'Recovery: $from → $to bpm over about $pause min of rest';
+  }
+
+  @override
+  String bestSetLabel(int set, Object weight, int reps) {
+    return 'Best set $set: $weight × $reps';
   }
 }

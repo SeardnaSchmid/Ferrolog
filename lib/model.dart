@@ -52,13 +52,25 @@ List<(DateTime, int, int)> weeklySummary(List<Session> sessions, DateTime now, {
   ];
 }
 
-/// Estimated one-rep max (Epley) from the average reps at the working weight.
-/// A missed rep lowers the estimate. An incomplete exercise has no estimate.
-double estimated1rm(ExerciseLog log) {
-  if (log.cardio || log.timed || log.weight <= 0 || log.incomplete || log.assisted) return 0;
-  final avg = log.reps.fold(0, (n, r) => n + r!) / log.reps.length;
-  return avg == 0 ? 0 : log.weight * (1 + avg / 30);
+/// Epley's estimate for one set: [kg] × (1 + [reps] / 30). Unrounded; round only for display.
+double epley(double kg, int reps) => kg * (1 + reps / 30);
+
+/// The best set estimate of a complete strength exercise: the set ([LiftedSet.index]) whose Epley estimate is
+/// highest, and that estimate. Null for incomplete exercises (the complete-exercise rule of trends stays),
+/// cardio, holds, assistance and sets without load. A display metric: the auto mode never reads it.
+({double kg, LiftedSet set})? bestSetEstimate(ExerciseLog log) {
+  if (log.cardio || log.timed || log.incomplete || log.assisted) return null;
+  ({double kg, LiftedSet set})? best;
+  for (final s in log.liftedSets) {
+    if (s.kg <= 0) continue;
+    final e = epley(s.kg, s.reps);
+    if (best == null || e > best.kg) best = (kg: e, set: s);
+  }
+  return best;
 }
+
+/// Estimated one-rep max, see [bestSetEstimate]; 0 without one.
+double estimated1rm(ExerciseLog log) => bestSetEstimate(log)?.kg ?? 0;
 
 /// Trainings of [history] (oldest first, by index) that went backwards: reps missed although the
 /// weight wasn't new, i.e. a lower 1RM than the previous complete log at the same or a heavier weight, or a weight
@@ -70,11 +82,11 @@ Set<int> setbacks(ExerciseHistory history) {
   for (var i = 0; i < history.length; i++) {
     final log = history[i].$2;
     if (log.incomplete) continue;
-    final weight = log.weight;
+    final weight = log.liftedWeight ?? 0;
     if (log.succeeded) {
       if (weight > heaviestSuccess) heaviestSuccess = weight;
     } else if (previous != null && !log.cardio && weight > 0) {
-      if (weight <= heaviestSuccess || (weight >= previous.weight && estimated1rm(log) < estimated1rm(previous) * .97)) {
+      if (weight <= heaviestSuccess || (weight >= (previous.liftedWeight ?? 0) && estimated1rm(log) < estimated1rm(previous) * .97)) {
         result.add(i);
       }
     }
@@ -675,6 +687,9 @@ class Workout {
       );
 }
 
+/// A set actually done: its index, reps (or seconds) and load in kg.
+typedef LiftedSet = ({int index, int reps, double kg});
+
 /// What actually happened for one exercise in a session.
 /// `reps[i] == null` means set i was not done.
 class ExerciseLog {
@@ -864,8 +879,23 @@ class ExerciseLog {
   /// Target reps of the first set; for cardio the planned minutes.
   int get targetReps => targets.first;
 
-  /// Working weight: the heaviest set. Progression and stats build on it.
+  /// Configured weight: the heaviest set as planned or edited, done or not. For editing and progression;
+  /// records and statistics read [liftedSets] instead.
   double get weight => weights.isEmpty ? 0 : weights.reduce(max); // negative: assistance
+
+  /// The sets actually done: reps logged and above 0, at a finite load. The one place statistics take sets from.
+  Iterable<LiftedSet> get liftedSets sync* {
+    for (final (i, r) in reps.indexed) {
+      if (r == null || r <= 0 || i >= weights.length || !weights[i].isFinite) continue;
+      yield (index: i, reps: r, kg: weights[i]);
+    }
+  }
+
+  /// The heaviest load of a set actually done (negative: assistance); null without one.
+  double? get liftedWeight => liftedSets.fold<double?>(null, (m, s) => m == null || s.kg > m ? s.kg : m);
+
+  /// The heaviest positive load actually done, 0 without one: what load records compare.
+  double get topLoad => liftedSets.fold(0.0, (m, s) => s.kg > m ? s.kg : m);
   bool get assisted => reps.indexed.any((entry) => entry.$2 != null && weights[entry.$1] < 0);
 
   bool get succeeded => cardio && targetKm != null
@@ -881,7 +911,7 @@ class ExerciseLog {
       (decision == null && progression == Progression.fewer);
 
   /// Weight × reps; nothing for holds, whose seconds aren't reps.
-  double get volume => timed ? 0 : [for (final (i, r) in reps.indexed) (r ?? 0) * max(0.0, weights[i])].fold(0, (a, b) => a + b);
+  double get volume => timed ? 0 : liftedSets.fold(0.0, (v, s) => v + s.reps * max(0.0, s.kg));
 
   Map<String, dynamic> toJson() => {
         'name': name,
@@ -2183,14 +2213,15 @@ PeriodStats periodStats(List<Session> sessions, DateTime now, {int? days}) {
   for (final s in sessions.reversed) {
     final inside = from == null || s.date.isAfter(from);
     for (final e in s.exercises) {
-      if (e.cardio || e.weight <= 0 || e.setsDone == 0) continue;
+      final kg = e.topLoad; // the heaviest set done; a skipped heavier one sets nothing
+      if (e.cardio || kg <= 0) continue;
       if (inside) lifts.add(e.name);
       final b = best[e.name];
-      if (b != null && e.weight > b && inside) {
+      if (b != null && kg > b && inside) {
         recordLifts.add(e.name);
-        lastRecord = (e.name, e.weight, s.date);
+        lastRecord = (e.name, kg, s.date);
       }
-      if (b == null || e.weight > b) best[e.name] = e.weight;
+      if (b == null || kg > b) best[e.name] = kg;
     }
   }
   return (
@@ -2238,10 +2269,10 @@ typedef PeriodStats = ({
     succeeded: s.exercises.where((e) => e.succeeded).length,
     records: [
       for (final l in s.exercises)
-        if (!l.cardio && l.setsDone > 0 && l.weight > 0)
-          if ([for (final x in before) for (final e in x.exercises) if (e.name == l.name && e.setsDone > 0) e.weight]
-              case final w when w.isNotEmpty && l.weight > w.reduce(max))
-            (l.name, l.weight),
+        if (!l.cardio && l.topLoad > 0)
+          if ([for (final x in before) for (final e in x.exercises) if (e.name == l.name && e.topLoad > 0) e.topLoad]
+              case final w when w.isNotEmpty && l.topLoad > w.reduce(max))
+            (l.name, l.topLoad),
     ],
   );
 }

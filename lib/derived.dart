@@ -9,12 +9,14 @@ import 'timing.dart';
 /// What [derivedStats] contains, for the AI reading the export.
 const derivedFormat = 'derived = statistics FerroLog computed from workouts and sessions at exportedAt; read-only, '
     'recomputed on every export and sync, weights in kg. periods: key figures for the last 30/90/365 days and all '
-    '(perWeek = trainings per week, volume = kg × reps, volumeBefore = the same span before, recordLifts = lifts '
-    'heavier than ever before, an exercise\'s first training sets no record). Per week everywhere (perWeek, '
+    '(perWeek = trainings per week, volume = kg × reps of sets done, volumeBefore = the same span before, recordLifts = lifts '
+    'whose heaviest set actually done beat every earlier one, an exercise\'s first training sets no record, a tie none, '
+    'a skipped heavier set none). lastWeight / bestWeight = heaviest set actually done. Per week everywhere (perWeek, '
     'setsPerMuscleWeek, balance) divides by the weeks of the period, or since the first training in it when that is '
     'later, at least 1. exercises: per strength exercise (timed = held for seconds; bodyweight = no added weight; assisted = negative weights, a machine taking weight off, more is less help, no 1RM; '
     'both without 1RM, with repsLast / repsBest = reps or seconds of all sets of a training) e1rm = estimated one-rep '
-    'max (Epley, using the heaviest set weight and mean reps across all sets of a complete exercise), '
+    'max (Epley per set, kg × (1 + reps / 30), the best set of a complete exercise; before 0.11 it used the heaviest '
+    'planned weight and the mean reps), '
     'e1rmNow = best of the latest 4 complete logs. Incomplete exercises still contribute their logged work to volume '
     'but are excluded from 1RM, strength trends and setbacks. Trend over 28 days needs at least 2 complete logs, '
     'excluding comeback sessions marked backoff. It compares 1RM, reps or seconds × weight if weighted, or, for assisted exercises, the '
@@ -77,6 +79,7 @@ Map<String, dynamic> derivedStats(DateTime now) {
           final assisted = h.any((x) => x.$2.assisted);
           final total = [for (final (_, l) in h) l.reps.fold(0, (n, r) => n + (r ?? 0))];
           final out = setbacks(h);
+          final lifted = [for (final (_, l) in h) ?l.liftedWeight]; // sets done, not the planned heaviest
           final trend = store.exerciseTrend(h, now);
           final times = [
             for (final s in sessions)
@@ -92,8 +95,8 @@ Map<String, dynamic> derivedStats(DateTime now) {
             'trainings': h.length,
             'first': day(h.first.$1),
             'last': day(h.last.$1),
-            if (!bodyweight || assisted) 'lastWeight': h.last.$2.weight,
-            if (!bodyweight || assisted) 'bestWeight': h.map((x) => x.$2.weight).reduce(max),
+            if (!bodyweight || assisted) 'lastWeight': ?h.last.$2.liftedWeight,
+            if ((!bodyweight || assisted) && lifted.isNotEmpty) 'bestWeight': lifted.reduce(max),
             if (!assisted && e1rm.any((v) => v > 0)) ...{
               'e1rmNow': r1(e1rm.reversed.take(4).reduce(max)),
               'e1rmBest': r1(e1rm.reduce(max)),
