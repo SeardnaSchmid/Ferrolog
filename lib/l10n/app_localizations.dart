@@ -5448,6 +5448,378 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Zuklappen'**
   String get semCollapse;
+
+  /// No description provided for @nextLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Mal · {target}'**
+  String nextLine(String target);
+
+  /// No description provided for @nextHold.
+  ///
+  /// In de, this message translates to:
+  /// **'Halten · {reason}'**
+  String nextHold(String reason);
+
+  /// No description provided for @nextIf.
+  ///
+  /// In de, this message translates to:
+  /// **'{line}, wenn {condition}'**
+  String nextIf(String line, String condition);
+
+  /// No description provided for @nextIfAll.
+  ///
+  /// In de, this message translates to:
+  /// **'alle Sätze {reps} schaffen'**
+  String nextIfAll(int reps);
+
+  /// No description provided for @nextIfTargets.
+  ///
+  /// In de, this message translates to:
+  /// **'alle Sätze ihr Ziel schaffen'**
+  String get nextIfTargets;
+
+  /// No description provided for @nextWithReserve.
+  ///
+  /// In de, this message translates to:
+  /// **'{goal}, mit {reserve}'**
+  String nextWithReserve(String goal, String reserve);
+
+  /// No description provided for @nextReserveOpen.
+  ///
+  /// In de, this message translates to:
+  /// **'Reserve offen · {target} bei {reserve}, sonst halten'**
+  String nextReserveOpen(String target, String reserve);
+
+  /// No description provided for @nextTodayOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur heute · der Plan bleibt bei {target}'**
+  String nextTodayOnly(String target);
+
+  /// No description provided for @nextNotInPlan.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht im Plan · der Plan bleibt unverändert'**
+  String get nextNotInPlan;
+
+  /// No description provided for @nextNotInPlanDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'Getauscht oder hinzugefügt: diese Übung verändert keinen Plan. Nächstes Mal steht wieder der Plan an.'**
+  String get nextNotInPlanDetail;
+
+  /// No description provided for @nextHoldStep.
+  ///
+  /// In de, this message translates to:
+  /// **'die kleinste mögliche Steigerung ist {step}'**
+  String nextHoldStep(String step);
+
+  /// No description provided for @nextHoldAssistance.
+  ///
+  /// In de, this message translates to:
+  /// **'weniger Unterstützung geht nicht'**
+  String get nextHoldAssistance;
+
+  /// No description provided for @nextHoldNoReserve.
+  ///
+  /// In de, this message translates to:
+  /// **'beim letzten Satz keine Wdh. übrig'**
+  String get nextHoldNoReserve;
+
+  /// No description provided for @nextHoldOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Steigerung ist ausgeschaltet'**
+  String get nextHoldOff;
+
+  /// No description provided for @nextHoldRange.
+  ///
+  /// In de, this message translates to:
+  /// **'erst mehr Wdh., bis {top}'**
+  String nextHoldRange(int top);
+
+  /// No description provided for @nextHoldMissCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel verfehlt, {fails} von {of} bis zur Entlastung'**
+  String nextHoldMissCount(int fails, int of);
+
+  /// No description provided for @nextHoldMiss.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel verfehlt'**
+  String get nextHoldMiss;
+
+  /// No description provided for @nextHoldBadDay.
+  ///
+  /// In de, this message translates to:
+  /// **'schlechter Tag, zählt nicht als verfehlt'**
+  String get nextHoldBadDay;
+
+  /// No description provided for @nextHoldPain.
+  ///
+  /// In de, this message translates to:
+  /// **'Schmerzen notiert, das Gewicht bleibt'**
+  String get nextHoldPain;
+
+  /// No description provided for @nextHoldLighter.
+  ///
+  /// In de, this message translates to:
+  /// **'ein Satz war leichter als geplant'**
+  String get nextHoldLighter;
+
+  /// No description provided for @nextHoldFewer.
+  ///
+  /// In de, this message translates to:
+  /// **'nicht alle Sätze gemacht'**
+  String get nextHoldFewer;
+
+  /// No description provided for @nextHoldReserve.
+  ///
+  /// In de, this message translates to:
+  /// **'bis die Reserve beantwortet ist'**
+  String get nextHoldReserve;
+
+  /// No description provided for @nextHoldToday.
+  ///
+  /// In de, this message translates to:
+  /// **'Gewicht nur für heute geändert'**
+  String get nextHoldToday;
+
+  /// No description provided for @nextHoldLimit.
+  ///
+  /// In de, this message translates to:
+  /// **'kein nächster Schritt'**
+  String get nextHoldLimit;
+
+  /// No description provided for @nextSheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Mal'**
+  String get nextSheetTitle;
+
+  /// No description provided for @nextDetailCurrent.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel jetzt: {target}'**
+  String nextDetailCurrent(String target);
+
+  /// No description provided for @nextDetailAssumed.
+  ///
+  /// In de, this message translates to:
+  /// **'Angenommen: alle offenen Sätze schaffen ihr Ziel.'**
+  String get nextDetailAssumed;
+
+  /// No description provided for @nextDetailAssumedTop.
+  ///
+  /// In de, this message translates to:
+  /// **'Angenommen: alle offenen Sätze schaffen {top}.'**
+  String nextDetailAssumedTop(int top);
+
+  /// No description provided for @nextDetailInputs.
+  ///
+  /// In de, this message translates to:
+  /// **'Grundlage: {inputs}'**
+  String nextDetailInputs(String inputs);
+
+  /// No description provided for @nextDetailReserveAssumed.
+  ///
+  /// In de, this message translates to:
+  /// **'angenommen {reserve}'**
+  String nextDetailReserveAssumed(String reserve);
+
+  /// No description provided for @nextDetailReason.
+  ///
+  /// In de, this message translates to:
+  /// **'Warum: {reason}'**
+  String nextDetailReason(String reason);
+
+  /// No description provided for @nextDetailIf.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Sätze mit {reps}: {result}'**
+  String nextDetailIf(String reps, String result);
+
+  /// No description provided for @nextDetailTodayOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Gewicht ist nur für heute geändert; der Plan bleibt unverändert.'**
+  String get nextDetailTodayOnly;
+
+  /// No description provided for @nextDetailNoPromise.
+  ///
+  /// In de, this message translates to:
+  /// **'So würde sich der Plan bewegen – keine Vorhersage deiner Leistung.'**
+  String get nextDetailNoPromise;
+
+  /// No description provided for @nextEstimateAbove.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschätzte Last für {reps} Wdh.: {estimate} · {next} liegt darüber'**
+  String nextEstimateAbove(int reps, String estimate, String next);
+
+  /// No description provided for @nextEstimateFits.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschätzte Last für {reps} Wdh.: {estimate} · {next} passt'**
+  String nextEstimateFits(int reps, String estimate, String next);
+
+  /// No description provided for @nextExploreRir.
+  ///
+  /// In de, this message translates to:
+  /// **'Reserve durchspielen (wird nicht gespeichert)'**
+  String get nextExploreRir;
+
+  /// No description provided for @nextStepRepeated.
+  ///
+  /// In de, this message translates to:
+  /// **'Zweimal in Folge vom Schritt {step} gehalten ({dates}), nicht von der Kraft.'**
+  String nextStepRepeated(String step, String dates);
+
+  /// No description provided for @nextStepConflict.
+  ///
+  /// In de, this message translates to:
+  /// **'Der eingestellte Schritt {step} passt nicht zu deinen Scheiben ({plates} je Paar).'**
+  String nextStepConflict(String step, String plates);
+
+  /// No description provided for @reviewEquipment.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausrüstung prüfen'**
+  String get reviewEquipment;
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausrüstung · {name}'**
+  String reviewTitle(String name);
+
+  /// No description provided for @reviewAlternative.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus deinen Scheiben: {step}'**
+  String reviewAlternative(String step);
+
+  /// No description provided for @reviewPreview.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Mal damit: {result}'**
+  String reviewPreview(String result);
+
+  /// No description provided for @reviewNoAlternative.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine gespeicherte Ausrüstung erlaubt keinen kleineren Schritt. Wenn das so ist, lass den Plan so – die Wiederholungen steigen weiter.'**
+  String get reviewNoAlternative;
+
+  /// No description provided for @reviewUse.
+  ///
+  /// In de, this message translates to:
+  /// **'Schritt {step} nutzen'**
+  String reviewUse(String step);
+
+  /// No description provided for @reviewConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Für {name} in allen Workouts den Schritt aus den Scheiben ({step}) nutzen? Das laufende Training nutzt ihn auch.'**
+  String reviewConfirm(String name, String step);
+
+  /// No description provided for @reviewKeep.
+  ///
+  /// In de, this message translates to:
+  /// **'Plan so lassen'**
+  String get reviewKeep;
+
+  /// No description provided for @reviewApplied.
+  ///
+  /// In de, this message translates to:
+  /// **'Schritt {step} aus den Scheiben'**
+  String reviewApplied(String step);
+
+  /// No description provided for @plateauCauseStep.
+  ///
+  /// In de, this message translates to:
+  /// **'{n} von 3 Mal gehalten, weil der nächste Schritt ({step}) größer war, als das Ergebnis trägt – kein Kraftverlust.'**
+  String plateauCauseStep(int n, String step);
+
+  /// No description provided for @plateauCauseReserve.
+  ///
+  /// In de, this message translates to:
+  /// **'Reserve in {n} der letzten 3 Trainings nicht beantwortet; der Automatik-Modus hält ohne sie.'**
+  String plateauCauseReserve(int n);
+
+  /// No description provided for @plateauCauseMissed.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel in {n} der letzten 3 Trainings verfehlt.'**
+  String plateauCauseMissed(int n);
+
+  /// No description provided for @plateauCauseOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Steigerung ist für diese Übung ausgeschaltet.'**
+  String get plateauCauseOff;
+
+  /// No description provided for @plateauCauseUnclear.
+  ///
+  /// In de, this message translates to:
+  /// **'Die aufgezeichneten Trainings zeigen keinen klaren Grund.'**
+  String get plateauCauseUnclear;
+
+  /// No description provided for @plateauAdviceStep.
+  ///
+  /// In de, this message translates to:
+  /// **'Prüfe Schritt und Scheiben in der Übung. Gibt dein Studio nichts Kleineres her, lass den Plan so.'**
+  String get plateauAdviceStep;
+
+  /// No description provided for @plateauAdviceReserve.
+  ///
+  /// In de, this message translates to:
+  /// **'Beantworte nach dem letzten Satz, wie viele Wdh. noch gingen – der Automatik-Modus braucht das zum Steigern.'**
+  String get plateauAdviceReserve;
+
+  /// No description provided for @plateauAdviceOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Absichtlich? Dann blende das aus. Sonst schalte die Steigerung in der Übung ein.'**
+  String get plateauAdviceOff;
+
+  /// No description provided for @plateauTitleOff.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} bleibt bei {weight}'**
+  String plateauTitleOff(String name, String weight);
+
+  /// No description provided for @nextEvenIf.
+  ///
+  /// In de, this message translates to:
+  /// **'{line}, auch wenn {condition}'**
+  String nextEvenIf(String line, String condition);
+
+  /// No description provided for @nextIncrementNoFit.
+  ///
+  /// In de, this message translates to:
+  /// **'Steigerung {increment} passt nicht zum Schritt {step}.'**
+  String nextIncrementNoFit(String increment, String step);
+
+  /// No description provided for @rirLeftOne.
+  ///
+  /// In de, this message translates to:
+  /// **'1 Wdh. Reserve'**
+  String get rirLeftOne;
+
+  /// No description provided for @nextShortAt.
+  ///
+  /// In de, this message translates to:
+  /// **'{line} bei {sets}'**
+  String nextShortAt(String line, String sets);
+
+  /// No description provided for @nextReserveOpenShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Reserve offen · {target} bei {reserve}'**
+  String nextReserveOpenShort(String target, String reserve);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

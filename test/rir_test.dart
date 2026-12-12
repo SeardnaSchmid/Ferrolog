@@ -79,12 +79,12 @@ void main() {
     expect((s.exercises[1].setsDone, bench.rir), (1, null));
     expect(question, findsNothing);
 
-    // Not for assistance. (The bench press stays open: it was opened by hand.)
+    // With assistance too (0.13): recorded, the progression doesn't read it. (The bench press stays open.)
     expect(find.byType(SetTile), findsNWidgets(5));
     await tester.tap(reps(4));
     await tester.pump();
     expect(s.exercises[2].setsDone, 1);
-    expect(question, findsNothing);
+    expect(question, findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

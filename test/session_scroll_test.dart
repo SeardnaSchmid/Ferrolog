@@ -95,7 +95,7 @@ void main() {
             of: find.ancestor(of: find.text(exercise), matching: find.byType(Card)),
             matching: find.descendant(of: find.byType(SetTile), matching: find.byType(InkWell)))
         .at(i * 2);
-    // The assisted lift, done: no reserve forced.
+    // The assisted lift, done: its reserve is asked too (0.13), and fits at 320 px with large text.
     for (final i in [0, 1]) {
       await tester.ensureVisible(tile('Unterstützte Klimmzüge', i));
       await tester.pump();
@@ -103,7 +103,7 @@ void main() {
       await tester.pump();
     }
     expect(s.exercises[0].setsDone, 2);
-    expect(find.text('Wie viele gingen noch?'), findsNothing);
+    expect(find.text('Wie viele gingen noch?'), findsOneWidget);
     expect(tester.takeException(), isNull);
     final rest = s.restStartedAt;
     expect(rest, isNotNull);

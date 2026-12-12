@@ -211,7 +211,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
     await tester.pump();
-    expect(find.textContaining('2×1 s'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^2×1 s')), findsOneWidget);
     expect(find.text('24 kg', findRichText: true), findsNWidgets(2), reason: 'weight per set, as usual');
 
     // A tap starts the lead-in; another one cancels it, nothing logged.
@@ -808,6 +808,41 @@ void main() {
       await tester.pump();
       expect(lastResultLookups - before, 1, reason: 'neither ticks nor logging rebuild it');
       store.sessions.removeAt(0);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('0.13 "next time" under the card: one line, details and a reserve to try on a tap, nothing written, not per tick',
+        (tester) async {
+      final w = Workout(name: 'Next', exercises: [
+        Exercise(name: 'Bankdrücken', weight: 80, sets: 3, reps: 5, auto: true, loadStep: 2.5),
+      ]);
+      await store.saveWorkout(w);
+      final s = Session.start(w);
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final before = nextTargetLookups;
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+      const line = 'Nächstes Mal · 82,5 kg bei 3×5 · 2 Reserve';
+      expect(find.text(line), findsOneWidget);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(nextTargetLookups - before, 1, reason: 'ticks don\'t work it out again');
+      final plan = jsonEncode(w.toJson()), active = jsonEncode(s.toJson());
+      await tester.tap(find.byKey(const Key('next:Bankdrücken')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ziel jetzt: 3×5 mit 80 kg'), findsOneWidget);
+      expect(find.text('So würde sich der Plan bewegen – keine Vorhersage deiner Leistung.'), findsOneWidget);
+      await tester.tap(find.text('0'));
+      await tester.pump();
+      expect(find.text('Halten · beim letzten Satz keine Wdh. übrig'), findsOneWidget);
+      await tester.tap(find.text('4+'));
+      await tester.pump();
+      expect(find.text('Nächstes Mal · 82,5 kg'), findsOneWidget);
+      expect((jsonEncode(w.toJson()), jsonEncode(s.toJson())), (plan, active), reason: 'trying a reserve writes nothing');
+      expect(s.exercises.single.rir, isNull);
       await tester.pumpWidget(const SizedBox());
     });
   });

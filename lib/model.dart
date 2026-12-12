@@ -379,19 +379,11 @@ class Exercise {
     final base = a.bridgeFrom ?? reps;
     final extra = reps - base;
     final targets = repsPerSet;
-    // For varied sets, check each recorded performance against its own next weight and base goal.
-    // The report belongs to the last set. It also covers sets no harder than that one (same or less
-    // weight and target); a heavier set counts with no reserve, so only its own extra reps can carry
-    // the shared step (a heavy triple is not raised on the reserve of a light set of eight after it).
-    final last = targets.length - 1;
-    bool coveredByReserve(int i) => log.weights[i] <= log.weights[last] && targets[i] <= targets[last];
+    final estimates = supportedLoads(log, reserve);
     final canRaise = targets.indexed.every((entry) {
-      final (i, target) = entry;
+      final (i, _) = entry;
       final kg = log.weights[i];
-      // A range starts again at its bottom after the step, so that is the goal the new weight must carry.
-      final goal = target - extra;
-      final estimated = kg * (30 + log.reps[i]! + (coveredByReserve(i) ? reserve : 0)) / (30 + goal);
-      return kg > 0 && kg + grid <= min(1000, estimated + 1e-8);
+      return kg > 0 && kg + grid <= min(1000, estimates[i] + 1e-8);
     });
     if (canRaise) {
       endBridge();
@@ -401,13 +393,32 @@ class Exercise {
       return (0, Progression.stepTooLarge);
     }
     if (!log.weights.every((w) => w > 0)) return (0, Progression.limit);
-    if (reserve == 1 && targets.indexed.any((set) => !coveredByReserve(set.$1) && log.reps[set.$1]! <= set.$2)) {
+    if (reserve == 1 && targets.indexed.any((set) => !_coveredByReserve(log, set.$1) && log.reps[set.$1]! <= set.$2)) {
       return (0, Progression.limit);
     }
     a.bridgeFrom = base;
     reps++;
     if (setReps case final perSet?) setReps = [for (final target in perSet) target + 1];
     return (0, Progression.bridge);
+  }
+
+  /// The report belongs to the last set. It also covers sets no harder than that one (same or less weight and
+  /// target); a heavier set counts with no reserve, so only its own extra reps can carry the shared step (a heavy
+  /// triple is not raised on the reserve of a light set of eight after it).
+  bool _coveredByReserve(ExerciseLog log, int i) {
+    final targets = repsPerSet, last = targets.length - 1;
+    return log.weights[i] <= log.weights[last] && targets[i] <= targets[last];
+  }
+
+  /// The auto mode's estimate, per set: the load each recorded result supports for the goal the next weight must
+  /// carry (a range starts again at its bottom, a bridge at its original reps), kg × (30 + reps + reserve) /
+  /// (30 + goal), the reserve only where it covers the set. Every set done; strength with a load.
+  List<double> supportedLoads(ExerciseLog log, int reserve) {
+    final extra = reps - (state?.bridgeFrom ?? reps);
+    return [
+      for (final (i, target) in repsPerSet.indexed)
+        log.weights[i] * (30 + log.reps[i]! + (_coveredByReserve(log, i) ? reserve : 0)) / (30 + target - extra),
+    ];
   }
 
   /// Holding times: seconds don't fit the rep formula, so the time held over the original goal pays for the
@@ -563,6 +574,39 @@ String? cleanCue(String? text) {
   final t = text?.trim() ?? '';
   if (t.isEmpty) return null;
   return t.length > cueMaxLength ? t.substring(0, cueMaxLength).trimRight() : t;
+}
+
+/// What the progression of one exercise goes by, resolved as finishing does, see [Store.progressionInputs].
+typedef ProgressionInputs = ({bool badDay, bool pain, double step, LoadSource source});
+
+/// A worked-out preview: the plan entry as it stands, a copy of it as finishing would leave it, the decision that
+/// finishing would record, and the (scenario) log it went by. See [Store.previewProgression].
+typedef ProgressionPreview = ({Exercise plan, Exercise next, PlanDecision decision, ExerciseLog log});
+
+/// The one calculation finishing and every preview share: what [log] makes of [e], recorded as a [PlanDecision].
+/// Changes [e] (and nothing else: not [log], not the store); a preview passes a copy. A change of the plan made on
+/// purpose in the training applies once, a weight for today only holds it, else [Exercise.decide]. Null for cardio.
+PlanDecision? decideExercise(Exercise e, ExerciseLog log, ProgressionInputs inputs) {
+  if (e.cardio) return null;
+  final before = planTargetOf(e);
+  final Progression? why;
+  if (log.planWeights case final staged? when staged.length == e.sets) {
+    // Changed on purpose: that change, once, and no step on top of it this time.
+    e.setPlanWeights({for (final (i, kg) in staged.indexed) i: kg});
+    why = Progression.planEdited;
+  } else if (log.weightOverride) {
+    why = Progression.override; // today only: the plan stays as it was
+  } else {
+    why = e.decide(log, badDay: inputs.badDay, pain: inputs.pain, grid: inputs.step);
+  }
+  return PlanDecision(
+    before: before,
+    after: planTargetOf(e),
+    // The step the result went by: one set for the exercise or the training counts first, see [Exercise.decide].
+    step: validLoadStep(e.loadStep) ?? validLoadStep(log.loadStep) ?? validLoadStep(inputs.step) ?? 2.5,
+    stepSource: validLoadStep(e.loadStep) != null || validLoadStep(log.loadStep) != null ? LoadSource.set : inputs.source,
+    outcome: why,
+  );
 }
 
 /// What the auto mode remembers of an exercise between trainings.
@@ -1667,38 +1711,44 @@ class Store extends ChangeNotifier {
   Workout? _workoutOf(Session s) => workouts.where((x) => x.id == s.workoutId).firstOrNull;
 
   void _progress(Workout w, Session s) {
-    final bad = isBadDay(s), pain = s.tags.contains(painTag);
     for (final log in s.exercises) {
       final e = planEntryOf(w, s.exercises, log);
       log.progression = null;
       log.decision = null;
       // Skipped entirely (no time, no bar): not a miss, the plan stays.
       if (e == null || log.setsDone == 0) continue;
-      final (step, source) = loadStepOf(e);
-      final before = planTargetOf(e);
-      final Progression? why;
-      if (e.cardio) {
-        why = null;
-      } else if (log.planWeights case final staged? when staged.length == e.sets) {
-        // Changed on purpose: that change, once, and no step on top of it this time.
-        e.setPlanWeights({for (final (i, kg) in staged.indexed) i: kg});
-        why = Progression.planEdited;
-      } else if (log.weightOverride) {
-        why = Progression.override; // today only: the plan stays as it was
-      } else {
-        why = e.decide(log, badDay: bad, pain: pain, grid: step);
-      }
-      log.progression = e.auto ? why : null;
-      if (e.cardio) continue;
-      log.decision = PlanDecision(
-        before: before,
-        after: planTargetOf(e),
-        // The step the result went by: one set for the exercise or the training counts first, see [Exercise.decide].
-        step: validLoadStep(e.loadStep) ?? validLoadStep(log.loadStep) ?? validLoadStep(step) ?? 2.5,
-        stepSource: validLoadStep(e.loadStep) != null || validLoadStep(log.loadStep) != null ? LoadSource.set : source,
-        outcome: why,
-      );
+      final d = decideExercise(e, log, progressionInputs(s, e));
+      log.progression = e.auto ? d?.outcome : null;
+      log.decision = d;
     }
+  }
+
+  /// What the progression of [e] goes by in [s], resolved as finishing does: a bad day and pain from the tags, the
+  /// load step and where it comes from ([loadStepOf]).
+  ProgressionInputs progressionInputs(Session s, Exercise e) {
+    final (step, source) = loadStepOf(e);
+    return (badDay: isBadDay(s), pain: s.tags.contains(painTag), step: step, source: source);
+  }
+
+  /// What finishing [s] would make of [log]'s plan entry right now, worked out on deep copies by the same
+  /// calculation finishing runs ([decideExercise]) with the same inputs ([progressionInputs]). Nothing here changes:
+  /// no plan, no misses, no auto memory, no rest test, no save, no sync. [reps] and [rir] replace the log's for a
+  /// scenario ([rir] only with [setRir]); [plan] stands in for the plan entry (equipment previews). Null for an
+  /// exercise outside the plan and for cardio.
+  ProgressionPreview? previewProgression(Session s, ExerciseLog log,
+      {List<int?>? reps, int? rir, bool setRir = false, Exercise? plan, bool keepSessionStep = true}) {
+    final entry = planEntryOf(_workoutOf(s), s.exercises, log);
+    if (entry == null || entry.cardio || log.cardio) return null;
+    final next = (plan ?? entry).copy();
+    final j = log.toJson();
+    if (!keepSessionStep) j.remove('loadStep');
+    final scenario = ExerciseLog.fromJson(j);
+    if (reps != null) scenario.reps.setAll(0, reps.take(scenario.reps.length));
+    if (setRir) scenario.rir = rir;
+    if (scenario.setsDone == 0) return null;
+    final decision = decideExercise(next, scenario, progressionInputs(s, next));
+    if (decision == null) return null;
+    return (plan: entry, next: next, decision: decision, log: scenario);
   }
 
   /// The smallest step [e]'s weight can change by, in kg, and where it comes from: as set for the exercise
@@ -2357,7 +2407,9 @@ String rirLabel(int rir, {bool timed = false}) => rir == 0
     ? tr.rirLimit
     : timed
         ? tr.rirTimedLeft(rir >= 4 ? '4+' : '$rir')
-        : tr.rirLeft(rir >= 4 ? '4+' : '$rir');
+        : rir == 1
+            ? tr.rirLeftOne
+            : tr.rirLeft(rir >= 4 ? '4+' : '$rir');
 
 String setsLabel(List<int> reps, int? maxReps, {bool seconds = false}) {
   final range = maxReps == null ? '' : '–$maxReps';

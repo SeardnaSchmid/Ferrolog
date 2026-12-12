@@ -145,6 +145,7 @@ void main() {
     final f = pl.first;
     expect((f.type, f.title, f.evidence, f.fix), (FindingType.plateau, 'Schulterdrücken steht bei 42,5 kg', '3 Trainings ohne Steigerung', null));
     expect(f.why, '30.10.: 5 · 5 · 5 · 4 · 4\n1.11.: 5 · 5 · 4 · 4 · 3\n3.11.: 5 · 5 · 5 · 5 · 5 @ 40\n'
+        'Ziel in 3 der letzten 3 Trainings verfehlt.\n'
         'Zuletzt einen Satz leichter gemacht, das hält das Gewicht.\nAutomatischer Deload ist aus.');
     expect((f.source.view, f.source.dates.length), (StatsView.exercise, 3));
 
@@ -181,6 +182,52 @@ void main() {
     for (final s in [stuck(0, null), stuck(1, 1), stuck(null, null)]) {
       expect(plateau(s).advice, startsWith('Gewicht halten'), reason: 'once at the limit, or not answered');
     }
+  });
+
+  group('0.13 plateau causes from the record', () {
+    PlanDecision decided(Progression o, {double step = 5}) {
+      final t = (sets: 3, weight: 100.0, setWeights: null, reps: 5, setReps: null, maxReps: null, fails: 0, bridgeFrom: null);
+      return PlanDecision(before: t, after: t, step: step, stepSource: LoadSource.set, outcome: o);
+    }
+
+    List<Session> held(Workout w, Progression? o) => [
+          for (final d in [1, 3, 5]) at(w, d)..exercises.single.decision = o == null ? null : decided(o),
+        ];
+
+    Finding? plateau(List<Session> s, Workout w) =>
+        findings(s, [w], now).where((f) => f.type == FindingType.plateau).firstOrNull;
+
+    test('the load step held it: an equipment limit, not a loss of strength', () {
+      final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, loadStep: 5)]);
+      final f = plateau(held(w, Progression.stepTooLarge), w)!;
+      expect(f.why, contains('3 von 3 Mal gehalten, weil der nächste Schritt (5 kg) größer war'));
+      expect(f.why, contains('kein Kraftverlust'));
+      expect(f.advice, startsWith('Prüfe Schritt und Scheiben'));
+      expect(f.source.dates.length, 3, reason: 'links the trainings');
+      expect(f.why, isNot(contains('Deload')), reason: 'nothing about deloads or fatigue');
+    });
+
+    test('the reserve left open in the auto mode', () {
+      final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, auto: true)]);
+      final f = plateau(held(w, Progression.reserveNeeded), w)!;
+      expect(f.why, contains('Reserve in 3 der letzten 3 Trainings nicht beantwortet'));
+      expect(f.advice, startsWith('Beantworte nach dem letzten Satz'));
+    });
+
+    test('the increase switched off on purpose: its own title, ranked last, dismissable', () {
+      final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, up: false)]);
+      final f = plateau(held(w, Progression.limit), w)!;
+      expect((f.title, f.weight), ('Kniebeuge bleibt bei 100 kg', 0.0));
+      expect(f.why, contains('Die Steigerung ist für diese Übung ausgeschaltet.'));
+      expect(findings(held(w, Progression.limit), [w], now, snoozed: {f.id: now.add(const Duration(days: 7))})
+          .where((x) => x.type == FindingType.plateau), isEmpty);
+    });
+
+    test('every target met with the increase on: no evidence, no finding', () {
+      final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5)]);
+      expect(plateau(held(w, null), w), isNull);
+      expect(plateauCause(w.exercises.single, [for (final s in held(w, Progression.up)) s.exercises.single], 100), isNull);
+    });
   });
 
   test('weekly goal comes first; positives of the last training fill the lines below', () {

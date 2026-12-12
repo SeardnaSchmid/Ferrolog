@@ -17,6 +17,8 @@ import 'timing.dart';
 import 'training_pulse.dart';
 import 'edit.dart';
 import 'loading.dart';
+import 'next_target.dart';
+import 'next_target_sheet.dart';
 import 'units.dart';
 
 final _activeTrainingPulse = TrainingPulse(
@@ -30,6 +32,10 @@ const _secondsPerBeatDrop = 4;
 /// How often the page built its previous results from the history (see [lastResults]); for tests.
 @visibleForTesting
 int lastResultLookups = 0;
+
+/// How often the page worked out a line "Nächstes Mal" (see [nextTargetOf]); for tests.
+@visibleForTesting
+int nextTargetLookups = 0;
 
 bool get simulatedPulseEnabled => prefs.getBool('demo.simulatedPulse') ?? false;
 
@@ -106,6 +112,38 @@ class _SessionPageState extends State<SessionPage> {
     final map = lastResults(store, s);
     _last = (store.revision, map);
     return map;
+  }
+
+  /// Each exercise's line "Nächstes Mal", worked out again only when something it goes by changed: the sets, the
+  /// weights, the reserve, a weight for today or for the plan, the tags, the stored plan and history
+  /// ([Store.revision]), the unit or the language; never on a tick or a pulse sample.
+  final _next = <ExerciseLog, (String, NextTarget?)>{};
+  NextTarget? nextOf(ExerciseLog log) {
+    final key = '${store.revision}|${log.reps}|${log.weights}|${log.rir}|${log.weightOverride}|${log.planWeights}|'
+        '${s.tags}|${unit.value}|${appLocale.languageCode}|${s.exercises.length}';
+    if (_next[log] case (final k, final n) when k == key) return n;
+    nextTargetLookups++;
+    final n = nextTargetOf(store, s, log, stepKept: stepHintKept(log.name));
+    _next[log] = (key, n);
+    return n;
+  }
+
+  /// "Ausrüstung prüfen", confirmed: the exercise takes the step of its plates in every workout, and so does this
+  /// training (its own copy of the step goes).
+  Future<void> usePlatesStep(ExerciseLog log) async {
+    dropUndo();
+    await store.updateExercise(log.name, (e) => e.loadStep = null);
+    if (!mounted || !s.exercises.contains(log)) return;
+    final fresh = ExerciseLog.fromJson(log.toJson()..remove('loadStep'));
+    setState(() {
+      if (rirAsk == log) rirAsk = fresh;
+      replaceLog(log, [fresh]);
+    });
+    await store.saveActive(s);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr.reviewApplied(weightLabel(store.loadStepOf(planOf(fresh) ?? exerciseOf(fresh)).$1)))));
+    }
   }
 
   /// Exercises whose previous result is opened to the single sets.
@@ -1217,40 +1255,49 @@ class _SessionPageState extends State<SessionPage> {
   /// next set tapped (or ignoring it) answers nothing.
   Widget _rirQuestion(ExerciseLog log, ColorScheme c) => Padding(
     padding: const EdgeInsets.only(top: 10),
-    child: Row(
-      children: [
-        Text(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final label = Text(
           tr.rirQuestion,
           style: TextStyle(fontSize: 13, color: c.onSurfaceVariant),
-        ),
-        const SizedBox(width: 10),
-        for (final n in const [0, 1, 2, 3, 4]) ...[
-          if (n > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Material(
-              color: c.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
+        );
+        final buttons = [
+          for (final n in const [0, 1, 2, 3, 4]) ...[
+            if (n > 0) const SizedBox(width: 6),
+            Expanded(
+              child: Material(
+                color: c.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(14),
-                onTap: () => answerRir(log, n),
-                child: SizedBox(
-                  height: 36,
-                  child: Center(
-                    child: Text(
-                      n == 4 ? '4+' : '$n',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: c.onSurface,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => answerRir(log, n),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    child: Center(
+                      child: Text(
+                        n == 4 ? '4+' : '$n',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: c.onSurface,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
-      ],
+          ],
+        ];
+        // Narrow screen or large text: the question above the answers, so neither is cut off.
+        final stacked = box.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(1) > 1.2;
+        return stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [label, const SizedBox(height: 6), Row(children: buttons)],
+              )
+            : Row(children: [label, const SizedBox(width: 10), ...buttons]);
+      },
     ),
   );
 
@@ -1357,6 +1404,45 @@ class _SessionPageState extends State<SessionPage> {
     );
   }
 
+  /// What finishing would do to the plan, under the previous result: one line, the inputs and the reason on a tap.
+  /// A hint about the load step marks the line ([NextTarget.stepHint]).
+  Widget _nextLine(ExerciseLog log, NextTarget n, TextStyle muted, ColorScheme c) => Semantics(
+        label: n.line,
+        excludeSemantics: true,
+        button: true,
+        onTap: () => openNext(log, n),
+        child: InkWell(
+          key: Key('next:${log.name}'),
+          onTap: () => openNext(log, n),
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                Icon(n.hold ? Icons.pause_circle_outline : Icons.trending_up, size: 14, color: c.onSurfaceVariant),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(n.short, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+                ),
+                if (n.stepHint != null) ...[
+                  const SizedBox(width: 4),
+                  Icon(Icons.fitness_center, size: 14, color: c.tertiary),
+                ],
+                Icon(Icons.chevron_right, size: 14, color: c.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  void openNext(ExerciseLog log, NextTarget n) => showNextTargetSheet(
+        context,
+        session: s,
+        log: log,
+        next: n,
+        onUsePlatesStep: () => usePlatesStep(log),
+      );
+
   /// One exercise as a card; the current one outlined and tinted like the running training on the overview.
   /// A done one folds to its name and result ([folded]); the next one is named.
   Widget _exerciseCard(
@@ -1423,7 +1509,8 @@ class _SessionPageState extends State<SessionPage> {
                             ].join(' · '),
                       style: muted,
                     ),
-                    if (log.cardio
+                    // Before the first set the line "Nächstes Mal" says what the range takes; then the live count.
+                    if (log.cardio || (log.setsDone == 0 && nextOf(log) != null)
                             ? null
                             : rangeProgress(
                                 log,
@@ -1445,6 +1532,7 @@ class _SessionPageState extends State<SessionPage> {
                     if (planOf(log)?.cue case final cue?) _cueLine(log, cue, muted, c),
                     if (log.setsDone < log.reps.length || touched == log)
                       if (lastByName[log.name] case final last?) _lastLine(last, muted, c),
+                    if (log.cardio ? null : nextOf(log) case final n?) _nextLine(log, n, muted, c),
                   ],
                 ),
               ),

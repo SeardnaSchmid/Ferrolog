@@ -3194,5 +3194,359 @@
     }
   },
   "semExpand": "Aufklappen",
-  "semCollapse": "Zuklappen"
+  "semCollapse": "Zuklappen",
+  "nextLine": "Nächstes Mal · {target}",
+  "@nextLine": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "nextHold": "Halten · {reason}",
+  "@nextHold": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "nextIf": "{line}, wenn {condition}",
+  "@nextIf": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "condition": {
+        "type": "String"
+      }
+    }
+  },
+  "nextIfAll": "alle Sätze {reps} schaffen",
+  "@nextIfAll": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "nextIfTargets": "alle Sätze ihr Ziel schaffen",
+  "nextWithReserve": "{goal}, mit {reserve}",
+  "@nextWithReserve": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "reserve": {
+        "type": "String"
+      }
+    }
+  },
+  "nextReserveOpen": "Reserve offen · {target} bei {reserve}, sonst halten",
+  "@nextReserveOpen": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "reserve": {
+        "type": "String"
+      }
+    }
+  },
+  "nextTodayOnly": "Nur heute · der Plan bleibt bei {target}",
+  "@nextTodayOnly": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "nextNotInPlan": "Nicht im Plan · der Plan bleibt unverändert",
+  "nextNotInPlanDetail": "Getauscht oder hinzugefügt: diese Übung verändert keinen Plan. Nächstes Mal steht wieder der Plan an.",
+  "nextHoldStep": "die kleinste mögliche Steigerung ist {step}",
+  "@nextHoldStep": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "nextHoldAssistance": "weniger Unterstützung geht nicht",
+  "nextHoldNoReserve": "beim letzten Satz keine Wdh. übrig",
+  "nextHoldOff": "Steigerung ist ausgeschaltet",
+  "nextHoldRange": "erst mehr Wdh., bis {top}",
+  "@nextHoldRange": {
+    "placeholders": {
+      "top": {
+        "type": "int"
+      }
+    }
+  },
+  "nextHoldMissCount": "Ziel verfehlt, {fails} von {of} bis zur Entlastung",
+  "@nextHoldMissCount": {
+    "placeholders": {
+      "fails": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "nextHoldMiss": "Ziel verfehlt",
+  "nextHoldBadDay": "schlechter Tag, zählt nicht als verfehlt",
+  "nextHoldPain": "Schmerzen notiert, das Gewicht bleibt",
+  "nextHoldLighter": "ein Satz war leichter als geplant",
+  "nextHoldFewer": "nicht alle Sätze gemacht",
+  "nextHoldReserve": "bis die Reserve beantwortet ist",
+  "nextHoldToday": "Gewicht nur für heute geändert",
+  "nextHoldLimit": "kein nächster Schritt",
+  "nextSheetTitle": "Nächstes Mal",
+  "nextDetailCurrent": "Ziel jetzt: {target}",
+  "@nextDetailCurrent": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "nextDetailAssumed": "Angenommen: alle offenen Sätze schaffen ihr Ziel.",
+  "nextDetailAssumedTop": "Angenommen: alle offenen Sätze schaffen {top}.",
+  "@nextDetailAssumedTop": {
+    "placeholders": {
+      "top": {
+        "type": "int"
+      }
+    }
+  },
+  "nextDetailInputs": "Grundlage: {inputs}",
+  "@nextDetailInputs": {
+    "placeholders": {
+      "inputs": {
+        "type": "String"
+      }
+    }
+  },
+  "nextDetailReserveAssumed": "angenommen {reserve}",
+  "@nextDetailReserveAssumed": {
+    "placeholders": {
+      "reserve": {
+        "type": "String"
+      }
+    }
+  },
+  "nextDetailReason": "Warum: {reason}",
+  "@nextDetailReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "nextDetailIf": "Alle Sätze mit {reps}: {result}",
+  "@nextDetailIf": {
+    "placeholders": {
+      "reps": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "nextDetailTodayOnly": "Das Gewicht ist nur für heute geändert; der Plan bleibt unverändert.",
+  "nextDetailNoPromise": "So würde sich der Plan bewegen – keine Vorhersage deiner Leistung.",
+  "nextEstimateAbove": "Geschätzte Last für {reps} Wdh.: {estimate} · {next} liegt darüber",
+  "@nextEstimateAbove": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "estimate": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "nextEstimateFits": "Geschätzte Last für {reps} Wdh.: {estimate} · {next} passt",
+  "@nextEstimateFits": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "estimate": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "nextExploreRir": "Reserve durchspielen (wird nicht gespeichert)",
+  "nextStepRepeated": "Zweimal in Folge vom Schritt {step} gehalten ({dates}), nicht von der Kraft.",
+  "@nextStepRepeated": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "nextStepConflict": "Der eingestellte Schritt {step} passt nicht zu deinen Scheiben ({plates} je Paar).",
+  "@nextStepConflict": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "plates": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewEquipment": "Ausrüstung prüfen",
+  "reviewTitle": "Ausrüstung · {name}",
+  "@reviewTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewAlternative": "Aus deinen Scheiben: {step}",
+  "@reviewAlternative": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewPreview": "Nächstes Mal damit: {result}",
+  "@reviewPreview": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewNoAlternative": "Deine gespeicherte Ausrüstung erlaubt keinen kleineren Schritt. Wenn das so ist, lass den Plan so – die Wiederholungen steigen weiter.",
+  "reviewUse": "Schritt {step} nutzen",
+  "@reviewUse": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewConfirm": "Für {name} in allen Workouts den Schritt aus den Scheiben ({step}) nutzen? Das laufende Training nutzt ihn auch.",
+  "@reviewConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewKeep": "Plan so lassen",
+  "reviewApplied": "Schritt {step} aus den Scheiben",
+  "@reviewApplied": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "plateauCauseStep": "{n} von 3 Mal gehalten, weil der nächste Schritt ({step}) größer war, als das Ergebnis trägt – kein Kraftverlust.",
+  "@plateauCauseStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "plateauCauseReserve": "Reserve in {n} der letzten 3 Trainings nicht beantwortet; der Automatik-Modus hält ohne sie.",
+  "@plateauCauseReserve": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "plateauCauseMissed": "Ziel in {n} der letzten 3 Trainings verfehlt.",
+  "@plateauCauseMissed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "plateauCauseOff": "Die Steigerung ist für diese Übung ausgeschaltet.",
+  "plateauCauseUnclear": "Die aufgezeichneten Trainings zeigen keinen klaren Grund.",
+  "plateauAdviceStep": "Prüfe Schritt und Scheiben in der Übung. Gibt dein Studio nichts Kleineres her, lass den Plan so.",
+  "plateauAdviceReserve": "Beantworte nach dem letzten Satz, wie viele Wdh. noch gingen – der Automatik-Modus braucht das zum Steigern.",
+  "plateauAdviceOff": "Absichtlich? Dann blende das aus. Sonst schalte die Steigerung in der Übung ein.",
+  "plateauTitleOff": "{name} bleibt bei {weight}",
+  "@plateauTitleOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "nextEvenIf": "{line}, auch wenn {condition}",
+  "@nextEvenIf": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "condition": {
+        "type": "String"
+      }
+    }
+  },
+  "nextIncrementNoFit": "Steigerung {increment} passt nicht zum Schritt {step}.",
+  "@nextIncrementNoFit": {
+    "placeholders": {
+      "increment": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "rirLeftOne": "1 Wdh. Reserve",
+  "nextShortAt": "{line} bei {sets}",
+  "@nextShortAt": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "sets": {
+        "type": "String"
+      }
+    }
+  },
+  "nextReserveOpenShort": "Reserve offen · {target} bei {reserve}",
+  "@nextReserveOpenShort": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "reserve": {
+        "type": "String"
+      }
+    }
+  }
 }

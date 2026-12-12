@@ -9,6 +9,7 @@ import 'language.dart';
 import 'live_logging.dart';
 import 'main.dart';
 import 'model.dart';
+import 'next_target.dart' show planTargetLabel;
 import 'pulse_chart.dart';
 import 'pulse_compare.dart';
 import 'pulse_reaction_card.dart';
@@ -741,13 +742,9 @@ class _RirRecoveryState extends State<_RirRecovery> {
 
 bool _noWeight(PlanTarget t) => (t.setWeights ?? [t.weight]).every((w) => w == 0);
 
-/// A plan target: "3×5 mit 80 kg", per set "5/5/3 mit 80/80/70 kg", without weight "3×8".
-String _targetLabel(PlanTarget t, {required bool timed}) {
-  final sets = setsLabel(t.setReps ?? List.filled(t.sets, t.reps), t.maxReps, seconds: timed);
-  final kg = t.setWeights ?? [t.weight];
-  if (kg.every((w) => w == 0)) return sets;
-  return tr.decisionTarget(sets, kg.toSet().length == 1 ? weightLabel(kg.first) : '${kg.map(weightNum).join('/')} $unitLabel');
-}
+/// A plan target: "3×5 mit 80 kg", per set "5/5/3 mit 80/80/70 kg", without weight "3×8", assistance "3×5 · 10 kg
+/// Unterstützung" (never a negative load).
+String _targetLabel(PlanTarget t, {required bool timed}) => planTargetLabel(t, timed: timed, full: true);
 
 String _sourceLabel(LoadSource source) => switch (source) {
       LoadSource.set => tr.loadSourceSet,

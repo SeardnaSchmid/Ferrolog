@@ -3458,4 +3458,268 @@ class L10nDe extends L10n {
 
   @override
   String get semCollapse => 'Zuklappen';
+
+  @override
+  String nextLine(String target) {
+    return 'Nächstes Mal · $target';
+  }
+
+  @override
+  String nextHold(String reason) {
+    return 'Halten · $reason';
+  }
+
+  @override
+  String nextIf(String line, String condition) {
+    return '$line, wenn $condition';
+  }
+
+  @override
+  String nextIfAll(int reps) {
+    return 'alle Sätze $reps schaffen';
+  }
+
+  @override
+  String get nextIfTargets => 'alle Sätze ihr Ziel schaffen';
+
+  @override
+  String nextWithReserve(String goal, String reserve) {
+    return '$goal, mit $reserve';
+  }
+
+  @override
+  String nextReserveOpen(String target, String reserve) {
+    return 'Reserve offen · $target bei $reserve, sonst halten';
+  }
+
+  @override
+  String nextTodayOnly(String target) {
+    return 'Nur heute · der Plan bleibt bei $target';
+  }
+
+  @override
+  String get nextNotInPlan => 'Nicht im Plan · der Plan bleibt unverändert';
+
+  @override
+  String get nextNotInPlanDetail =>
+      'Getauscht oder hinzugefügt: diese Übung verändert keinen Plan. Nächstes Mal steht wieder der Plan an.';
+
+  @override
+  String nextHoldStep(String step) {
+    return 'die kleinste mögliche Steigerung ist $step';
+  }
+
+  @override
+  String get nextHoldAssistance => 'weniger Unterstützung geht nicht';
+
+  @override
+  String get nextHoldNoReserve => 'beim letzten Satz keine Wdh. übrig';
+
+  @override
+  String get nextHoldOff => 'Steigerung ist ausgeschaltet';
+
+  @override
+  String nextHoldRange(int top) {
+    return 'erst mehr Wdh., bis $top';
+  }
+
+  @override
+  String nextHoldMissCount(int fails, int of) {
+    return 'Ziel verfehlt, $fails von $of bis zur Entlastung';
+  }
+
+  @override
+  String get nextHoldMiss => 'Ziel verfehlt';
+
+  @override
+  String get nextHoldBadDay => 'schlechter Tag, zählt nicht als verfehlt';
+
+  @override
+  String get nextHoldPain => 'Schmerzen notiert, das Gewicht bleibt';
+
+  @override
+  String get nextHoldLighter => 'ein Satz war leichter als geplant';
+
+  @override
+  String get nextHoldFewer => 'nicht alle Sätze gemacht';
+
+  @override
+  String get nextHoldReserve => 'bis die Reserve beantwortet ist';
+
+  @override
+  String get nextHoldToday => 'Gewicht nur für heute geändert';
+
+  @override
+  String get nextHoldLimit => 'kein nächster Schritt';
+
+  @override
+  String get nextSheetTitle => 'Nächstes Mal';
+
+  @override
+  String nextDetailCurrent(String target) {
+    return 'Ziel jetzt: $target';
+  }
+
+  @override
+  String get nextDetailAssumed =>
+      'Angenommen: alle offenen Sätze schaffen ihr Ziel.';
+
+  @override
+  String nextDetailAssumedTop(int top) {
+    return 'Angenommen: alle offenen Sätze schaffen $top.';
+  }
+
+  @override
+  String nextDetailInputs(String inputs) {
+    return 'Grundlage: $inputs';
+  }
+
+  @override
+  String nextDetailReserveAssumed(String reserve) {
+    return 'angenommen $reserve';
+  }
+
+  @override
+  String nextDetailReason(String reason) {
+    return 'Warum: $reason';
+  }
+
+  @override
+  String nextDetailIf(String reps, String result) {
+    return 'Alle Sätze mit $reps: $result';
+  }
+
+  @override
+  String get nextDetailTodayOnly =>
+      'Das Gewicht ist nur für heute geändert; der Plan bleibt unverändert.';
+
+  @override
+  String get nextDetailNoPromise =>
+      'So würde sich der Plan bewegen – keine Vorhersage deiner Leistung.';
+
+  @override
+  String nextEstimateAbove(int reps, String estimate, String next) {
+    return 'Geschätzte Last für $reps Wdh.: $estimate · $next liegt darüber';
+  }
+
+  @override
+  String nextEstimateFits(int reps, String estimate, String next) {
+    return 'Geschätzte Last für $reps Wdh.: $estimate · $next passt';
+  }
+
+  @override
+  String get nextExploreRir => 'Reserve durchspielen (wird nicht gespeichert)';
+
+  @override
+  String nextStepRepeated(String step, String dates) {
+    return 'Zweimal in Folge vom Schritt $step gehalten ($dates), nicht von der Kraft.';
+  }
+
+  @override
+  String nextStepConflict(String step, String plates) {
+    return 'Der eingestellte Schritt $step passt nicht zu deinen Scheiben ($plates je Paar).';
+  }
+
+  @override
+  String get reviewEquipment => 'Ausrüstung prüfen';
+
+  @override
+  String reviewTitle(String name) {
+    return 'Ausrüstung · $name';
+  }
+
+  @override
+  String reviewAlternative(String step) {
+    return 'Aus deinen Scheiben: $step';
+  }
+
+  @override
+  String reviewPreview(String result) {
+    return 'Nächstes Mal damit: $result';
+  }
+
+  @override
+  String get reviewNoAlternative =>
+      'Deine gespeicherte Ausrüstung erlaubt keinen kleineren Schritt. Wenn das so ist, lass den Plan so – die Wiederholungen steigen weiter.';
+
+  @override
+  String reviewUse(String step) {
+    return 'Schritt $step nutzen';
+  }
+
+  @override
+  String reviewConfirm(String name, String step) {
+    return 'Für $name in allen Workouts den Schritt aus den Scheiben ($step) nutzen? Das laufende Training nutzt ihn auch.';
+  }
+
+  @override
+  String get reviewKeep => 'Plan so lassen';
+
+  @override
+  String reviewApplied(String step) {
+    return 'Schritt $step aus den Scheiben';
+  }
+
+  @override
+  String plateauCauseStep(int n, String step) {
+    return '$n von 3 Mal gehalten, weil der nächste Schritt ($step) größer war, als das Ergebnis trägt – kein Kraftverlust.';
+  }
+
+  @override
+  String plateauCauseReserve(int n) {
+    return 'Reserve in $n der letzten 3 Trainings nicht beantwortet; der Automatik-Modus hält ohne sie.';
+  }
+
+  @override
+  String plateauCauseMissed(int n) {
+    return 'Ziel in $n der letzten 3 Trainings verfehlt.';
+  }
+
+  @override
+  String get plateauCauseOff =>
+      'Die Steigerung ist für diese Übung ausgeschaltet.';
+
+  @override
+  String get plateauCauseUnclear =>
+      'Die aufgezeichneten Trainings zeigen keinen klaren Grund.';
+
+  @override
+  String get plateauAdviceStep =>
+      'Prüfe Schritt und Scheiben in der Übung. Gibt dein Studio nichts Kleineres her, lass den Plan so.';
+
+  @override
+  String get plateauAdviceReserve =>
+      'Beantworte nach dem letzten Satz, wie viele Wdh. noch gingen – der Automatik-Modus braucht das zum Steigern.';
+
+  @override
+  String get plateauAdviceOff =>
+      'Absichtlich? Dann blende das aus. Sonst schalte die Steigerung in der Übung ein.';
+
+  @override
+  String plateauTitleOff(String name, String weight) {
+    return '$name bleibt bei $weight';
+  }
+
+  @override
+  String nextEvenIf(String line, String condition) {
+    return '$line, auch wenn $condition';
+  }
+
+  @override
+  String nextIncrementNoFit(String increment, String step) {
+    return 'Steigerung $increment passt nicht zum Schritt $step.';
+  }
+
+  @override
+  String get rirLeftOne => '1 Wdh. Reserve';
+
+  @override
+  String nextShortAt(String line, String sets) {
+    return '$line bei $sets';
+  }
+
+  @override
+  String nextReserveOpenShort(String target, String reserve) {
+    return 'Reserve offen · $target bei $reserve';
+  }
 }
