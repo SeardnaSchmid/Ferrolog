@@ -15,6 +15,7 @@ import 'body_shapes.dart';
 import 'derived.dart';
 import 'edit.dart';
 import 'edit_session.dart';
+import 'history_groups.dart';
 import 'language.dart';
 import 'model.dart';
 import 'muscles.dart';
@@ -46,6 +47,7 @@ Future<void> main() async {
   prefs = await SharedPreferences.getInstance();
   loadBalanceGuides();
   weeklyGoal.value = prefs.getInt('streak.perWeek') ?? 3;
+  await historyGroups.load();
   language.value = languageFromSetting(prefs.getString('language'));
   await initializeDateFormatting();
   unit.value = unitFromSetting(prefs.getString('unit'), WidgetsBinding.instance.platformDispatcher.locale.countryCode);
@@ -78,7 +80,7 @@ String analysisPrompt([Locale? locale]) {
         'bei Bedarf daran.\n\n'
         '## Schritt 1: Analyse (jetzt)\n'
         '1. Kurzer Überblick: Frequenz, Volumen, welche Übungen steigen, welche stagnieren oder Rückschritte haben.\n'
-        '2. Auffälligkeiten: Plateaus, Ungleichgewichte (balance90d), vernachlässigte Muskeln, Zusammenhänge mit '
+        '2. Auffälligkeiten: Plateaus und Kraftverlauf (strength90d), Ungleichgewichte (balance28d), vernachlässigte Muskeln, Zusammenhänge mit '
         'Stimmung, Notizen und Umständen (tags), etwa Schlaf oder Stress.\n'
         'In diesem Schritt keine Planänderungen. Hör nach der Analyse auf, frag mich „Soll ich dir eine Optimierung '
         'deines Trainingsplans vorschlagen?“ und warte auf meine Antwort.\n\n'
@@ -100,7 +102,7 @@ String analysisPrompt([Locale? locale]) {
         'against it where needed.\n\n'
         '## Step 1: analysis (now)\n'
         '1. Short overview: frequency, volume, which exercises are going up, which are stuck or going backwards.\n'
-        '2. Things that stand out: plateaus, imbalances (balance90d), neglected muscles, links with mood, notes and '
+        '2. Things that stand out: plateaus and strength trend (strength90d), imbalances (balance28d), neglected muscles, links with mood, notes and '
         'circumstances (tags), such as sleep or stress.\n'
         'No plan changes in this step. Stop after the analysis, ask me "Shall I suggest an optimised training plan?" '
         'and wait for my answer.\n\n'
@@ -1413,6 +1415,20 @@ class _HistoryListState extends State<HistoryList> {
 
   static bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
+  void _changed() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    historyGroups.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    historyGroups.removeListener(_changed);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (store.sessions.isEmpty) return Center(child: Text(tr.noTrainingsYet));
@@ -1474,6 +1490,83 @@ class _HistoryListState extends State<HistoryList> {
             ),
           ),
         ),
+      );
+    }
+
+    // Same-day parts of one workout the user combined: shown under one header, still saved one by one.
+    final groups = historyGroups.live(store.sessions);
+    final groupOf = {for (final g in groups) for (final m in g) m.id: g};
+    final groupAt = <String, List<Session>>{}; // header above the group's first card shown
+    final combineAt = <String, List<Session>>{}; // offer above the first of same-day parts
+    final seen = <List<Session>>{};
+    for (final s in shown) {
+      if (groupOf[s.id] case final g? when seen.add(g)) groupAt[s.id] = g;
+    }
+    for (final parts in combinable(shown, groups)) {
+      combineAt[shown.firstWhere(parts.contains).id] = parts;
+    }
+
+    Widget card(Session s) => OverviewCard(
+        title: s.workoutName,
+        subtitle: dayLabel(s.date),
+        rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, null, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
+        perSet: true,
+        timed: {for (final l in s.exercises) if (l.timed) l.name},
+        // Time taken and the reserve answered after the last set.
+        detail: (name) => switch ([
+          ?timeTaken(s, name),
+          if (s.exercises.where((l) => l.name == name).firstOrNull case final log? when log.rir != null)
+            rirLabel(log.rir!, timed: log.timed),
+        ]) {
+          [] => null,
+          final parts => Text(parts.join(' · '), style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
+        },
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecapPage(s))),
+        footer: [
+          if (s.mood case final m?) const ['😣', '😐', '😄'][m - 1],
+          if (s.bodyWeight case final kg?) weightLabel(kg),
+          for (final t in s.tags) '${noteTags[t] ?? ''} ${tagLabel(t)}'.trim(),
+          if (s.note case final n?) '„$n“',
+        ].join(' · '),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: tr.edit,
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditSessionPage(s))),
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: tr.delete,
+            onPressed: () async {
+              final ok = await confirm(
+                  context,
+                  tr.deleteTrainingAsk(dateLabel(s.date)) + (store.movesPlan(s) ? tr.deleteTrainingMovesPlan : ''));
+              if (ok) store.deleteSession(s);
+            },
+          ),
+        ],
+      );
+
+    Widget groupHeader(List<Session> g) {
+      final total = groupDuration(g);
+      return Container(
+        margin: const EdgeInsets.only(top: 8, bottom: 2),
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        decoration: BoxDecoration(color: c.surfaceContainerHigh, borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          Icon(Icons.link, size: 20, color: c.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${g.first.workoutName} · ${tr.combinedHeader(g.length)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(
+                  [timeRanges(g), total == null ? tr.combinedOverlap : durationLabel(total)].join(' · '),
+                  style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
+            ]),
+          ),
+          TextButton(onPressed: () => historyGroups.split(g), child: Text(tr.ungroup)),
+        ]),
       );
     }
 
@@ -1559,54 +1652,70 @@ class _HistoryListState extends State<HistoryList> {
             ),
         SectionHeader(
           day == null
-              ? tr.trainingsInMonth(tr.trainingsCount(inMonth.length), monthLabel(month))
-              : dayLabel(day!),
+              ? tr.trainingsInMonth(
+                  tr.trainingsOnDays(tr.trainingsCount(inMonth.length), {for (final s in inMonth) dayKey(s.date)}.length),
+                  monthLabel(month))
+              : '${dayLabel(day!)} · ${tr.trainingsCount(shown.length)}',
           '',
         ),
-        for (final s in shown)
-          OverviewCard(
-            title: s.workoutName,
-            subtitle: dayLabel(s.date),
-            rows: [for (final l in s.exercises) (l.name, l.weights, l.reps, l.targets, null, l.cardio ? l.km ?? l.targetKm : null, l.cardio)],
-            perSet: true,
-            timed: {for (final l in s.exercises) if (l.timed) l.name},
-            // Time taken and the reserve answered after the last set.
-            detail: (name) => switch ([
-              ?timeTaken(s, name),
-              if (s.exercises.where((l) => l.name == name).firstOrNull case final log? when log.rir != null)
-                rirLabel(log.rir!, timed: log.timed),
-            ]) {
-              [] => null,
-              final parts => Text(parts.join(' · '), style: TextStyle(fontSize: 12, color: c.onSurfaceVariant)),
-            },
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecapPage(s))),
-            footer: [
-              if (s.mood case final m?) const ['😣', '😐', '😄'][m - 1],
-              if (s.bodyWeight case final kg?) weightLabel(kg),
-              for (final t in s.tags) '${noteTags[t] ?? ''} ${tagLabel(t)}'.trim(),
-              if (s.note case final n?) '„$n“',
-            ].join(' · '),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.edit_outlined),
-                tooltip: tr.edit,
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditSessionPage(s))),
+        for (final s in shown) ...[
+          if (combineAt[s.id] case final members?)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.merge_type),
+                label: Text(tr.combineInHistory),
+                onPressed: () => combineDialog(context, members),
               ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: tr.delete,
-                onPressed: () async {
-                  final ok = await confirm(
-                      context,
-                      tr.deleteTrainingAsk(dateLabel(s.date)) + (store.movesPlan(s) ? tr.deleteTrainingMovesPlan : ''));
-                  if (ok) store.deleteSession(s);
-                },
-              ),
-            ],
-          ),
+            ),
+          if (groupAt[s.id] case final g?) groupHeader(g),
+          if (groupOf.containsKey(s.id))
+            Padding(padding: const EdgeInsets.only(left: 14), child: card(s))
+          else
+            card(s),
+        ],
       ],
     );
   }
+}
+
+(int, int, int) dayKey(DateTime d) => (d.year, d.month, d.day);
+
+String hourMinute(DateTime d) => DateFormat.Hm(appLocale.languageCode).format(d.toLocal());
+
+/// "9:00–9:40, 10:05–10:30"; a part without an end shows its start only.
+String timeRanges(List<Session> parts) => [
+      for (final s in parts) s.finishedAt == null ? hourMinute(s.date) : '${hourMinute(s.date)}–${hourMinute(s.finishedAt!)}',
+    ].join(', ');
+
+/// Preview of the parts, their times and what was done in all, then the user confirms.
+Future<void> combineDialog(BuildContext context, List<Session> parts) async {
+  final total = groupDuration(parts);
+  final small = TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(tr.combineTitle(parts.first.workoutName)),
+      content: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          for (final s in parts)
+            Text('${s.finishedAt == null ? hourMinute(s.date) : '${hourMinute(s.date)}–${hourMinute(s.finishedAt!)}'}'
+                ' · ${tr.exercisesCount(s.exercises.length)}'),
+          Text(total == null ? tr.combinedOverlap : durationLabel(total), style: small),
+          const Divider(height: 20),
+          for (final t in groupTotals(parts))
+            Text([t.name, tr.setsCount(t.sets), if (!t.cardio && t.volume > 0) volumeLabel(t.volume)].join(' · ')),
+          const SizedBox(height: 12),
+          Text(tr.combineNote, style: small),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr.combineConfirm)),
+      ],
+    ),
+  );
+  if (ok == true) await historyGroups.combine(parts);
 }
 
 Future<bool> confirm(BuildContext context, String question) async =>

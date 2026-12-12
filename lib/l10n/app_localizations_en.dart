@@ -421,8 +421,14 @@ class L10nEn extends L10n {
   }
 
   @override
-  String streakTooltip(Object weeks, Object goal) {
-    return 'Trained at least $goal× a week for $weeks in a row';
+  String streakTooltip(Object weeks, int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal workouts',
+      one: '1 workout',
+    );
+    return 'At least $_temp0 a week for $weeks in a row';
   }
 
   @override
@@ -440,28 +446,40 @@ class L10nEn extends L10n {
   String get noTrainingsYet => 'No workouts logged yet.';
 
   @override
-  String streakGoal(Object goal) {
-    return 'Goal: $goal× a week';
+  String streakGoal(int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal workouts',
+      one: '1 workout',
+    );
+    return 'Goal: $_temp0 a week';
   }
 
   @override
-  String streakWeeks(Object weeks, Object goal) {
-    return '$weeks in a row · $goal× a week';
+  String streakWeeks(Object weeks, int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal workouts',
+      one: '1 workout',
+    );
+    return '$weeks in a row · $_temp0 a week';
   }
 
   @override
   String streakWeekDone(Object done, Object goal) {
-    return 'This week done ($done/$goal). Keep it up!';
+    return 'This week done ($done/$goal workouts). Keep it up!';
   }
 
   @override
   String streakWeekOpen(Object done, Object goal, Object left) {
-    return 'This week $done/$goal · $left to go';
+    return 'This week $done/$goal workouts · $left to go';
   }
 
   @override
   String streakWeekOpenKeep(Object done, Object goal, Object left) {
-    return 'This week $done/$goal · $left more to keep the streak';
+    return 'This week $done/$goal workouts · $left more to keep the streak';
   }
 
   @override
@@ -2289,7 +2307,7 @@ class L10nEn extends L10n {
 
   @override
   String get chartE1rmHint =>
-      'Change in estimated 1RM since the first workout in the period with all sets of the exercise logged. ▲ = setback.';
+      'Change in the best set estimate (1RM) since the first workout in the period with all sets of the exercise logged. ▲ = setback.';
 
   @override
   String get exercises => 'Exercises';
@@ -2578,12 +2596,12 @@ class L10nEn extends L10n {
 
   @override
   String measureWeightHint(Object unit) {
-    return 'Working weight ($unit). ▲ = setback.';
+    return 'Heaviest set done ($unit). ▲ = setback.';
   }
 
   @override
   String measureE1rmHint(Object unit) {
-    return 'Estimated 1RM for workouts with all sets of the exercise logged ($unit). ▲ = setback.';
+    return 'Best set estimate: the highest estimated 1RM (kg × (1 + reps/30)) of any set, from workouts with all sets of the exercise logged ($unit). ▲ = setback.';
   }
 
   @override
@@ -3198,5 +3216,125 @@ class L10nEn extends L10n {
   @override
   String setPulseRecovery(int from, int to, String pause) {
     return 'Recovery: $from → $to bpm over about $pause min of rest';
+  }
+
+  @override
+  String bestSetLabel(int set, Object weight, int reps) {
+    return 'Best set $set: $weight × $reps';
+  }
+
+  @override
+  String get progOverride => 'Changed for today only, plan kept';
+
+  @override
+  String get progPlanEdited => 'Plan changed during the workout';
+
+  @override
+  String get weightTodayOnly => 'Today only';
+
+  @override
+  String get weightUpdatePlan => 'Update this workout plan';
+
+  @override
+  String weightPlanSummary(Object workout, Object before, Object after) {
+    return 'Plan “$workout”: $before → $after. Applies when you finish, no increase this time.';
+  }
+
+  @override
+  String get weightPlanUnavailable =>
+      'Today only: swapped, added or reshaped exercises don\'t change the plan.';
+
+  @override
+  String trainingsOnDays(String trainings, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$trainings on $_temp0';
+  }
+
+  @override
+  String get combineInHistory => 'Combine in history';
+
+  @override
+  String combineTitle(String workout) {
+    return 'Combine “$workout”?';
+  }
+
+  @override
+  String get combineNote =>
+      'Only a view on this device: the trainings stay saved one by one, with pulse, plan and progress. Not in the export; a restore drops the grouping. You can ungroup any time.';
+
+  @override
+  String get combineConfirm => 'Combine';
+
+  @override
+  String combinedHeader(int n) {
+    return '$n parts combined';
+  }
+
+  @override
+  String get combinedOverlap => 'times overlap, no total';
+
+  @override
+  String get ungroup => 'Ungroup';
+
+  @override
+  String get restoreFile => 'Restore from file';
+
+  @override
+  String get restoreFileHint =>
+      'A FerroLog backup (export) replaces the data on this device';
+
+  @override
+  String get restoreFileBusy =>
+      'Not while a training is running. Finish or discard it first.';
+
+  @override
+  String get restoreTitle => 'Restore this backup?';
+
+  @override
+  String restoreInFile(String trainings, String workouts) {
+    return 'In the file: $trainings, $workouts';
+  }
+
+  @override
+  String restoreRange(String first, String last) {
+    return 'Dates: $first – $last';
+  }
+
+  @override
+  String get restoreNote =>
+      'Replaces plans, trainings and muscles on this device. A backup holds no undo state of the plans: deleting a restored training can\'t rewind the plan. Entries combined in History are ungrouped.';
+
+  @override
+  String get restoreSyncNote =>
+      'GitHub stays as it is until you choose here which side counts.';
+
+  @override
+  String get restoreBackupFirst => 'Share a backup first';
+
+  @override
+  String get restoreReplace => 'Replace';
+
+  @override
+  String get restoreDone => 'Backup restored';
+
+  @override
+  String restoreSaveFailed(Object error) {
+    return 'Saving failed, the data you had is unchanged: $error';
+  }
+
+  @override
+  String workoutsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n workouts',
+      one: '1 workout',
+    );
+    return '$_temp0';
   }
 }

@@ -52,13 +52,25 @@ List<(DateTime, int, int)> weeklySummary(List<Session> sessions, DateTime now, {
   ];
 }
 
-/// Estimated one-rep max (Epley) from the average reps at the working weight.
-/// A missed rep lowers the estimate. An incomplete exercise has no estimate.
-double estimated1rm(ExerciseLog log) {
-  if (log.cardio || log.timed || log.weight <= 0 || log.incomplete || log.assisted) return 0;
-  final avg = log.reps.fold(0, (n, r) => n + r!) / log.reps.length;
-  return avg == 0 ? 0 : log.weight * (1 + avg / 30);
+/// Epley's estimate for one set: [kg] × (1 + [reps] / 30). Unrounded; round only for display.
+double epley(double kg, int reps) => kg * (1 + reps / 30);
+
+/// The best set estimate of a complete strength exercise: the set ([LiftedSet.index]) whose Epley estimate is
+/// highest, and that estimate. Null for incomplete exercises (the complete-exercise rule of trends stays),
+/// cardio, holds, assistance and sets without load. A display metric: the auto mode never reads it.
+({double kg, LiftedSet set})? bestSetEstimate(ExerciseLog log) {
+  if (log.cardio || log.timed || log.incomplete || log.assisted) return null;
+  ({double kg, LiftedSet set})? best;
+  for (final s in log.liftedSets) {
+    if (s.kg <= 0) continue;
+    final e = epley(s.kg, s.reps);
+    if (best == null || e > best.kg) best = (kg: e, set: s);
+  }
+  return best;
 }
+
+/// Estimated one-rep max, see [bestSetEstimate]; 0 without one.
+double estimated1rm(ExerciseLog log) => bestSetEstimate(log)?.kg ?? 0;
 
 /// Trainings of [history] (oldest first, by index) that went backwards: reps missed although the
 /// weight wasn't new, i.e. a lower 1RM than the previous complete log at the same or a heavier weight, or a weight
@@ -70,11 +82,11 @@ Set<int> setbacks(ExerciseHistory history) {
   for (var i = 0; i < history.length; i++) {
     final log = history[i].$2;
     if (log.incomplete) continue;
-    final weight = log.weight;
+    final weight = log.liftedWeight ?? 0;
     if (log.succeeded) {
       if (weight > heaviestSuccess) heaviestSuccess = weight;
     } else if (previous != null && !log.cardio && weight > 0) {
-      if (weight <= heaviestSuccess || (weight >= previous.weight && estimated1rm(log) < estimated1rm(previous) * .97)) {
+      if (weight <= heaviestSuccess || (weight >= (previous.liftedWeight ?? 0) && estimated1rm(log) < estimated1rm(previous) * .97)) {
         result.add(i);
       }
     }
@@ -602,7 +614,16 @@ RestTrial? restTrialFromJson(Object? j) => j is Map
       )
     : null;
 
-enum Progression { up, up2, half, limit, bridge, range, miss, reset, badDay, pain, deload, lighter, fewer, reserveNeeded, stepTooLarge }
+enum Progression {
+  up, up2, half, limit, bridge, range, miss, reset, badDay, pain, deload, lighter, fewer, reserveNeeded, stepTooLarge,
+
+  /// The weight was changed for today only ([ExerciseLog.weightOverride]): the plan stays as it was, misses,
+  /// fails and rep bridges included.
+  override,
+
+  /// The plan was changed on purpose in the training ([ExerciseLog.planWeights]): that change instead of a step.
+  planEdited,
+}
 
 /// "Rep bridge: goal 7, original goal 5 reps", in seconds for a holding time.
 String bridgeLabel(int target, int base, {bool timed = false}) =>
@@ -629,6 +650,8 @@ String progressionLabel(Progression p, [Exercise? e, PlanTarget? after]) => swit
       Progression.deload => tr.progDeload(autoFails),
       Progression.lighter => tr.progLighter,
       Progression.fewer => tr.progFewer,
+      Progression.override => tr.progOverride,
+      Progression.planEdited => tr.progPlanEdited,
     };
 
 /// Tags after a training that excuse a miss in the auto mode (twice in a row at most). The mood doesn't:
@@ -674,6 +697,9 @@ class Workout {
         exercises: [for (final e in j['exercises']) Exercise.fromJson(e)],
       );
 }
+
+/// A set actually done: its index, reps (or seconds) and load in kg.
+typedef LiftedSet = ({int index, int reps, double kg});
 
 /// What actually happened for one exercise in a session.
 /// `reps[i] == null` means set i was not done.
@@ -736,6 +762,15 @@ class ExerciseLog {
   /// A rest test ran in this training: [trialSeconds] before set [trialSet] (index), see [RestTrial].
   int? trialSet, trialSeconds;
 
+  /// A weight was changed in the training for today only: finishing holds the plan ([Progression.override]),
+  /// so a heavier or lighter one-off never moves it. Kept with the running training, so it survives a restart.
+  bool weightOverride;
+
+  /// The plan's set weights as changed on purpose in the training ("Update this workout plan"), staged: written to
+  /// this workout's plan once, when the training is finished, instead of its progression ([Progression.planEdited]).
+  /// Discarding the training drops it. Null without such a change.
+  List<double>? planWeights;
+
   ExerciseLog({
     required this.name,
     required double weight,
@@ -763,6 +798,8 @@ class ExerciseLog {
     this.decision,
     this.trialSet,
     this.trialSeconds,
+    this.weightOverride = false,
+    this.planWeights,
   })  : weights = weights ?? List.filled(reps.length, weight),
         doneAt = doneAt ?? List.filled(reps.length, null),
         targets = targets ?? List.filled(reps.length, targetReps);
@@ -822,6 +859,8 @@ class ExerciseLog {
       backoff: backoff,
       trialSet: trialSet,
       trialSeconds: trialSeconds,
+      weightOverride: weightOverride,
+      planWeights: planWeights?.length == n ? planWeights : null, // another set count: the staged shape no longer fits
     );
   }
 
@@ -859,13 +898,30 @@ class ExerciseLog {
         decision: decision,
         trialSet: trialSet,
         trialSeconds: trialSeconds,
+        weightOverride: weightOverride,
+        planWeights: planWeights?.length == reps.length ? planWeights : null,
       );
 
   /// Target reps of the first set; for cardio the planned minutes.
   int get targetReps => targets.first;
 
-  /// Working weight: the heaviest set. Progression and stats build on it.
+  /// Configured weight: the heaviest set as planned or edited, done or not. For editing and progression;
+  /// records and statistics read [liftedSets] instead.
   double get weight => weights.isEmpty ? 0 : weights.reduce(max); // negative: assistance
+
+  /// The sets actually done: reps logged and above 0, at a finite load. The one place statistics take sets from.
+  Iterable<LiftedSet> get liftedSets sync* {
+    for (final (i, r) in reps.indexed) {
+      if (r == null || r <= 0 || i >= weights.length || !weights[i].isFinite) continue;
+      yield (index: i, reps: r, kg: weights[i]);
+    }
+  }
+
+  /// The heaviest load of a set actually done (negative: assistance); null without one.
+  double? get liftedWeight => liftedSets.fold<double?>(null, (m, s) => m == null || s.kg > m ? s.kg : m);
+
+  /// The heaviest positive load actually done, 0 without one: what load records compare.
+  double get topLoad => liftedSets.fold(0.0, (m, s) => s.kg > m ? s.kg : m);
   bool get assisted => reps.indexed.any((entry) => entry.$2 != null && weights[entry.$1] < 0);
 
   bool get succeeded => cardio && targetKm != null
@@ -881,7 +937,7 @@ class ExerciseLog {
       (decision == null && progression == Progression.fewer);
 
   /// Weight × reps; nothing for holds, whose seconds aren't reps.
-  double get volume => timed ? 0 : [for (final (i, r) in reps.indexed) (r ?? 0) * max(0.0, weights[i])].fold(0, (a, b) => a + b);
+  double get volume => timed ? 0 : liftedSets.fold(0.0, (v, s) => v + s.reps * max(0.0, s.kg));
 
   Map<String, dynamic> toJson() => {
         'name': name,
@@ -905,6 +961,8 @@ class ExerciseLog {
         'progression': ?progression?.name,
         'decision': ?decision?.toJson(),
         if ((trialSet, trialSeconds) case (final set?, final seconds?)) 'restTrial': {'set': set, 'seconds': seconds},
+        if (weightOverride) 'weightOverride': true,
+        'planWeights': ?planWeights,
         if (barbellSetups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(barbellSetups),
         // A planned exercise has these in the plan; one from outside it keeps them for the running training.
         if (replaces != null || added) ...{
@@ -942,6 +1000,8 @@ class ExerciseLog {
         decision: PlanDecision.fromJson(j['decision']),
         trialSet: (j['restTrial'] as Map?)?['set'],
         trialSeconds: (j['restTrial'] as Map?)?['seconds'],
+        weightOverride: j['weightOverride'] == true,
+        planWeights: j['planWeights'] == null ? null : [for (final w in j['planWeights']) (w as num).toDouble()],
       );
 }
 
@@ -1268,6 +1328,9 @@ Exercise? planEntryOf(Workout? w, List<ExerciseLog> logs, ExerciseLog log) {
   return w?.exercises.where((e) => e.name == log.name).elementAtOrNull(n);
 }
 
+/// What a backup file holds, checked and ready to replace this device's data.
+typedef RestorePreview = ({Map<String, dynamic> data, int workouts, int sessions, DateTime? first, DateTime? last});
+
 /// All app data, persisted as one JSON blob. The same JSON is what gets exported for AI analysis.
 // ponytail: whole-blob save on every change, move to a DB if history grows past a few MB.
 class Store extends ChangeNotifier {
@@ -1326,25 +1389,99 @@ class Store extends ChangeNotifier {
   /// triggers [onSaved]: sync takes the file as its own there, so the push after it isn't a conflict.
   Future<void> importJson(Object? json, {required bool merge, Future<void> Function()? beforeSave}) async {
     final j = migrate(json);
+    final before = (workouts, sessions, muscles);
     final Store other;
     try {
       other = Store._empty(_prefs).._load(j);
     } catch (e) {
       throw FormatException(tr.fileBroken(e));
     }
-    if (merge) {
-      final ids = {for (final s in sessions) s.id};
-      sessions = [...sessions, ...other.sessions.where((s) => !ids.contains(s.id))]..sort((a, b) => b.date.compareTo(a.date));
-      final theirs = {for (final w in other.workouts) w.id};
-      workouts = [...other.workouts, ...workouts.where((w) => !theirs.contains(w.id))];
-      muscles = {...muscles, ...other.muscles};
-    } else {
-      workouts = other.workouts;
-      sessions = other.sessions;
-      muscles = other.muscles;
+    try {
+      await beforeSave?.call();
+      if (merge) {
+        final ids = {for (final s in sessions) s.id};
+        sessions = [...sessions, ...other.sessions.where((s) => !ids.contains(s.id))]..sort((a, b) => b.date.compareTo(a.date));
+        final theirs = {for (final w in other.workouts) w.id};
+        workouts = [...other.workouts, ...workouts.where((w) => !theirs.contains(w.id))];
+        muscles = {...muscles, ...other.muscles};
+      } else {
+        workouts = other.workouts;
+        sessions = other.sessions..sort((a, b) => b.date.compareTo(a.date)); // files needn't be in order
+        muscles = other.muscles;
+      }
+      if (!await _prefs.setString(_key, jsonEncode(toJson()))) {
+        throw StateError('Storage rejected the write');
+      }
+    } catch (e) {
+      // SharedPreferences also caches rejected writes. Reload it from disk before reporting failure.
+      try {
+        await _prefs.reload();
+      } catch (_) {
+        // The in-memory training still has to be restored if the backend is unavailable.
+      }
+      workouts = before.$1;
+      sessions = before.$2;
+      muscles = before.$3;
+      notifyListeners();
+      throw FormatException(tr.restoreSaveFailed(e));
     }
-    await beforeSave?.call();
-    await _save();
+    notifyListeners();
+    onSaved?.call();
+  }
+
+  /// A backup file (the export) checked in full before anything is written: what restoring it brings.
+  /// Throws a [FormatException] for anything that isn't a readable FerroLog file of a known version.
+  RestorePreview stageRestore(String text) {
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } on FormatException {
+      throw FormatException(tr.fileNotFerrolog);
+    }
+    final j = migrate(json);
+    final Store other;
+    try {
+      other = Store._empty(_prefs).._load(j);
+      // Parsing checks the field types, not the matching lengths required by the UI.
+      // Refuse the file before replacing data if a set could index a missing value.
+      for (final w in other.workouts) {
+        for (final e in w.exercises) {
+          if (e.sets < 1 ||
+              (e.cardio && e.sets != 1) ||
+              (e.setWeights != null && e.setWeights!.length != e.sets) ||
+              (e.setReps != null && e.setReps!.length != e.sets)) {
+            throw FormatException(e.name);
+          }
+        }
+      }
+      for (final session in other.sessions) {
+        for (final l in session.exercises) {
+          if ((l.cardio && l.reps.length != 1) ||
+              l.targets.length != l.reps.length ||
+              l.weights.length != l.reps.length ||
+              l.doneAt.length != l.reps.length) {
+            throw FormatException(l.name);
+          }
+        }
+      }
+    } catch (e) {
+      throw FormatException(tr.fileBroken(e));
+    }
+    final dates = [for (final s in other.sessions) s.date]..sort();
+    return (
+      data: j,
+      workouts: other.workouts.length,
+      sessions: other.sessions.length,
+      first: dates.firstOrNull,
+      last: dates.lastOrNull,
+    );
+  }
+
+  /// Replaces plans, trainings and muscles with a staged backup; refused while a training runs.
+  /// The backup has no `planBefore`, so its trainings can't rewind the plan when deleted later.
+  Future<void> restoreBackup(RestorePreview p, {Future<void> Function()? beforeSave}) {
+    if (active != null) throw FormatException(tr.restoreFileBusy);
+    return importJson(p.data, merge: false, beforeSave: beforeSave);
   }
 
   /// True if this device has trainings and [json] (a FerroLog file) holds no training or plan that isn't
@@ -1395,7 +1532,7 @@ class Store extends ChangeNotifier {
             'the same values as progression but also in the fixed mode. "limit" means no progression increase was applied. '
             'In fixed mode an increase may be disabled or zero. In Auto, the next weight or an extra rep may not fit '
             'the recorded performance and reserve, or the exercise may have reached a load or assistance limit. Other outcomes '
-            'include up, stepTooLarge, range, miss, deload, lighter, fewer, reserveNeeded and bridge; absent for cardio, '
+            'include up, stepTooLarge, range, miss, deload, lighter, fewer, reserveNeeded, bridge, override and planEdited; absent for cardio, '
             'exercises skipped entirely or outside the plan, and older trainings. '
             'sessions = completed trainings, '
             'newest first; exercises[].reps holds reps done per set, null = set skipped (targets = target per set when '
@@ -1409,6 +1546,10 @@ class Store extends ChangeNotifier {
             'exercises[].doneAt = when each set was logged (null = not done or not recorded); date = start of the training. '
             'pulse = heart rate from a Bluetooth sensor while training, [seconds since date, bpm] about every '
             '$pulseSampleSeconds s, gaps = no signal; absent without a sensor. '
+            'exercises[].weightOverride = a weight was changed in the training for today only: the plan was held '
+            '(outcome "override", no step, misses, fails and rep bridges unchanged). exercises[].planWeights = the plan\'s set '
+            'weights as the user changed them on purpose in the training, applied to this workout only when it was finished '
+            '(outcome "planEdited", no step on top). '
             'exercises[].rir = reps in reserve after the last set as the user answered (0 = at the limit, 4 = four or more; '
             'only asked if switched on, missing = not answered). '
             'muscles = muscle groups the user set for an exercise (primary; secondary count half); other exercises '
@@ -1538,7 +1679,18 @@ class Store extends ChangeNotifier {
       if (e == null || log.setsDone == 0) continue;
       final (step, source) = loadStepOf(e);
       final before = planTargetOf(e);
-      final why = e.decide(log, badDay: bad, pain: pain, grid: step);
+      final Progression? why;
+      if (e.cardio) {
+        why = null;
+      } else if (log.planWeights case final staged? when staged.length == e.sets) {
+        // Changed on purpose: that change, once, and no step on top of it this time.
+        e.setPlanWeights({for (final (i, kg) in staged.indexed) i: kg});
+        why = Progression.planEdited;
+      } else if (log.weightOverride) {
+        why = Progression.override; // today only: the plan stays as it was
+      } else {
+        why = e.decide(log, badDay: bad, pain: pain, grid: step);
+      }
       log.progression = e.auto ? why : null;
       if (e.cardio) continue;
       log.decision = PlanDecision(
@@ -1632,7 +1784,9 @@ class Store extends ChangeNotifier {
     }
     for (final MapEntry(key: name, value: before) in s.planBefore!.entries) {
       final e = w.exercises.where((x) => x.name == name).firstOrNull;
-      if (e == null || before.setWeights?.length != e.setWeights?.length) continue;
+      // A plan changed on purpose in the training may have changed its shape; that change goes back too.
+      final staged = s.exercises.any((l) => l.name == name && l.planWeights != null);
+      if (e == null || (!staged && before.setWeights?.length != e.setWeights?.length)) continue;
       e
         ..weight = before.weight
         ..setWeights = before.setWeights == null ? null : List.of(before.setWeights!)
@@ -2183,14 +2337,15 @@ PeriodStats periodStats(List<Session> sessions, DateTime now, {int? days}) {
   for (final s in sessions.reversed) {
     final inside = from == null || s.date.isAfter(from);
     for (final e in s.exercises) {
-      if (e.cardio || e.weight <= 0 || e.setsDone == 0) continue;
+      final kg = e.topLoad; // the heaviest set done; a skipped heavier one sets nothing
+      if (e.cardio || kg <= 0) continue;
       if (inside) lifts.add(e.name);
       final b = best[e.name];
-      if (b != null && e.weight > b && inside) {
+      if (b != null && kg > b && inside) {
         recordLifts.add(e.name);
-        lastRecord = (e.name, e.weight, s.date);
+        lastRecord = (e.name, kg, s.date);
       }
-      if (b == null || e.weight > b) best[e.name] = e.weight;
+      if (b == null || kg > b) best[e.name] = kg;
     }
   }
   return (
@@ -2238,10 +2393,10 @@ typedef PeriodStats = ({
     succeeded: s.exercises.where((e) => e.succeeded).length,
     records: [
       for (final l in s.exercises)
-        if (!l.cardio && l.setsDone > 0 && l.weight > 0)
-          if ([for (final x in before) for (final e in x.exercises) if (e.name == l.name && e.setsDone > 0) e.weight]
-              case final w when w.isNotEmpty && l.weight > w.reduce(max))
-            (l.name, l.weight),
+        if (!l.cardio && l.topLoad > 0)
+          if ([for (final x in before) for (final e in x.exercises) if (e.name == l.name && e.topLoad > 0) e.topLoad]
+              case final w when w.isNotEmpty && l.topLoad > w.reduce(max))
+            (l.name, l.topLoad),
     ],
   );
 }

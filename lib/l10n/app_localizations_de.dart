@@ -421,8 +421,14 @@ class L10nDe extends L10n {
   }
 
   @override
-  String streakTooltip(Object weeks, Object goal) {
-    return '$weeks in Folge mindestens $goal× trainiert';
+  String streakTooltip(Object weeks, int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal Trainings',
+      one: '1 Training',
+    );
+    return '$weeks in Folge mindestens $_temp0 pro Woche';
   }
 
   @override
@@ -440,28 +446,40 @@ class L10nDe extends L10n {
   String get noTrainingsYet => 'Noch keine Trainings geloggt.';
 
   @override
-  String streakGoal(Object goal) {
-    return 'Ziel: $goal× pro Woche';
+  String streakGoal(int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal Trainings',
+      one: '1 Training',
+    );
+    return 'Ziel: $_temp0 pro Woche';
   }
 
   @override
-  String streakWeeks(Object weeks, Object goal) {
-    return '$weeks in Folge · $goal× pro Woche';
+  String streakWeeks(Object weeks, int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal Trainings',
+      one: '1 Training',
+    );
+    return '$weeks in Folge · $_temp0 pro Woche';
   }
 
   @override
   String streakWeekDone(Object done, Object goal) {
-    return 'Diese Woche geschafft ($done/$goal). Weiter so!';
+    return 'Diese Woche geschafft ($done/$goal Trainings). Weiter so!';
   }
 
   @override
   String streakWeekOpen(Object done, Object goal, Object left) {
-    return 'Diese Woche $done/$goal · noch $left';
+    return 'Diese Woche $done/$goal Trainings · noch $left';
   }
 
   @override
   String streakWeekOpenKeep(Object done, Object goal, Object left) {
-    return 'Diese Woche $done/$goal · noch $left, um die Serie zu halten';
+    return 'Diese Woche $done/$goal Trainings · noch $left, um die Serie zu halten';
   }
 
   @override
@@ -2289,7 +2307,7 @@ class L10nDe extends L10n {
 
   @override
   String get chartE1rmHint =>
-      'Veränderung des geschätzten 1RM seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.';
+      'Veränderung der Bester-Satz-Schätzung (1RM) seit dem ersten Training im Zeitraum mit allen Sätzen der Übung. ▲ = Rückschritt.';
 
   @override
   String get exercises => 'Übungen';
@@ -2578,12 +2596,12 @@ class L10nDe extends L10n {
 
   @override
   String measureWeightHint(Object unit) {
-    return 'Arbeitsgewicht ($unit). ▲ = Rückschritt.';
+    return 'Schwerster erledigter Satz ($unit). ▲ = Rückschritt.';
   }
 
   @override
   String measureE1rmHint(Object unit) {
-    return 'Geschätztes 1RM aus Trainings, in denen alle Sätze der Übung erfasst wurden ($unit). ▲ = Rückschritt.';
+    return 'Bester-Satz-Schätzung: das höchste geschätzte 1RM (kg × (1 + Wdh./30)) eines Satzes, aus Trainings mit allen Sätzen der Übung ($unit). ▲ = Rückschritt.';
   }
 
   @override
@@ -3198,5 +3216,125 @@ class L10nDe extends L10n {
   @override
   String setPulseRecovery(int from, int to, String pause) {
     return 'Erholung: $from → $to bpm bei ca. $pause min Pause';
+  }
+
+  @override
+  String bestSetLabel(int set, Object weight, int reps) {
+    return 'Bester Satz $set: $weight × $reps';
+  }
+
+  @override
+  String get progOverride => 'Nur heute geändert, Plan bleibt';
+
+  @override
+  String get progPlanEdited => 'Plan im Training geändert';
+
+  @override
+  String get weightTodayOnly => 'Nur heute';
+
+  @override
+  String get weightUpdatePlan => 'Plan dieses Workouts ändern';
+
+  @override
+  String weightPlanSummary(Object workout, Object before, Object after) {
+    return 'Plan „$workout“: $before → $after. Gilt ab dem Beenden, ohne Steigerung diesmal.';
+  }
+
+  @override
+  String get weightPlanUnavailable =>
+      'Nur heute: getauschte, zusätzliche oder anders aufgebaute Übungen ändern den Plan nicht.';
+
+  @override
+  String trainingsOnDays(String trainings, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days Tagen',
+      one: '1 Tag',
+    );
+    return '$trainings an $_temp0';
+  }
+
+  @override
+  String get combineInHistory => 'Im Verlauf zusammenfassen';
+
+  @override
+  String combineTitle(String workout) {
+    return '„$workout“ zusammenfassen?';
+  }
+
+  @override
+  String get combineNote =>
+      'Nur eine Ansicht auf diesem Gerät: Die Trainings bleiben einzeln gespeichert, mit Puls, Plan und Fortschritt. Nicht im Export; nach einer Wiederherstellung ist die Zusammenfassung weg. Trennen geht jederzeit.';
+
+  @override
+  String get combineConfirm => 'Zusammenfassen';
+
+  @override
+  String combinedHeader(int n) {
+    return '$n Teile zusammengefasst';
+  }
+
+  @override
+  String get combinedOverlap => 'Zeiten überlappen, ohne Summe';
+
+  @override
+  String get ungroup => 'Trennen';
+
+  @override
+  String get restoreFile => 'Aus Datei wiederherstellen';
+
+  @override
+  String get restoreFileHint =>
+      'Eine FerroLog-Sicherung (Export) ersetzt die Daten auf diesem Gerät';
+
+  @override
+  String get restoreFileBusy =>
+      'Nicht während eines laufenden Trainings. Erst beenden oder verwerfen.';
+
+  @override
+  String get restoreTitle => 'Sicherung wiederherstellen?';
+
+  @override
+  String restoreInFile(String trainings, String workouts) {
+    return 'In der Datei: $trainings, $workouts';
+  }
+
+  @override
+  String restoreRange(String first, String last) {
+    return 'Zeitraum: $first – $last';
+  }
+
+  @override
+  String get restoreNote =>
+      'Ersetzt Pläne, Trainings und Muskeln auf diesem Gerät. Eine Sicherung enthält keinen Rückgängig-Stand der Pläne: Wiederhergestellte Trainings können den Plan beim Löschen nicht zurückdrehen. Im Verlauf Zusammengefasstes wird getrennt.';
+
+  @override
+  String get restoreSyncNote =>
+      'GitHub bleibt unverändert, bis du hier wählst, welche Seite gilt.';
+
+  @override
+  String get restoreBackupFirst => 'Erst Sicherung teilen';
+
+  @override
+  String get restoreReplace => 'Ersetzen';
+
+  @override
+  String get restoreDone => 'Sicherung wiederhergestellt';
+
+  @override
+  String restoreSaveFailed(Object error) {
+    return 'Speichern fehlgeschlagen, die bisherigen Daten sind unverändert: $error';
+  }
+
+  @override
+  String workoutsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Workouts',
+      one: '1 Workout',
+    );
+    return '$_temp0';
   }
 }

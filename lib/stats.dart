@@ -557,9 +557,10 @@ class _StatsPageState extends State<StatsPage> {
       final best = <String, double>{};
       for (final s in sessions.reversed) {
         for (final e in s.exercises) {
-          if (e.cardio || e.weight <= 0 || e.setsDone == 0) continue;
-          if (best[e.name] case final b? when e.weight > b) records.add(s.date);
-          if (e.weight > (best[e.name] ?? 0)) best[e.name] = e.weight;
+          final kg = e.topLoad;
+          if (e.cardio || kg <= 0) continue;
+          if (best[e.name] case final b? when kg > b) records.add(s.date);
+          if (kg > (best[e.name] ?? 0)) best[e.name] = kg;
         }
       }
     }
@@ -968,7 +969,7 @@ class _StatsPageState extends State<StatsPage> {
       return tr.lineCardioTotal(n, cardioLabel(logs.fold<int>(0, (m, l) => m + (l.reps.first ?? 0)), km > 0 ? km : null));
     }
     if (logs.last.timed) {
-      final best = logs.map((l) => l.weight).reduce(max);
+      final best = logs.map((l) => l.topLoad).reduce(max); // load records of holds, apart from any 1RM
       return best > 0 ? tr.lineSetsUpTo(n, sets, weightLabel(best)) : tr.lineSets(n, sets);
     }
     if (logs.last.weight < 0) return tr.lineSetsLast(n, sets, weightLabel(logs.last.weight));
@@ -1090,7 +1091,7 @@ class _ExerciseStatsState extends State<ExerciseStats> {
     final out = setbacks(history);
     final shownHistory = [for (final (i, h) in history.indexed) if (from == null || h.$1.isAfter(from)) (i, h)];
     double value(ExerciseLog l) => switch (measure) {
-          _Measure.weight => shown(l.weight),
+          _Measure.weight => shown(l.liftedWeight ?? 0),
           _Measure.e1rm => shown(estimated1rm(l)),
           _Measure.volume => shown(l.volume),
           _Measure.pulse => 0,
@@ -1265,8 +1266,14 @@ class _ExerciseStatsState extends State<ExerciseStats> {
               contentPadding: EdgeInsets.symmetric(horizontal: isMarked(date) ? 8 : 0),
               tileColor: isMarked(date) ? c.tertiaryContainer.withValues(alpha: .35) : null,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              title: Text('${log.weight != 0 ? '${weightLabel(log.weight)} × ' : ''}${log.reps.map((r) => r ?? '–').join('/')}'),
-              subtitle: Text(dateLabel(date)),
+              title: Text('${log.weight != 0 ? '${log.weights.toSet().length == 1 ? weightLabel(log.weight) : log.weights.map(weightNum).join('/')} × ' : ''}${log.reps.map((r) => r ?? '–').join('/')}'),
+              subtitle: Text([
+                dateLabel(date),
+                // Which set the estimate comes from, so the chart point can be traced to a set.
+                if (measure == _Measure.e1rm)
+                  if (bestSetEstimate(log) case final b?)
+                    '${tr.bestSetLabel(b.set.index + 1, weightLabel(b.set.kg), b.set.reps)} → ${weightLabel(roundedKg(b.kg))}',
+              ].join(' · ')),
               trailing: out.contains(i)
                   ? Icon(Icons.change_history, color: c.tertiary)
                   : Icon(log.succeeded ? Icons.check_circle : Icons.remove_circle_outline,

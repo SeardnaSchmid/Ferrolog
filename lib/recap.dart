@@ -237,7 +237,7 @@ class _RecapPageState extends State<RecapPage> {
             ? tr.recapAllDone
             : null;
     final records = {for (final (name, _) in r.records) name};
-    final heaviest = strength.fold(0.0, (m, e) => e.setsDone > 0 && e.weight > m ? e.weight : m);
+    final heaviest = strength.fold(0.0, (m, e) => max(m, e.topLoad));
     final small = TextStyle(fontSize: 12, color: c.onSurfaceVariant);
     const title = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
     final pulses = recapPulses(s, store.sessions);

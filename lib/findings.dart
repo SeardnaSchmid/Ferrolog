@@ -375,10 +375,11 @@ List<Finding> _positives(List<Session> sessions, DateTime now) {
   // A record: heavier than ever before (not on an exercise's first training); the heaviest one.
   (String, double)? record;
   for (final l in last.exercises) {
-    if (l.cardio || l.setsDone == 0 || l.weight <= 0) continue;
-    final before = logsOf(l.name, sessions.skip(1));
-    if (before.isNotEmpty && l.weight > before.map((x) => x.$2.weight).reduce(max) && l.weight > (record?.$2 ?? 0)) {
-      record = (l.name, l.weight);
+    final kg = l.topLoad; // heaviest set done, not planned
+    if (l.cardio || kg <= 0) continue;
+    final before = [for (final (_, x) in logsOf(l.name, sessions.skip(1))) if (x.topLoad > 0) x.topLoad];
+    if (before.isNotEmpty && kg > before.reduce(max) && kg > (record?.$2 ?? 0)) {
+      record = (l.name, kg);
     }
   }
   if (record case (final name, final kg)?) {
@@ -391,11 +392,13 @@ List<Finding> _positives(List<Session> sessions, DateTime now) {
   final window = [for (final s in sessions) if (now.difference(s.date).inDays <= 90) s];
   (String, double, double, DateTime)? gain;
   for (final l in last.exercises) {
-    if (l.cardio || l.weight <= 0 || l.setsDone == 0 || l.name == record?.$1) continue;
-    final logs = logsOf(l.name, window);
+    final kg = l.topLoad;
+    if (l.cardio || kg <= 0 || l.name == record?.$1) continue;
+    final logs = [for (final x in logsOf(l.name, window)) if (x.$2.topLoad > 0) x];
+    if (logs.isEmpty) continue;
     final (since, first) = logs.last;
-    if (l.weight > first.weight && (gain == null || l.weight / first.weight > gain.$3 / gain.$2)) {
-      gain = (l.name, first.weight, l.weight, since);
+    if (kg > first.topLoad && (gain == null || kg / first.topLoad > gain.$3 / gain.$2)) {
+      gain = (l.name, first.topLoad, kg, since);
     }
   }
   if (gain case (final name, final from, final to, final since)?) {
