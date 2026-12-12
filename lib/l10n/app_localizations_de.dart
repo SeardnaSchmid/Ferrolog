@@ -3280,4 +3280,61 @@ class L10nDe extends L10n {
 
   @override
   String get ungroup => 'Trennen';
+
+  @override
+  String get restoreFile => 'Aus Datei wiederherstellen';
+
+  @override
+  String get restoreFileHint =>
+      'Eine FerroLog-Sicherung (Export) ersetzt die Daten auf diesem Gerät';
+
+  @override
+  String get restoreFileBusy =>
+      'Nicht während eines laufenden Trainings. Erst beenden oder verwerfen.';
+
+  @override
+  String get restoreTitle => 'Sicherung wiederherstellen?';
+
+  @override
+  String restoreInFile(String trainings, String workouts) {
+    return 'In der Datei: $trainings, $workouts';
+  }
+
+  @override
+  String restoreRange(String first, String last) {
+    return 'Zeitraum: $first – $last';
+  }
+
+  @override
+  String get restoreNote =>
+      'Ersetzt Pläne, Trainings und Muskeln auf diesem Gerät. Eine Sicherung enthält keinen Rückgängig-Stand der Pläne: Wiederhergestellte Trainings können den Plan beim Löschen nicht zurückdrehen. Im Verlauf Zusammengefasstes wird getrennt.';
+
+  @override
+  String get restoreSyncNote =>
+      'GitHub bleibt unverändert, bis du hier wählst, welche Seite gilt.';
+
+  @override
+  String get restoreBackupFirst => 'Erst Sicherung teilen';
+
+  @override
+  String get restoreReplace => 'Ersetzen';
+
+  @override
+  String get restoreDone => 'Sicherung wiederhergestellt';
+
+  @override
+  String restoreSaveFailed(Object error) {
+    return 'Speichern fehlgeschlagen, die bisherigen Daten sind unverändert: $error';
+  }
+
+  @override
+  String workoutsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Workouts',
+      one: '1 Workout',
+    );
+    return '$_temp0';
+  }
 }

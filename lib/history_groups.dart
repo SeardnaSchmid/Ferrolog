@@ -55,6 +55,12 @@ class HistoryGroups extends ChangeNotifier {
     return _save();
   }
 
+  /// After a restore: the grouping is local and doesn't survive it.
+  Future<void> clear() {
+    refs = [];
+    return _save();
+  }
+
   /// The groups that still hold: members deleted or moved to another day (or workout) drop out, and a
   /// group with fewer than two left is gone. Saves the pruned list when something changed.
   List<List<Session>> live(List<Session> sessions) {

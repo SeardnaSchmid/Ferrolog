@@ -47,6 +47,20 @@ class GitHubSync {
 
   GitHubSync(this._prefs, [http.Client? client]) : _client = client ?? http.Client() {
     status.value = _prefs.getString('sync.status') ?? '';
+    conflict.value = _prefs.getBool('sync.hold') ?? false;
+  }
+
+  /// After a restore from a file: pushes wait, also across restarts, until the user picks which side
+  /// counts (restore from GitHub or overwrite it).
+  Future<void> hold() async {
+    await _prefs.setBool('sync.hold', true);
+    conflict.value = true;
+  }
+
+  /// The conflict is gone without a choice (no file on GitHub any more): pushing may go on.
+  Future<void> release() async {
+    await _prefs.remove('sync.hold');
+    conflict.value = false;
   }
 
   String get repo => _prefs.getString('sync.repo') ?? '';
@@ -67,12 +81,12 @@ class GitHubSync {
   /// Takes the file with [sha] as ours: the next push overwrites it (after a restore, or "GitHub überschreiben").
   Future<void> adopt(String sha) async {
     await _prefs.setString('sync.lastSha', sha);
-    conflict.value = false;
+    await release();
   }
 
   Future<void> _forget() async {
     await _prefs.remove('sync.lastSha');
-    conflict.value = false;
+    await release();
   }
 
   Map<String, String> get _headers => {

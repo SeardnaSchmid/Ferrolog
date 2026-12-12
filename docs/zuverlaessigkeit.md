@@ -10,7 +10,7 @@ Stand der Umsetzung von [FerroLog-0.11-Reliability](todo-ideas/FerroLog-0.11-Rel
 | 11B | Rekorde, Volumen, e1RM aus tatsächlich gehobenen Sätzen | fertig |
 | 11C | Loggen getrennt vom Planen | fertig |
 | 11D | Trainings vs. Trainingstage, „Im Verlauf zusammenfassen“ | fertig |
-| 11E | KI-Prompt-Schlüssel, lokale Wiederherstellung, Sync-Schutz | offen |
+| 11E | KI-Prompt-Schlüssel, lokale Wiederherstellung, Sync-Schutz | fertig |
 
 ## Festlegungen
 
@@ -29,11 +29,19 @@ Stand der Umsetzung von [FerroLog-0.11-Reliability](todo-ideas/FerroLog-0.11-Rel
 | D3 | Wann angeboten | ≥2 Einträge desselben Workouts am selben Tag, noch nicht gruppiert. Vorschau: Zeiten, Übungen, Summen je Übung, Gesamtdauer; Bestätigen; „Trennen“ jederzeit. |
 | D4 | Dauer | Summe nur ohne Überlappung und mit Ende je Teil, sonst „Zeiten überlappen, ohne Summe“. |
 | D5 | Auflösen | Gelöschte oder auf einen anderen Tag verschobene Teile fallen raus; unter 2 Teilen ist die Gruppe weg (beim Anzeigen bereinigt). |
+| E1 | KI-Prompt | Beide Sprachen nennen `strength90d` und `balance28d` (vorher das nicht existierende `balance90d`); Test prüft gegen die echten Schlüssel. |
+| E2 | Wiederherstellen aus Datei | Einstellungen → Daten. Datei ganz prüfen (`Store.stageRestore`: JSON, `migrate`, vollständiges Laden), dann Vorschau (Trainings, Workouts, Zeitraum, Gerät), „Erst Sicherung teilen“, „Ersetzen“. Gesperrt während eines Trainings. |
+| E3 | Schreibfehler | `importJson` stellt bei Fehler den alten Stand im Speicher wieder her und meldet „…die bisherigen Daten sind unverändert“. Gespeichert war ohnehin nur der alte. |
+| E4 | Sync danach | `sync.hold` (Prefs) setzt den Konflikt, auch über Neustart; kein automatisches Überschreiben von GitHub, bis „Von GitHub wiederherstellen“ oder „GitHub überschreiben“ gewählt ist. |
+| E5 | `planBefore` | Steht nicht im Export. Hinweis im Dialog: wiederhergestellte Trainings drehen den Plan beim Löschen nicht zurück. Zusammengefasstes im Verlauf wird getrennt. |
+| E6 | Reihenfolge | Ersetzen sortiert Trainings neueste zuerst (Dateien müssen nicht sortiert sein). |
 
 ## Tests
 
 - 11.1, 11.2, kg/lb: [test/model_test.dart](../test/model_test.dart) Gruppe „0.11 sets actually lifted“
 - 11.4 (Tage/Zusammenfassen): [test/history_test.dart](../test/history_test.dart)
+- 11.5: [test/derived_test.dart](../test/derived_test.dart) (Prompt-Schlüssel), [test/restore_file_test.dart](../test/restore_file_test.dart) (gültig, kaputt, zu neu), [test/sync_test.dart](../test/sync_test.dart) (Halt über Neustart)
+- 11.6: [test/restore_file_test.dart](../test/restore_file_test.dart) (alte Datei öffnet, Schreibfehler behält Daten)
 - 11.3: [test/model_test.dart](../test/model_test.dart) Gruppe „0.11 logging apart from planning“, [test/session_test.dart](../test/session_test.dart) Gewichts-Sheet
 
 ## Release-Notiz

@@ -2,6 +2,7 @@ import 'package:ferrolog/app_about.dart';
 import 'package:ferrolog/language.dart';
 import 'package:ferrolog/main.dart' as app;
 import 'package:ferrolog/settings.dart';
+import 'package:ferrolog/model.dart';
 import 'package:ferrolog/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,6 +41,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     app.prefs = await SharedPreferences.getInstance();
     app.sync = GitHubSync(app.prefs);
+    app.store = Store(app.prefs); // the data section asks whether a training runs
     PackageInfo.setMockInitialValues(
       appName: 'FerroLog',
       packageName: 'de.ferrolog',

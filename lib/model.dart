@@ -1328,6 +1328,9 @@ Exercise? planEntryOf(Workout? w, List<ExerciseLog> logs, ExerciseLog log) {
   return w?.exercises.where((e) => e.name == log.name).elementAtOrNull(n);
 }
 
+/// What a backup file holds, checked and ready to replace this device's data.
+typedef RestorePreview = ({Map<String, dynamic> data, int workouts, int sessions, DateTime? first, DateTime? last});
+
 /// All app data, persisted as one JSON blob. The same JSON is what gets exported for AI analysis.
 // ponytail: whole-blob save on every change, move to a DB if history grows past a few MB.
 class Store extends ChangeNotifier {
@@ -1386,6 +1389,7 @@ class Store extends ChangeNotifier {
   /// triggers [onSaved]: sync takes the file as its own there, so the push after it isn't a conflict.
   Future<void> importJson(Object? json, {required bool merge, Future<void> Function()? beforeSave}) async {
     final j = migrate(json);
+    final before = (workouts, sessions, muscles);
     final Store other;
     try {
       other = Store._empty(_prefs).._load(j);
@@ -1400,11 +1404,53 @@ class Store extends ChangeNotifier {
       muscles = {...muscles, ...other.muscles};
     } else {
       workouts = other.workouts;
-      sessions = other.sessions;
+      sessions = other.sessions..sort((a, b) => b.date.compareTo(a.date)); // files needn't be in order
       muscles = other.muscles;
     }
-    await beforeSave?.call();
-    await _save();
+    try {
+      await beforeSave?.call();
+      await _save();
+    } catch (e) {
+      // Nothing half-written: this device keeps what it had, the error is shown to the user.
+      workouts = before.$1;
+      sessions = before.$2;
+      muscles = before.$3;
+      notifyListeners();
+      throw FormatException(tr.restoreSaveFailed(e));
+    }
+  }
+
+  /// A backup file (the export) checked in full before anything is written: what restoring it brings.
+  /// Throws a [FormatException] for anything that isn't a readable FerroLog file of a known version.
+  RestorePreview stageRestore(String text) {
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } on FormatException {
+      throw FormatException(tr.fileNotFerrolog);
+    }
+    final j = migrate(json);
+    final Store other;
+    try {
+      other = Store._empty(_prefs).._load(j);
+    } catch (e) {
+      throw FormatException(tr.fileBroken(e));
+    }
+    final dates = [for (final s in other.sessions) s.date]..sort();
+    return (
+      data: j,
+      workouts: other.workouts.length,
+      sessions: other.sessions.length,
+      first: dates.firstOrNull,
+      last: dates.lastOrNull,
+    );
+  }
+
+  /// Replaces plans, trainings and muscles with a staged backup; refused while a training runs.
+  /// The backup has no `planBefore`, so its trainings can't rewind the plan when deleted later.
+  Future<void> restoreBackup(RestorePreview p, {Future<void> Function()? beforeSave}) {
+    if (active != null) throw FormatException(tr.restoreFileBusy);
+    return importJson(p.data, merge: false, beforeSave: beforeSave);
   }
 
   /// True if this device has trainings and [json] (a FerroLog file) holds no training or plan that isn't

@@ -181,4 +181,30 @@ void main() {
     expect(sync.loggedIn, isTrue);
     expect(waits, [5, 5, 5, 10]);
   });
+
+  test('after a restore from a file pushes wait, also after a restart, until a side is picked', () async {
+    SharedPreferences.setMockInitialValues({'sync.token': 't0k', 'sync.repo': 'me/data', 'sync.lastSha': 'x'});
+    final puts = <String>[];
+    final client = MockClient((req) async {
+      if (req.method == 'GET') return http.Response(jsonEncode({'sha': 'x'}), 200);
+      puts.add(req.body);
+      return http.Response(jsonEncode({'content': {'sha': 'y'}}), 200);
+    });
+    final prefs = await SharedPreferences.getInstance();
+    var sync = GitHubSync(prefs, client);
+    await sync.hold();
+    await sync.push('{"restored":1}');
+    expect(puts, isEmpty);
+
+    sync = GitHubSync(prefs, client); // restart
+    expect(sync.conflict.value, isTrue);
+    await sync.push('{"restored":1}');
+    expect(puts, isEmpty, reason: 'no automatic overwrite of GitHub');
+
+    await sync.adopt('x'); // "GitHub überschreiben"
+    await sync.push('{"restored":1}');
+    expect(puts, hasLength(1));
+    expect(GitHubSync(prefs, client).conflict.value, isFalse);
+  });
 }
+

@@ -87,4 +87,15 @@ void main() {
     expect((broken['sessions'] as List).length, 3);
     expect(broken['derivedError'], contains('kaputt'));
   });
+
+  test('11.5 both prompts name only keys the export has', () async {
+    SharedPreferences.setMockInitialValues({});
+    final keys = (jsonDecode(jsonEncode(derivedStats(DateTime.now()))) as Map).keys.toSet();
+    for (final lang in ['de', 'en']) {
+      final named = {for (final m in RegExp(r'\((\w+\d+d)\)').allMatches(analysisPrompt(Locale(lang)))) m[1]};
+      expect(named, {'balance28d', 'strength90d'}, reason: lang);
+      expect(keys, containsAll(named), reason: lang);
+    }
+  });
 }
+

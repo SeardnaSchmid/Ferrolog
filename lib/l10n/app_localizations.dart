@@ -5196,6 +5196,84 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Trennen'**
   String get ungroup;
+
+  /// No description provided for @restoreFile.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Datei wiederherstellen'**
+  String get restoreFile;
+
+  /// No description provided for @restoreFileHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine FerroLog-Sicherung (Export) ersetzt die Daten auf diesem Gerät'**
+  String get restoreFileHint;
+
+  /// No description provided for @restoreFileBusy.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht während eines laufenden Trainings. Erst beenden oder verwerfen.'**
+  String get restoreFileBusy;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung wiederherstellen?'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreInFile.
+  ///
+  /// In de, this message translates to:
+  /// **'In der Datei: {trainings}, {workouts}'**
+  String restoreInFile(String trainings, String workouts);
+
+  /// No description provided for @restoreRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeitraum: {first} – {last}'**
+  String restoreRange(String first, String last);
+
+  /// No description provided for @restoreNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Ersetzt Pläne, Trainings und Muskeln auf diesem Gerät. Eine Sicherung enthält keinen Rückgängig-Stand der Pläne: Wiederhergestellte Trainings können den Plan beim Löschen nicht zurückdrehen. Im Verlauf Zusammengefasstes wird getrennt.'**
+  String get restoreNote;
+
+  /// No description provided for @restoreSyncNote.
+  ///
+  /// In de, this message translates to:
+  /// **'GitHub bleibt unverändert, bis du hier wählst, welche Seite gilt.'**
+  String get restoreSyncNote;
+
+  /// No description provided for @restoreBackupFirst.
+  ///
+  /// In de, this message translates to:
+  /// **'Erst Sicherung teilen'**
+  String get restoreBackupFirst;
+
+  /// No description provided for @restoreReplace.
+  ///
+  /// In de, this message translates to:
+  /// **'Ersetzen'**
+  String get restoreReplace;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung wiederhergestellt'**
+  String get restoreDone;
+
+  /// No description provided for @restoreSaveFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Speichern fehlgeschlagen, die bisherigen Daten sind unverändert: {error}'**
+  String restoreSaveFailed(Object error);
+
+  /// No description provided for @workoutsCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{n, plural, =1{1 Workout} other{{n} Workouts}}'**
+  String workoutsCount(int n);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

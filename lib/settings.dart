@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_about.dart';
+import 'history_groups.dart';
 import 'language.dart';
 import 'main.dart';
 import 'model.dart';
@@ -97,6 +99,45 @@ class _SyncSettingsState extends State<SyncSettings> {
     if (sync.conflict.value && mounted) await resolve();
   }
 
+  /// Any file, like the plan import: what counts is the JSON inside.
+  Future<void> restoreFromFile() async {
+    final String text;
+    try {
+      final file = await FilePicker.pickFile();
+      if (file == null) return;
+      text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+    } catch (e) {
+      setState(() => error = tr.fileUnreadable(e));
+      return;
+    }
+    await restoreText(text);
+  }
+
+  /// Checks the whole file first, shows what it holds, offers a backup of what's here, then replaces.
+  /// With sync on, GitHub is left alone until the user picks a side.
+  @visibleForTesting
+  Future<void> restoreText(String text) async {
+    final RestorePreview preview;
+    try {
+      preview = store.stageRestore(text);
+    } on FormatException catch (e) {
+      setState(() => error = e.message);
+      return;
+    }
+    if (!mounted) return;
+    final ok = await showDialog<bool>(context: context, builder: (_) => RestoreDialog(preview)) ?? false;
+    if (!ok || !mounted) return;
+    await run(
+      () => store.restoreBackup(preview, beforeSave: () async {
+        await historyGroups.clear();
+        if (sync.configured) await sync.hold();
+      }),
+    );
+    if (mounted && error == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.restoreDone)));
+    }
+  }
+
   /// Shows both sides in numbers and lets the user restore from GitHub or overwrite it.
   /// Only the network steps count as busy, not the time the dialog is open.
   Future<void> resolve() async {
@@ -104,7 +145,7 @@ class _SyncSettingsState extends State<SyncSettings> {
     await run(() async {
       remote = await sync.fetchRemote();
       if (remote == null) {
-        sync.conflict.value = false; // gone meanwhile: the next push creates it
+        await sync.release(); // gone meanwhile: the next push creates it
         throw tr.syncNoFileYet(GitHubSync.path);
       }
     });
@@ -488,6 +529,14 @@ class _SyncSettingsState extends State<SyncSettings> {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.restore_page_outlined),
+          title: Text(tr.restoreFile),
+          subtitle: Text(store.active == null ? tr.restoreFileHint : tr.restoreFileBusy),
+          enabled: store.active == null && !busy,
+          onTap: restoreFromFile,
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.download_outlined),
           title: Text(tr.settingsPlanImport),
           subtitle: Text(tr.settingsPlanImportHint),
@@ -624,6 +673,42 @@ class _SyncSettingsState extends State<SyncSettings> {
         ),
         const Divider(height: 32),
         const AppAbout(),
+      ],
+    );
+  }
+}
+
+/// A backup file against this device, in numbers and dates; pops true to replace.
+class RestoreDialog extends StatelessWidget {
+  final RestorePreview preview;
+  const RestoreDialog(this.preview, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = preview;
+    final small = Theme.of(context).textTheme.bodySmall;
+    return AlertDialog(
+      title: Text(tr.restoreTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr.restoreInFile(tr.trainingsCount(p.sessions), tr.workoutsCount(p.workouts))),
+            if ((p.first, p.last) case (final first?, final last?))
+              Text(tr.restoreRange(dateLabel(first), dateLabel(last))),
+            const SizedBox(height: 4),
+            Text(tr.syncDialogLocal(_ResolveDialog._count(store.sessions.length, store.sessions.firstOrNull?.date))),
+            const SizedBox(height: 12),
+            Text(tr.restoreNote, style: small),
+            if (sync.configured) ...[const SizedBox(height: 4), Text(tr.restoreSyncNote, style: small)],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr.cancel)),
+        TextButton(onPressed: export, child: Text(tr.restoreBackupFirst)),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr.restoreReplace)),
       ],
     );
   }

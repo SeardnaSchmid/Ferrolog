@@ -3280,4 +3280,61 @@ class L10nEn extends L10n {
 
   @override
   String get ungroup => 'Ungroup';
+
+  @override
+  String get restoreFile => 'Restore from file';
+
+  @override
+  String get restoreFileHint =>
+      'A FerroLog backup (export) replaces the data on this device';
+
+  @override
+  String get restoreFileBusy =>
+      'Not while a training is running. Finish or discard it first.';
+
+  @override
+  String get restoreTitle => 'Restore this backup?';
+
+  @override
+  String restoreInFile(String trainings, String workouts) {
+    return 'In the file: $trainings, $workouts';
+  }
+
+  @override
+  String restoreRange(String first, String last) {
+    return 'Dates: $first – $last';
+  }
+
+  @override
+  String get restoreNote =>
+      'Replaces plans, trainings and muscles on this device. A backup holds no undo state of the plans: deleting a restored training can\'t rewind the plan. Entries combined in History are ungrouped.';
+
+  @override
+  String get restoreSyncNote =>
+      'GitHub stays as it is until you choose here which side counts.';
+
+  @override
+  String get restoreBackupFirst => 'Share a backup first';
+
+  @override
+  String get restoreReplace => 'Replace';
+
+  @override
+  String get restoreDone => 'Backup restored';
+
+  @override
+  String restoreSaveFailed(Object error) {
+    return 'Saving failed, the data you had is unchanged: $error';
+  }
+
+  @override
+  String workoutsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n workouts',
+      one: '1 workout',
+    );
+    return '$_temp0';
+  }
 }

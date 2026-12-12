@@ -916,5 +916,18 @@
   "combineConfirm": "Combine",
   "combinedHeader": "{n} parts combined",
   "combinedOverlap": "times overlap, no total",
-  "ungroup": "Ungroup"
+  "ungroup": "Ungroup",
+  "restoreFile": "Restore from file",
+  "restoreFileHint": "A FerroLog backup (export) replaces the data on this device",
+  "restoreFileBusy": "Not while a training is running. Finish or discard it first.",
+  "restoreTitle": "Restore this backup?",
+  "restoreInFile": "In the file: {trainings}, {workouts}",
+  "restoreRange": "Dates: {first} – {last}",
+  "restoreNote": "Replaces plans, trainings and muscles on this device. A backup holds no undo state of the plans: deleting a restored training can't rewind the plan. Entries combined in History are ungrouped.",
+  "restoreSyncNote": "GitHub stays as it is until you choose here which side counts.",
+  "restoreBackupFirst": "Share a backup first",
+  "restoreReplace": "Replace",
+  "restoreDone": "Backup restored",
+  "restoreSaveFailed": "Saving failed, the data you had is unchanged: {error}",
+  "workoutsCount": "{n, plural, =1{1 workout} other{{n} workouts}}"
 }

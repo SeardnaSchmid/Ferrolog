@@ -2990,5 +2990,52 @@
     }
   },
   "combinedOverlap": "Zeiten überlappen, ohne Summe",
-  "ungroup": "Trennen"
+  "ungroup": "Trennen",
+  "restoreFile": "Aus Datei wiederherstellen",
+  "restoreFileHint": "Eine FerroLog-Sicherung (Export) ersetzt die Daten auf diesem Gerät",
+  "restoreFileBusy": "Nicht während eines laufenden Trainings. Erst beenden oder verwerfen.",
+  "restoreTitle": "Sicherung wiederherstellen?",
+  "restoreInFile": "In der Datei: {trainings}, {workouts}",
+  "@restoreInFile": {
+    "placeholders": {
+      "trainings": {
+        "type": "String"
+      },
+      "workouts": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreRange": "Zeitraum: {first} – {last}",
+  "@restoreRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreNote": "Ersetzt Pläne, Trainings und Muskeln auf diesem Gerät. Eine Sicherung enthält keinen Rückgängig-Stand der Pläne: Wiederhergestellte Trainings können den Plan beim Löschen nicht zurückdrehen. Im Verlauf Zusammengefasstes wird getrennt.",
+  "restoreSyncNote": "GitHub bleibt unverändert, bis du hier wählst, welche Seite gilt.",
+  "restoreBackupFirst": "Erst Sicherung teilen",
+  "restoreReplace": "Ersetzen",
+  "restoreDone": "Sicherung wiederhergestellt",
+  "restoreSaveFailed": "Speichern fehlgeschlagen, die bisherigen Daten sind unverändert: {error}",
+  "@restoreSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "workoutsCount": "{n, plural, =1{1 Workout} other{{n} Workouts}}",
+  "@workoutsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }
