@@ -325,9 +325,11 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   String? editing; // chip group with its "Eigene" input open: 'pause', 'inc' or 'dec'
   Muscles? muscles; // changed in this editor; null = follow the name
   final draft = TextEditingController();
+  late final cueField = TextEditingController(text: e.cue ?? '');
 
   @override
   void dispose() {
+    cueField.dispose();
     nameField.dispose();
     draft.dispose();
     super.dispose();
@@ -394,6 +396,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
 
   Exercise result() {
     e.name = e.name.trim();
+    if (!widget.forTraining) e.cue = cleanCue(cueField.text);
     if (muscles case final m? when !e.cardio) setMuscles(e.name, m);
     if (e.cardio) {
       return e
@@ -1038,6 +1041,23 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
           ],
           const SizedBox(height: 18),
           musclePicker(card, muted),
+          if (!widget.forTraining) ...[
+            const SizedBox(height: 18),
+            // This workout's cue, shown on the card while training.
+            TextField(
+              controller: cueField,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: cueMaxLength,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: tr.cue,
+                hintText: tr.cueHint,
+                prefixIcon: const Icon(Icons.lightbulb_outline),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
           ],
         ],
       ),

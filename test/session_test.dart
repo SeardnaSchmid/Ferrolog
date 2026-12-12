@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:ferrolog/live_logging.dart';
 import 'package:ferrolog/main.dart';
 import 'package:ferrolog/model.dart';
 import 'package:ferrolog/session.dart';
@@ -626,5 +627,230 @@ void main() {
     expect(leftLabel(s, currentPace(), DateTime.now()), startsWith('noch ≈'), reason: 'the strip shows the rest now');
     expect((w.exercises.map((e) => '${e.name} ${e.sets}')), ['Rudern 3', 'Klimmzüge 3'], reason: 'the plan is untouched');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('0.12 live logging', () {
+    test('12.1: the previous result keeps every set where it was; the targets stay', () {
+      final local = Store(prefs)
+        ..workouts = []
+        ..sessions = [];
+      final w = Workout(id: 'w121', name: 'A', exercises: [Exercise(name: 'Bankdrücken', weight: 82.5, sets: 3, reps: 5)]);
+      Session past(DateTime d, List<int?> reps, List<double> kg, {int? rir}) => Session(
+            workoutId: w.id,
+            workoutName: w.name,
+            date: d,
+            exercises: [ExerciseLog(name: 'Bankdrücken', weight: 80, targetReps: 5, reps: reps, weights: kg, rir: rir)],
+          );
+      final current = Session.start(w);
+      local.sessions = [
+        // The training being looked at is left out by its id, even when stored.
+        Session.fromJson({...current.toJson(), 'exercises': [past(DateTime(2026, 12, 11), [9, 9, 9], [90, 90, 90]).exercises.first.toJson()]}),
+        past(DateTime(2026, 12, 8), [5, null, 4], [80, 80, 75], rir: 1),
+        past(DateTime(2026, 12, 1), [5, 5, 5], [77.5, 77.5, 77.5]),
+        Session(workoutId: 'x', workoutName: 'Cardio', date: DateTime(2026, 12, 10), exercises: [
+          ExerciseLog(name: 'Bankdrücken', weight: 0, targetReps: 20, reps: [25], cardio: true), // another kind
+        ]),
+      ];
+      final last = lastResults(local, current)['Bankdrücken']!;
+      expect(last.date, DateTime(2026, 12, 8));
+      expect(lastSummary(last.log), '75–80 kg · 5 / – / 4 · 1 Wdh. Reserve');
+      expect(lastDetail(last).skip(1), ['Satz 1: 80 kg × 5', 'Satz 2: ausgelassen', 'Satz 3: 75 kg × 4']);
+      expect(current.exercises.first.targets, [5, 5, 5], reason: 'the new targets remain intact');
+      expect(current.exercises.first.weights, [82.5, 82.5, 82.5]);
+
+      // Seconds for holds, assistance said as such.
+      expect(lastSummary(ExerciseLog(name: 'Farmer’s Walk', weight: 32, targetReps: 40, reps: [40, 45], timed: true)),
+          '32 kg · 40 / 45 s');
+      expect(lastSummary(ExerciseLog(name: 'Klimmzüge', weight: -20, targetReps: 8, reps: [8, 6])), '20 kg Unterstützung · 8 / 6');
+      expect(
+          lastDetail((date: DateTime(2026, 12, 1), log: ExerciseLog(name: 'Klimmzüge', weight: -20, targetReps: 8, reps: [8, null])))
+              .skip(1),
+          ['Satz 1: 20 kg Unterstützung · 8', 'Satz 2: ausgelassen']);
+    });
+
+    test('12.2: undo puts the rest back on its own clock and the accidental set goes', () {
+      final w = Workout(id: 'w122', name: 'A', exercises: [Exercise(name: 'Bankdrücken', weight: 80, sets: 3, reps: 5)]);
+      final s = Session.start(w);
+      final log = s.exercises.first;
+      final t0 = DateTime(2026, 12, 12, 12);
+      log.reps[0] = 5;
+      log.doneAt[0] = t0;
+      s.restStartedAt = t0;
+      s.restSeconds = 90;
+      // 12:00:20 an accidental set, its rest starts over.
+      final snap = LogUndo.capture(s, log, 1, t0.add(const Duration(seconds: 20)));
+      log.reps[1] = 5;
+      log.doneAt[1] = t0.add(const Duration(seconds: 20));
+      s.restStartedAt = t0.add(const Duration(seconds: 20));
+      expect(s.restLeft(t0.add(const Duration(seconds: 23))), 87);
+      // 12:00:23 undone.
+      expect(snap.restore(s), isTrue);
+      expect(s.restLeft(t0.add(const Duration(seconds: 23))), 67);
+      expect(log.reps, [5, null, null]);
+      expect((log.doneAt[1], log.doneAt[0]), (null, t0));
+      // A replaced log (an edit) no longer fits: nothing happens.
+      final other = Session.start(w);
+      expect(snap.restore(other), isFalse);
+      expect(undoWindow(accessible: false), const Duration(seconds: 8));
+      expect(undoWindow(accessible: true), greaterThan(const Duration(seconds: 8)));
+    });
+
+    testWidgets('12.2 on the page: undo after an accidental set, no beep repeated, nothing else touched', (tester) async {
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ferrolog/alert'), (call) async {
+        if (call.method == 'restOver') calls.add('${call.arguments['beep']}');
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ferrolog/alert'), null));
+      final w = Workout(name: 'Undo', exercises: [
+        Exercise(name: 'Bankdrücken', weight: 60, sets: 3, reps: 5, restSeconds: 90),
+        Exercise(name: 'Rudern', weight: 50, sets: 3, reps: 5, restSeconds: 90),
+      ]);
+      await store.saveWorkout(w);
+      final s = Session.start(w);
+      s.exercises[1].reps[0] = 5; // another exercise, untouched by the undo
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+      final bench = s.exercises.first;
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      // 65 s into the rest: the 30 s mark has beeped.
+      final start = DateTime.now().subtract(const Duration(seconds: 65));
+      s.restStartedAt = start;
+      s.recordPulse(120, DateTime.now());
+      await tester.pump(const Duration(seconds: 1));
+      expect(calls, ['twice']);
+      calls.clear();
+
+      // The next set by accident: its rest would start over.
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      expect(bench.setsDone, 2);
+      expect(find.byKey(const Key('undoBar')), findsOneWidget);
+      expect(find.text('Bankdrücken · Satz 2 eingetragen'), findsOneWidget);
+      await tester.tap(find.text('Rückgängig'));
+      await tester.pump();
+      expect(bench.reps, [5, null, null]);
+      expect(bench.doneAt[1], isNull);
+      expect(s.restStartedAt, start, reason: 'the original rest, on its own clock');
+      expect(s.restLeft(DateTime.now()), inInclusiveRange(23, 25));
+      expect(s.exercises[1].reps, [5, null, null]);
+      expect(s.pulse, hasLength(1), reason: 'sensor samples stay');
+      expect(store.active!.exercises.first.reps, [5, null, null], reason: 'saved');
+      expect(find.byKey(const Key('undoBar')), findsNothing);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(calls, isEmpty, reason: 'no 30 s beep again, no fresh rest');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('12.3: tapped twice, undone once: back to the first number, its time kept', (tester) async {
+      final w = Workout(name: 'Undo2', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5)]);
+      await store.saveWorkout(w);
+      final s = Session.start(w);
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+      final log = s.exercises.first;
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      final first = log.doneAt[0];
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.text('5/5', findRichText: true).first);
+      await tester.pump();
+      expect(log.reps[0], 4);
+      expect(find.text('Kniebeuge · Satz 1 geändert'), findsOneWidget);
+      await tester.tap(find.text('Rückgängig'));
+      await tester.pump();
+      expect((log.reps[0], log.doneAt[0]), (5, first));
+      expect(find.byKey(const Key('undoBar')), findsNothing, reason: 'one undo only');
+
+      // Another edit ends the offer.
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      expect(find.byKey(const Key('undoBar')), findsOneWidget);
+      await restMenu(tester, 'Neu starten');
+      expect(find.byKey(const Key('undoBar')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a hold completing automatically closes Undo before starting its own rest', (tester) async {
+      int? originalLeadIn;
+      try {
+        originalLeadIn = prefs.getInt('timed.leadIn');
+      } on Error {
+        SharedPreferences.setMockInitialValues({});
+        prefs = await SharedPreferences.getInstance();
+        unit.value = WeightUnit.kg;
+        store = await Store.open();
+      }
+      addTearDown(() => originalLeadIn == null
+          ? prefs.remove('timed.leadIn')
+          : prefs.setInt('timed.leadIn', originalLeadIn));
+      await prefs.setInt('timed.leadIn', 0);
+      final w = Workout(name: 'Undo during a hold', exercises: [
+        Exercise(name: 'Farmers Walk', weight: 24, sets: 2, reps: 1, restSeconds: 45, timed: true),
+        Exercise(name: 'Bankdrücken', weight: 60, sets: 2, reps: 5, restSeconds: 90),
+      ]);
+      await store.saveWorkout(w);
+      final s = Session.start(w);
+      final [hold, bench] = s.exercises;
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+
+      await tester.tap(find.text('–/1 s', findRichText: true).first);
+      await tester.pump();
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      expect(find.byKey(const Key('undoBar')), findsOneWidget);
+      expect((hold.reps.first, bench.reps.first, s.restSeconds), (null, 5, 90));
+
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 1100)));
+      await tester.pump(const Duration(seconds: 1));
+      expect((hold.reps.first, bench.reps.first, s.restSeconds), (1, 5, 45));
+      expect(s.restStartedAt, isNotNull);
+      expect(find.byKey(const Key('undoBar')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the previous result shows on the card, opens to its sets, and is built once, not per tick', (tester) async {
+      final w = Workout(name: 'Last', exercises: [Exercise(name: 'Schulterdrücken', weight: 40, sets: 3, reps: 5)]);
+      await store.saveWorkout(w);
+      store.sessions.insert(
+          0,
+          Session(workoutId: w.id, workoutName: w.name, date: DateTime(2026, 12, 8), exercises: [
+            ExerciseLog(name: 'Schulterdrücken', weight: 40, targetReps: 5, reps: [5, null, 4], weights: [40, 40, 37.5]),
+          ]));
+      final s = Session.start(w);
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final before = lastResultLookups;
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+      expect(find.text('Letztes Mal · 37,5–40 kg · 5 / – / 4'), findsOneWidget);
+      expect(find.text('–/5', findRichText: true), findsNWidgets(3), reason: 'targets as planned');
+      await tester.tap(find.text('Letztes Mal · 37,5–40 kg · 5 / – / 4'));
+      await tester.pump();
+      expect(find.text('Satz 2: ausgelassen'), findsOneWidget);
+      expect(find.text('Satz 3: 37,5 kg × 4'), findsOneWidget);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      expect(lastResultLookups - before, 1, reason: 'neither ticks nor logging rebuild it');
+      store.sessions.removeAt(0);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

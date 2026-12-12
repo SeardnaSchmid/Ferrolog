@@ -141,7 +141,7 @@ class L10nDe extends L10n {
 
   @override
   String get settingsExportHint =>
-      'Alle Daten als JSON, der Analyse-Prompt kommt in die Zwischenablage';
+      'Alle Daten als JSON, auch die Hinweise zu Übungen; der Analyse-Prompt kommt in die Zwischenablage';
 
   @override
   String get settingsExportDone =>
@@ -3337,4 +3337,125 @@ class L10nDe extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String lastTime(Object summary) {
+    return 'Letztes Mal · $summary';
+  }
+
+  @override
+  String lastSet(int n, Object result) {
+    return 'Satz $n: $result';
+  }
+
+  @override
+  String get lastSetSkipped => 'ausgelassen';
+
+  @override
+  String withAssistance(Object weight) {
+    return '$weight Unterstützung';
+  }
+
+  @override
+  String lastTimeSemantics(Object summary) {
+    return 'Letztes Mal, kein Ziel: $summary';
+  }
+
+  @override
+  String undoSetLogged(int n) {
+    return 'Satz $n eingetragen';
+  }
+
+  @override
+  String undoSetChanged(int n) {
+    return 'Satz $n geändert';
+  }
+
+  @override
+  String undoSetCleared(int n) {
+    return 'Satz $n zurückgesetzt';
+  }
+
+  @override
+  String get rirRecoverQuestion =>
+      'Wie viele Wiederholungen hättest du noch geschafft?';
+
+  @override
+  String get rirRecoverWhy =>
+      'Ohne Antwort hat die Automatik das Gewicht gehalten.';
+
+  @override
+  String get rirLeaveOpen => 'Offen lassen';
+
+  @override
+  String rirRecoverPreview(Object after, Object before) {
+    return 'Nächstes Mal: $after (bisher $before)';
+  }
+
+  @override
+  String rirRecoverSame(Object target) {
+    return 'Nächstes Mal bleibt es bei $target.';
+  }
+
+  @override
+  String get rirRecoverHistoryOnly =>
+      'Nur der Verlauf ändert sich, der Plan bleibt: Er wurde seitdem geändert, oder dies ist nicht das letzte Training dieses Workouts.';
+
+  @override
+  String get rirRecoverApply => 'Übernehmen';
+
+  @override
+  String get rirRecoverStale =>
+      'Das Training wurde inzwischen geändert. Bitte noch einmal wählen.';
+
+  @override
+  String get cue => 'Hinweis';
+
+  @override
+  String get cueHint =>
+      'Kurz, nur für dieses Workout, z. B. Aufbau oder Technik';
+
+  @override
+  String get cueEdit => 'Hinweis bearbeiten';
+
+  @override
+  String get cueAdd => 'Hinweis hinzufügen';
+
+  @override
+  String cueFor(Object workout) {
+    return 'Gilt nur im Plan „$workout“, ab sofort.';
+  }
+
+  @override
+  String get cueNoPlan =>
+      'Nur für Übungen aus dem Plan: getauschte oder hinzugefügte haben keinen Hinweis.';
+
+  @override
+  String get upNext => 'ALS NÄCHSTES';
+
+  @override
+  String semSetOpen(int n, int total, Object target) {
+    return 'Satz $n von $total, Ziel $target, offen';
+  }
+
+  @override
+  String semSetDone(int n, int total, Object done, Object target) {
+    return 'Satz $n von $total, $done von $target, erledigt';
+  }
+
+  @override
+  String semSetHeld(int n, int total, Object seconds) {
+    return 'Satz $n von $total, läuft: $seconds s';
+  }
+
+  @override
+  String semWeight(int n, Object weight) {
+    return 'Gewicht Satz $n: $weight';
+  }
+
+  @override
+  String get semExpand => 'Aufklappen';
+
+  @override
+  String get semCollapse => 'Zuklappen';
 }

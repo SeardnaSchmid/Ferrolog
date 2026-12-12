@@ -1213,6 +1213,9 @@ class SetTile extends StatelessWidget {
   /// A timed set being held: the seconds left, shown big instead of the reps.
   final String? live;
   final VoidCallback? onTapReps, onTapWeight;
+
+  /// What a screen reader says for the two halves instead of the bare numbers ("Satz 2 von 3, 5 von 5, erledigt").
+  final String? repsSemantics, weightSemantics;
   const SetTile({
     super.key,
     required this.reps,
@@ -1225,6 +1228,8 @@ class SetTile extends StatelessWidget {
     this.selected = false,
     this.onTapReps,
     this.onTapWeight,
+    this.repsSemantics,
+    this.weightSemantics,
   });
 
   @override
@@ -1264,7 +1269,13 @@ class SetTile extends StatelessWidget {
               color: bg,
               child: InkWell(
                 onTap: onTapReps,
-                child: SizedBox(height: 56, child: Center(child: top)),
+                child: Semantics(
+                  label: repsSemantics,
+                  child: ExcludeSemantics(
+                    excluding: repsSemantics != null,
+                    child: SizedBox(height: 56, child: Center(child: top)),
+                  ),
+                ),
               ),
             ),
             SizedBox(height: 2),
@@ -1272,7 +1283,11 @@ class SetTile extends StatelessWidget {
               color: selected ? c.secondaryContainer : c.surfaceContainer,
               child: InkWell(
                 onTap: onTapWeight,
-                child: SizedBox(
+                child: Semantics(
+                  label: weightSemantics,
+                  child: ExcludeSemantics(
+                    excluding: weightSemantics != null,
+                    child: SizedBox(
                   height: 36,
                   child: Center(
                     child: Text.rich(
@@ -1288,6 +1303,8 @@ class SetTile extends StatelessWidget {
                         color: c.onSurface,
                       ),
                     ),
+                  ),
+                ),
                   ),
                 ),
               ),

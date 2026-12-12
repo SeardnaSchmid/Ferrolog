@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'language.dart';
+import 'live_logging.dart';
 import 'main.dart';
 import 'model.dart';
 import 'pulse_live.dart';
@@ -25,6 +26,10 @@ final _activeTrainingPulse = TrainingPulse(
 
 const _pulseAfterSet = 150;
 const _secondsPerBeatDrop = 4;
+
+/// How often the page built its previous results from the history (see [lastResults]); for tests.
+@visibleForTesting
+int lastResultLookups = 0;
 
 bool get simulatedPulseEnabled => prefs.getBool('demo.simulatedPulse') ?? false;
 
@@ -76,16 +81,12 @@ class _SessionPageState extends State<SessionPage> {
   ExerciseLog? rirAsk;
 
   /// Whether the reserve is asked after an exercise's last set: a setting, off unless switched on, and
-  /// always for an exercise in auto mode, which steers by it. Strength sets only: no cardio, no holds, no
-  /// assistance (the reps aren't the limit there).
+  /// always for an exercise in auto mode, which steers by it; only where [rirEligible].
   bool askRir(ExerciseLog log) =>
-      ((prefs.getBool('session.askRir') ?? false) || autoRir(s, log)) &&
-      !log.cardio &&
-      !log.timed &&
-      log.weights.every((w) => w >= 0) &&
-      log.setsDone == log.reps.length;
+      ((prefs.getBool('session.askRir') ?? false) || autoRir(s, log)) && rirEligible(log);
 
   void answerRir(ExerciseLog log, int rir) {
+    dropUndo();
     setState(() {
       log.rir = rir;
       rirAsk = null;
@@ -95,6 +96,65 @@ class _SessionPageState extends State<SessionPage> {
 
   /// Estimates from the trainings before this one; they don't change while training.
   final pace = currentPace();
+
+  /// Each exercise's previous result by name, built from the history once and again only when the history
+  /// changed ([Store.revision]), never on a tick or a pulse sample.
+  (int, Map<String, LastResult>)? _last;
+  Map<String, LastResult> get lastByName {
+    if (_last case (final revision, final map) when revision == store.revision) return map;
+    lastResultLookups++;
+    final map = lastResults(store, s);
+    _last = (store.revision, map);
+    return map;
+  }
+
+  /// Exercises whose previous result is opened to the single sets.
+  final openLast = <String>{};
+
+  /// Done exercises opened by hand again; they stay open through ticks and scrolling.
+  final openDone = <ExerciseLog>{};
+
+  /// The last tap on a set, to take back (see [LogUndo]); with the question for the reserve as it was before
+  /// and what the bar at the bottom says about it.
+  LogUndo? undo;
+  ExerciseLog? undoRirAsk;
+  String undoText = '';
+
+  Duration get undoTime => undoWindow(accessible: MediaQuery.maybeAccessibleNavigationOf(context) ?? false);
+
+  /// Another edit, leaving or finishing: the tap can't be taken back any more.
+  void dropUndo() {
+    if (undo == null) return;
+    undo = undoRirAsk = null;
+    if (mounted) setState(() {});
+  }
+
+  /// Offers to take back the tap captured in [snap], for [undoTime], in a bar at the bottom of the page.
+  void offerUndo(LogUndo snap, ExerciseLog? askBefore, String text) {
+    setState(() {
+      undo = snap;
+      undoRirAsk = askBefore;
+      undoText = text;
+    });
+  }
+
+  /// Puts the set and the rest back as before the tap: the rest runs on by its old clock, no beep is
+  /// repeated, pulse samples stay.
+  void undoLast(LogUndo snap) {
+    if (!mounted || undo != snap || store.active != s) return;
+    final expired = DateTime.now().difference(snap.at) > undoTime;
+    final ask = undoRirAsk;
+    undo = undoRirAsk = null;
+    var restored = false;
+    setState(() {
+      if (expired || !snap.restore(s)) return;
+      restored = true;
+      touched = snap.log;
+      rirAsk = ask;
+      beepLeft = lastSetAt == null ? null : restLeft; // count on from here: marks passed stay quiet
+    });
+    if (restored) store.saveActive(s);
+  }
 
   /// A timed set, hands-free: a tap starts a lead-in of [leadIn] seconds to pick up the weights, so
   /// [start] lies ahead until "go"; then it counts up and is logged by itself at the top of the range
@@ -163,6 +223,7 @@ class _SessionPageState extends State<SessionPage> {
     if (simulatedPulseEnabled) {
       unawaited(store.recordActivePulse(s, currentBpm!, DateTime.now()));
     }
+    if (undo case final u? when DateTime.now().difference(u.at) > undoTime) dropUndo();
     setState(() {}); // rest timer and elapsed minutes
   });
 
@@ -211,6 +272,7 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   void restartRest() {
+    dropUndo();
     setState(() {
       lastSetAt = DateTime.now();
       if (pausedAt != null) pausedAt = lastSetAt;
@@ -220,6 +282,7 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   void toggleRestPause() {
+    dropUndo();
     setState(() {
       final now = DateTime.now();
       if (pausedAt == null) {
@@ -257,6 +320,7 @@ class _SessionPageState extends State<SessionPage> {
 
   @override
   void dispose() {
+    undo = null; // leaving the page ends the undo
     ticker.cancel();
     pulse.removeListener(pulseChanged);
     keepScreenOn(false);
@@ -292,6 +356,7 @@ class _SessionPageState extends State<SessionPage> {
     if (cardKeys.remove(old) case final key? when same != null) {
       cardKeys[same] = key;
     }
+    if (openDone.remove(old) && same != null) openDone.add(same);
     if (hold case final h? when h.log == old) {
       hold = same == null ? null : (log: same, set: h.set, start: h.start);
     }
@@ -347,6 +412,7 @@ class _SessionPageState extends State<SessionPage> {
   /// reps and weights for this training. Changed weights of open sets, the weight steps, progression and
   /// rests go into every workout with the exercise (muscles hold by name anyway).
   Future<void> editExercise(ExerciseLog log) async {
+    dropUndo();
     final e = await Navigator.push<Exercise>(
       context,
       MaterialPageRoute(
@@ -394,6 +460,7 @@ class _SessionPageState extends State<SessionPage> {
   /// Machine taken: [e] in the place of [log]. With sets already logged those stay, and the new
   /// exercise follows for the sets that are left (the last of [e]'s).
   void swapExercise(ExerciseLog log, Exercise e) {
+    dropUndo();
     if (log.setsDone > 0) {
       final left = max(1, e.sets - log.setsDone);
       final remaining = e.sets == log.reps.length && log.setsDone < e.sets
@@ -435,6 +502,7 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   Future<void> addExercise() async {
+    dropUndo();
     final e = await pickExercise();
     if (e == null) return;
     final next = ExerciseLog.fromPlan(e, added: true);
@@ -447,6 +515,7 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   void moveExercise(ExerciseLog log, int by) {
+    dropUndo();
     setState(() {
       final i = s.exercises.indexOf(log);
       s.exercises
@@ -457,11 +526,28 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   void removeExercise(ExerciseLog log) {
+    dropUndo();
     setState(() => replaceLog(log, []));
     store.saveActive(s);
   }
 
-  /// The card's menu: change the training, never the plan. Small, so it sits at the card's edge.
+  /// The cue of [log] in this workout's plan, edited on purpose: this workout only, never another one with the
+  /// same exercise. Swapped-in or added exercises aren't in the plan and have none.
+  Future<void> editCue(ExerciseLog log) async {
+    dropUndo();
+    final w = store.workouts.where((w) => w.id == s.workoutId).firstOrNull;
+    final plan = planOf(log);
+    if (w == null || plan == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.cueNoPlan)));
+      return;
+    }
+    final text = await showCueDialog(context, plan.cue, workout: w.name);
+    if (text == null || !mounted || planOf(log) != plan) return;
+    setState(() => plan.cue = cleanCue(text));
+    await store.saveWorkout(w);
+  }
+
+  /// The card's menu: change the training, never the plan (the cue aside, which says so). Small, so it sits at the card's edge.
   Widget _exerciseMenu(ExerciseLog log) {
     final i = s.exercises.indexOf(log);
     final running =
@@ -491,6 +577,7 @@ class _SessionPageState extends State<SessionPage> {
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         item(tr.edit, Icons.edit_outlined, () => editExercise(log)),
+        item(planOf(log)?.cue == null ? tr.cueAdd : tr.cueEdit, Icons.lightbulb_outline, () => editCue(log)),
         if (i > 0)
           item(tr.moveUp, Icons.arrow_upward, () => moveExercise(log, -1)),
         if (i < s.exercises.length - 1)
@@ -520,6 +607,9 @@ class _SessionPageState extends State<SessionPage> {
   /// Ends the hold: the seconds held (up to the top of the range) are the set's result, then the rest
   /// runs. During the lead-in nothing is logged.
   void endHold() {
+    // When this earns a rest (automatically or manually), an older Undo must
+    // not overwrite it. Callers already wrap ending the hold in setState.
+    undo = undoRirAsk = null;
     final h = hold!;
     hold = null;
     h.log.startedAt = null;
@@ -536,6 +626,7 @@ class _SessionPageState extends State<SessionPage> {
 
   void tapSet(ExerciseLog log, int i) {
     reveal(log);
+    if (log.timed || log.cardio) dropUndo();
     if (log.timed) {
       // Timed set: start the lead-in, tap again to cancel it or to stop early; a done set goes back to empty.
       setState(() {
@@ -587,10 +678,13 @@ class _SessionPageState extends State<SessionPage> {
       store.saveActive(s);
       return;
     }
+    final snap = LogUndo.capture(s, log, i, DateTime.now());
+    final askBefore = rirAsk;
+    final r = log.reps[i];
     setState(() {
       touched = log;
       rirAsk = null; // the next set is on, the question is over
-      final r = log.reps[i], target = log.targets[i];
+      final target = log.targets[i];
       // First tap: the goal (top of the range, if any), then one rep less per tap, then empty again.
       log.reps[i] = r == null ? log.maxReps ?? target : (r > 1 ? r - 1 : null);
       // Logged at the first tap; fewer reps later keep the time, undoing the set drops it.
@@ -610,12 +704,22 @@ class _SessionPageState extends State<SessionPage> {
       }
     });
     store.saveActive(s);
+    offerUndo(
+      snap,
+      askBefore,
+      r == null
+          ? tr.undoSetLogged(i + 1)
+          : log.reps[i] == null
+              ? tr.undoSetCleared(i + 1)
+              : tr.undoSetChanged(i + 1),
+    );
   }
 
   /// Sets the weight of set [i], and depending on the scope of other sets of the exercise too. Today only
   /// (the default) holds the plan when finishing; with `plan` the change is staged for this workout's plan,
   /// see [ExerciseLog.planWeights]. Never another workout's plan.
   void applyWeight(ExerciseLog log, int i, WeightChoice r) {
+    dropUndo();
     final before = List.of(log.weights);
     setState(() {
       if (r.plan) {
@@ -659,6 +763,7 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   Future<void> finish() async {
+    dropUndo();
     if (s.exercises.every((e) => e.setsDone == 0)) {
       if (!await confirm(context, tr.noSetsDiscard)) return;
       ticker.cancel();
@@ -683,6 +788,7 @@ class _SessionPageState extends State<SessionPage> {
 
   /// Sheet to enter the actual minutes and distance of a cardio exercise.
   Future<void> editCardio(ExerciseLog log) async {
+    dropUndo();
     setState(() => touched = log);
     final running = switch (log.startedAt) {
       final t? => (DateTime.now().difference(t).inSeconds / 60).round(),
@@ -707,6 +813,7 @@ class _SessionPageState extends State<SessionPage> {
 
   /// Sheet to edit a set's weight, see [showWeightSheet].
   Future<void> pickWeight(ExerciseLog log, int i) async {
+    dropUndo();
     setState(() => touched = log);
     final result = await showWeightSheet(
       context,
@@ -725,10 +832,18 @@ class _SessionPageState extends State<SessionPage> {
     final muted = TextStyle(fontSize: 12, color: c.onSurfaceVariant);
     final done = s.exercises.fold(0, (n, e) => n + e.setsDone);
     final total = s.exercises.fold(0, (n, e) => n + e.reps.length);
-    // Highlight the exercise last touched; before that, the first one with open sets.
+    // Emphasize the exercise being trained: the one asking for its reserve, else the one last touched while it
+    // has open sets, else the first with open sets. The next one with open sets is named too.
+    bool open(ExerciseLog e) => e.setsDone < e.reps.length;
     final current =
-        touched ??
-        s.exercises.where((e) => e.setsDone < e.reps.length).firstOrNull;
+        rirAsk ??
+        (touched != null && open(touched!) ? touched : null) ??
+        s.exercises.where(open).firstOrNull ??
+        touched;
+    final after = current == null ? -1 : s.exercises.indexOf(current);
+    final next = [...s.exercises.skip(after + 1), ...s.exercises.take(max(0, after))]
+        .where((e) => e != current && open(e))
+        .firstOrNull;
     final now = DateTime.now();
     final left = sessionLeft(s, pace, now);
     // What's left of the training, null when nothing is left.
@@ -739,6 +854,7 @@ class _SessionPageState extends State<SessionPage> {
         leading: TextButton(
           style: TextButton.styleFrom(foregroundColor: c.error),
           onPressed: () async {
+            dropUndo();
             if (!await confirm(context, tr.discardTrainingAsk)) return;
             // Stop the "ended elsewhere → close" check first: it would pop too while the save runs, and the
             // second pop closes the home page (black screen).
@@ -796,16 +912,23 @@ class _SessionPageState extends State<SessionPage> {
           else
             restStrip(c, status, leftText),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Stack(
               children: [
-                for (final log in s.exercises)
-                  KeyedSubtree(
-                    key: cardKeys.putIfAbsent(log, GlobalKey.new),
-                    child: _exerciseCard(log, log == current, c, muted),
-                  ),
-                const SizedBox(height: 4),
-                DashedAddButton(tr.exercise, addExercise),
+                ListView(
+                  // Room at the end for the undo bar, so it never hides the last card for good.
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 72),
+                  children: [
+                    for (final log in s.exercises)
+                      KeyedSubtree(
+                        key: cardKeys.putIfAbsent(log, GlobalKey.new),
+                        child: _exerciseCard(log, log == current, c, muted, next: log == next),
+                      ),
+                    const SizedBox(height: 4),
+                    DashedAddButton(tr.exercise, addExercise),
+                  ],
+                ),
+                if (undo case final u?)
+                  Positioned(left: 12, right: 12, bottom: 12, child: _undoBar(u, c)),
               ],
             ),
           ),
@@ -1162,13 +1285,90 @@ class _SessionPageState extends State<SessionPage> {
           );
   }
 
+  /// Whether a done exercise's card is folded to its name and result: once its reserve is answered, or it was
+  /// left for another exercise (which dismisses the question), unless opened by hand.
+  bool folded(ExerciseLog log) =>
+      log.setsDone == log.reps.length &&
+      (log != touched || log.rir != null) &&
+      log != rirAsk &&
+      hold?.log != log &&
+      log.startedAt == null &&
+      !openDone.contains(log);
+
+  /// A done exercise's fold, as a button of its own (screen readers, no gestures needed).
+  Widget _foldButton(ExerciseLog log, ColorScheme c) {
+    final isFolded = folded(log);
+    return IconButton(
+      tooltip: isFolded ? tr.semExpand : tr.semCollapse,
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(minimumSize: const Size(32, 32), fixedSize: const Size(32, 32)),
+      icon: Icon(isFolded ? Icons.expand_more : Icons.expand_less, size: 22, color: c.onSurfaceVariant),
+      onPressed: () => setState(() {
+        if (isFolded) {
+          openDone.add(log);
+        } else {
+          openDone.remove(log);
+          if (touched == log) touched = null;
+        }
+      }),
+    );
+  }
+
+  /// The previous result under the title, quiet and apart from the targets: one line, the single sets on a tap.
+  Widget _lastLine(LastResult last, TextStyle muted, ColorScheme c) {
+    final name = last.log.name;
+    final isOpen = openLast.contains(name);
+    final summary = lastSummary(last.log);
+    return Semantics(
+      label: tr.lastTimeSemantics(summary),
+      excludeSemantics: true,
+      button: true,
+      onTap: () => setState(() => isOpen ? openLast.remove(name) : openLast.add(name)),
+      child: InkWell(
+        onTap: () => setState(() => isOpen ? openLast.remove(name) : openLast.add(name)),
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.history, size: 14, color: c.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      tr.lastTime(summary),
+                      maxLines: isOpen ? null : 1,
+                      overflow: isOpen ? null : TextOverflow.ellipsis,
+                      style: muted.copyWith(fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                  Icon(isOpen ? Icons.expand_less : Icons.expand_more, size: 14, color: c.onSurfaceVariant),
+                ],
+              ),
+              if (isOpen)
+                for (final line in lastDetail(last))
+                  Padding(
+                    padding: const EdgeInsets.only(left: 18),
+                    child: Text(line, style: muted),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// One exercise as a card; the current one outlined and tinted like the running training on the overview.
+  /// A done one folds to its name and result ([folded]); the next one is named.
   Widget _exerciseCard(
     ExerciseLog log,
     bool current,
     ColorScheme c,
-    TextStyle muted,
-  ) => Card(
+    TextStyle muted, {
+    bool next = false,
+  }) => folded(log) ? _foldedCard(log, c, muted) : Card(
     color: current
         ? Color.alphaBlend(
             c.primaryContainer.withValues(alpha: .45),
@@ -1245,6 +1445,9 @@ class _SessionPageState extends State<SessionPage> {
                         style: muted,
                       ),
                     if (log.rir case final r?) Text(rirLabel(r, timed: log.timed), style: muted),
+                    if (planOf(log)?.cue case final cue?) _cueLine(log, cue, muted, c),
+                    if (log.setsDone < log.reps.length || touched == log)
+                      if (lastByName[log.name] case final last?) _lastLine(last, muted, c),
                   ],
                 ),
               ),
@@ -1260,16 +1463,27 @@ class _SessionPageState extends State<SessionPage> {
                         size: 22,
                         color: log.succeeded ? c.primary : c.tertiary,
                       )
-                    else if (current)
-                      Text(
-                        tr.now,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1,
-                          color: c.primary,
+                    else if (current || next)
+                      // A small badge: large text may grow it a little, never push the name out.
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.3,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 110),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              current ? tr.now : tr.upNext,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1,
+                                color: current ? c.primary : c.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
+                    if (log.setsDone == log.reps.length) _foldButton(log, c),
                     const SizedBox(width: 2),
                     Transform.translate(
                       offset: const Offset(6, 0),
@@ -1309,6 +1523,15 @@ class _SessionPageState extends State<SessionPage> {
                         weightUnit: log.weights[i] == 0 ? '' : null,
                         onTapReps: () => tapSet(log, i),
                         onTapWeight: () => pickWeight(log, i),
+                        repsSemantics: setSemantics(log, i),
+                        weightSemantics: tr.semWeight(
+                          i + 1,
+                          log.weights[i] == 0
+                              ? tr.noWeightShort
+                              : log.weights[i] < 0
+                              ? tr.withAssistance(weightLabel(-log.weights[i]))
+                              : weightLabel(log.weights[i]),
+                        ),
                       ),
                     ),
                   ),
@@ -1320,6 +1543,109 @@ class _SessionPageState extends State<SessionPage> {
       ),
     ),
   );
+
+  /// The bar offering to take the last tap back, at the bottom within thumb reach; gone after [undoTime].
+  Widget _undoBar(LogUndo u, ColorScheme c) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.5,
+    child: Material(
+    key: const Key('undoBar'),
+    color: c.inverseSurface,
+    elevation: 3,
+    borderRadius: BorderRadius.circular(12),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: Text('${u.log.name} · $undoText', maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.onInverseSurface)),
+            ),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: c.inversePrimary, minimumSize: const Size(64, 48)),
+            onPressed: () => undoLast(u),
+            child: Text(tr.undo),
+          ),
+        ],
+      ),
+    ),
+    ),
+  );
+
+  /// What a screen reader says for set [i]: its number, the result against the target (or the seconds held so
+  /// far), done or open.
+  String setSemantics(ExerciseLog log, int i) {
+    final unit = log.timed ? ' s' : '';
+    final top = log.maxReps;
+    final target = '${log.targets[i]}${top != null && top > log.targets[i] ? '–$top' : ''}$unit';
+    if (hold case final h? when h.log == log && h.set == i) {
+      return tr.semSetHeld(i + 1, log.reps.length, '${heldOf(h)}');
+    }
+    return switch (log.reps[i]) {
+      final r? => tr.semSetDone(i + 1, log.reps.length, '$r$unit', target),
+      null => tr.semSetOpen(i + 1, log.reps.length, target),
+    };
+  }
+
+  /// A done exercise folded: its name, the result in one line and the check; a tap opens it again.
+  Widget _foldedCard(ExerciseLog log, ColorScheme c, TextStyle muted) => Card(
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => setState(() => openDone.add(log)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(log.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  Text(lastSummary(log), maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+                ],
+              ),
+            ),
+            Icon(Icons.check_circle, size: 22, color: log.succeeded ? c.primary : c.tertiary),
+            _foldButton(log, c),
+            _exerciseMenu(log),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// This workout's cue for the exercise, one line; a tap shows all of it.
+  Widget _cueLine(ExerciseLog log, String cue, TextStyle muted, ColorScheme c) {
+    final key = 'cue:${log.name}';
+    final isOpen = openLast.contains(key);
+    return InkWell(
+      onTap: () => setState(() => isOpen ? openLast.remove(key) : openLast.add(key)),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(Icons.lightbulb_outline, size: 14, color: c.onSurfaceVariant),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                cue,
+                maxLines: isOpen ? null : 1,
+                overflow: isOpen ? null : TextOverflow.ellipsis,
+                style: muted.copyWith(color: c.onSurface),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// Cardio as one wide tile: a stopwatch on top (start / stop / undo), what was done below (tap to edit).
   Widget _cardioTile(ExerciseLog log, ColorScheme c) {
@@ -1547,6 +1873,38 @@ bool autoRir(Session s, ExerciseLog log) =>
     )?.auto ??
     false;
 
+/// A dialog to write or clear an exercise's cue in the plan of [workout]; null when cancelled, '' to clear.
+Future<String?> showCueDialog(BuildContext context, String? cue, {required String workout}) async {
+  final field = TextEditingController(text: cue ?? '');
+  final result = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(tr.cue),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: field,
+            autofocus: true,
+            minLines: 1,
+            maxLines: 4,
+            maxLength: cueMaxLength,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(hintText: tr.cueHint, border: const OutlineInputBorder()),
+          ),
+          Text(tr.cueFor(workout), style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(context, field.text), child: Text(tr.save)),
+      ],
+    ),
+  );
+  return result;
+}
+
 /// Which sets a weight change in the sheet applies to.
 enum WeightScope { set, open, all }
 
@@ -1590,6 +1948,8 @@ Future<WeightChoice?> showWeightSheet(
     context: context,
     isScrollControlled: true, // lets the sheet move above the keyboard
     showDragHandle: true,
+    // Never over the live strip: the rest and the pulse stay in sight while a set is edited.
+    constraints: BoxConstraints(maxHeight: max(320, MediaQuery.sizeOf(context).height - 150)),
     builder: (context) => StatefulBuilder(
       builder: (context, setSheet) {
         final c = Theme.of(context).colorScheme;
@@ -1612,7 +1972,8 @@ Future<WeightChoice?> showWeightSheet(
           tooltip: '${dir < 0 ? '−' : '+'}${weightNum(step)} $unitLabel',
           onPressed: () => nudge(dir),
         );
-        return Padding(
+        return SingleChildScrollView(
+          child: Padding(
           padding: EdgeInsets.fromLTRB(
             20,
             0,
@@ -1776,6 +2137,7 @@ Future<WeightChoice?> showWeightSheet(
                 ],
               ),
             ],
+          ),
           ),
         );
       },

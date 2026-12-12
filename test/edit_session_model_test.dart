@@ -127,4 +127,20 @@ void main() {
     await store.deleteSession(s);
     expect(squat().setWeights, [110, 100]);
   });
+
+  test('0.12: history only leaves the plan; the plan as left is checked against every decision', () async {
+    final s = await train(2, [5, 5, 3]);
+    expect(store.planAsLeftBy(s), isTrue);
+    final edited = s.copy();
+    edited.exercises.first.reps.setAll(0, [5, 5, 5]);
+    final preview = store.previewReplan(edited, 'Kniebeuge')!;
+    expect(preview.target.weight, 102.5, reason: 'worked out on copies');
+    expect(squat().weight, 100, reason: 'nothing changed by the preview');
+    expect(store.sessions.first.exercises.first.reps, [5, 5, 3]);
+    await store.replaceSession(edited, replan: false);
+    expect(squat().weight, 100);
+    expect(store.sessions.first.exercises.first.reps, [5, 5, 5]);
+    squat().weight = 97.5; // changed by hand since
+    expect(store.planAsLeftBy(store.sessions.first), isFalse);
+  });
 }

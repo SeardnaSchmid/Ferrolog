@@ -53,10 +53,13 @@ void main() {
     await tester.pump();
     expect(bench.rir, 2);
     expect(question, findsNothing);
-    expect(find.text('2 Wdh. Reserve'), findsOneWidget);
+    expect(find.textContaining('2 Wdh. Reserve'), findsOneWidget);
     expect(store.active!.exercises.first.rir, 2, reason: 'saved with the running training');
+    expect(find.byType(SetTile), findsNWidgets(3), reason: 'answered: the card folds to its result');
 
-    // The last set undone takes the answer along.
+    // Opened again by hand, the last set undone takes the answer along.
+    await tester.tap(find.byTooltip('Aufklappen'));
+    await tester.pump();
     for (var i = 0; i < 5; i++) {
       await tester.tap(reps(1));
     }
@@ -76,7 +79,8 @@ void main() {
     expect((s.exercises[1].setsDone, bench.rir), (1, null));
     expect(question, findsNothing);
 
-    // Not for assistance.
+    // Not for assistance. (The bench press stays open: it was opened by hand.)
+    expect(find.byType(SetTile), findsNWidgets(5));
     await tester.tap(reps(4));
     await tester.pump();
     expect(s.exercises[2].setsDone, 1);
