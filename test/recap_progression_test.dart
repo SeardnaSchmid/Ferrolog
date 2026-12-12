@@ -167,6 +167,31 @@ void main() {
       expect(store.sessions.first.exercises[1].decision!.outcome, Progression.limit);
     });
 
+    testWidgets('a duplicate exercise saves reserve to the selected log, without changing its plan', (tester) async {
+      await setUpBench(tester);
+      final name = w.exercises.single.name;
+      w.exercises.add(Exercise(name: name, weight: 55, sets: 3, reps: 5, auto: true, loadStep: 2.5));
+      await store.saveWorkout(w);
+      final t = Session.start(w);
+      for (final l in t.exercises) {
+        l.reps.setAll(0, [5, 5, 5]);
+      }
+      t.exercises.first.rir = 1;
+      await store.finishSession(t);
+      expect(t.exercises.last.decision!.outcome, Progression.reserveNeeded);
+      expect(t.exercises.first.rir, 1);
+      final before = jsonEncode(w.toJson());
+      await tester.pumpWidget(MaterialApp(home: RecapPage(t)));
+      expect(question, findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, '3'));
+      await tester.pump();
+      expect(find.textContaining('Nur der Verlauf ändert sich'), findsOneWidget);
+      await tester.tap(find.text('Übernehmen'));
+      await tester.pump();
+      expect(store.sessions.first.exercises.map((l) => l.rir), [1, 3]);
+      expect(jsonEncode(w.toJson()), before);
+    });
+
     testWidgets('left unanswered: never guessed, the plan holds', (tester) async {
       await setUpBench(tester);
       await tester.pumpWidget(MaterialApp(home: RecapPage(s)));

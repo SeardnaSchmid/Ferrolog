@@ -781,6 +781,48 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('a hold completing automatically closes Undo before starting its own rest', (tester) async {
+      int? originalLeadIn;
+      try {
+        originalLeadIn = prefs.getInt('timed.leadIn');
+      } on Error {
+        SharedPreferences.setMockInitialValues({});
+        prefs = await SharedPreferences.getInstance();
+        unit.value = WeightUnit.kg;
+        store = await Store.open();
+      }
+      addTearDown(() => originalLeadIn == null
+          ? prefs.remove('timed.leadIn')
+          : prefs.setInt('timed.leadIn', originalLeadIn));
+      await prefs.setInt('timed.leadIn', 0);
+      final w = Workout(name: 'Undo during a hold', exercises: [
+        Exercise(name: 'Farmers Walk', weight: 24, sets: 2, reps: 1, restSeconds: 45, timed: true),
+        Exercise(name: 'Bankdrücken', weight: 60, sets: 2, reps: 5, restSeconds: 90),
+      ]);
+      await store.saveWorkout(w);
+      final s = Session.start(w);
+      final [hold, bench] = s.exercises;
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+
+      await tester.tap(find.text('–/1 s', findRichText: true).first);
+      await tester.pump();
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      expect(find.byKey(const Key('undoBar')), findsOneWidget);
+      expect((hold.reps.first, bench.reps.first, s.restSeconds), (null, 5, 90));
+
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 1100)));
+      await tester.pump(const Duration(seconds: 1));
+      expect((hold.reps.first, bench.reps.first, s.restSeconds), (1, 5, 45));
+      expect(s.restStartedAt, isNotNull);
+      expect(find.byKey(const Key('undoBar')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('the previous result shows on the card, opens to its sets, and is built once, not per tick', (tester) async {
       final w = Workout(name: 'Last', exercises: [Exercise(name: 'Schulterdrücken', weight: 40, sets: 3, reps: 5)]);
       await store.saveWorkout(w);

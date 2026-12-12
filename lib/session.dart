@@ -645,6 +645,9 @@ class _SessionPageState extends State<SessionPage> {
   /// Ends the hold: the seconds held (up to the top of the range) are the set's result, then the rest
   /// runs. During the lead-in nothing is logged.
   void endHold() {
+    // When this earns a rest (automatically or manually), an older Undo must
+    // not overwrite it. Callers already wrap ending the hold in setState.
+    undo = undoRirAsk = null;
     final h = hold!;
     hold = null;
     h.log.startedAt = null;
