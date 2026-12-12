@@ -1864,6 +1864,17 @@ class Store extends ChangeNotifier {
   bool planAsLeftBy(Session s, {String? only}) {
     final w = _workoutOf(s);
     if (w == null || !movesPlan(s)) return false;
+    if (only != null) {
+      // The old snapshot is keyed by name, not by exercise slot, so a duplicate
+      // (or a missing recorded target) can only be corrected in history.
+      final logs = s.exercises.where((l) => l.name == only).toList();
+      if (logs.length != 1 ||
+          logs.single.decision == null ||
+          !s.planBefore!.containsKey(only) ||
+          w.exercises.where((e) => e.name == only).length != 1) {
+        return false;
+      }
+    }
     for (final log in s.exercises) {
       final d = log.decision;
       if (d == null || (only != null && log.name != only)) continue;
