@@ -21,7 +21,7 @@ Session at(Workout w, int daysAgo) => Session(
       date: now.subtract(Duration(days: daysAgo)),
       exercises: [
         for (final e in w.exercises)
-          ExerciseLog(name: e.name, weight: e.weight, targetReps: e.reps, maxReps: e.maxReps, reps: List.filled(e.sets, e.reps)),
+          ExerciseLog(name: e.name, weight: e.weight, cardio: e.cardio, targetReps: e.reps, maxReps: e.maxReps, reps: List.filled(e.sets, e.reps)),
       ],
     );
 
@@ -54,8 +54,10 @@ void main() {
     expect(findings([], [Workout(name: 'A')], now), isEmpty);
   });
 
-  test('skipped beats balance: the cause stands for the gap, with a button to move it up', () {
+  test('unlogged sets rank above balance without claiming to explain it', () {
     final b = Workout(name: 'B', exercises: [
+      Exercise(name: 'Radfahren', weight: 0, sets: 1, reps: 5, cardio: true),
+      Exercise(name: 'Langhantelrudern', weight: 40, sets: 3, reps: 5),
       Exercise(name: 'Schulterdrücken', weight: 50, sets: 3, reps: 5),
       Exercise(name: 'Bizepscurls', weight: 20, sets: 3, reps: 10),
       Exercise(name: 'Klimmzüge', weight: 0, sets: 3, reps: 5),
@@ -66,14 +68,16 @@ void main() {
     final all = findings(s, [b], now);
     expect(all.where((f) => f.kind == FindingKind.action), hasLength(1), reason: 'one piece of advice at a time');
     final f = all.first;
-    expect((f.type, f.title, f.evidence), (FindingType.skipped, 'Klimmzüge 4× ausgelassen', 'In 4 Wochen, jedes Mal als letzte Übung'));
+    expect((f.type, f.title, f.evidence), (FindingType.skipped, 'Klimmzüge: 4× keine Sätze geloggt', 'In 4 Wochen, jedes Mal als letzte Übung'));
     expect((f.fix, f.workout, f.exercise), (Fix.moveUp, b, 'Klimmzüge'));
-    expect(f.why, contains('Folge für die Balance: '));
-    expect((f.source.view, f.source.pair), (StatsView.balance, Pair.pushPullOverhead), reason: 'the gap it causes');
+    expect(earlierSlot(b), 3, reason: 'the move stays behind the warm-up and main lifts');
+    expect(f.why, 'In 4 von 8 berücksichtigten Trainings sind keine Sätze gespeichert, jedes Mal als letzte Übung.');
+    expect((f.source.view, f.source.exercise), (StatsView.exercise, 'Klimmzüge'));
+    expect(f.source.dates, hasLength(4));
 
-    // Put off: the gap it explains stays quiet too.
+    // Snoozing one observation does not hide an independent balance finding.
     final snoozed = findings(s, [b], now, snoozed: {f.id: now.add(const Duration(days: 9))});
-    expect(snoozed.where((f) => f.kind == FindingKind.action), isEmpty, reason: dump(snoozed));
+    expect(snoozed.single.type, FindingType.balance);
     // The pause after the last advice.
     expect(findings(s, [b], now, lastAdvice: now.subtract(const Duration(days: 3))), isEmpty);
   });
@@ -88,13 +92,103 @@ void main() {
       if (i < 2) s.exercises[1].reps.fillRange(0, 3, null);
     }), [a], now);
     final f = twice.first;
-    expect((f.title, f.evidence, f.source.view, f.source.exercise), ('Bizepscurls 2× ausgelassen', 'In 4 Wochen', StatsView.exercise, 'Bizepscurls'));
+    expect((f.title, f.evidence, f.source.view, f.source.exercise), ('Bizepscurls: 2× keine Sätze geloggt', 'In 4 Wochen', StatsView.exercise, 'Bizepscurls'));
     expect(f.source.dates, hasLength(2));
     expect(f.fix, isNull, reason: 'already before the other accessories');
     final once = findings(eight(a, (s, i) {
       if (i == 0) s.exercises[1].reps.fillRange(0, 3, null);
     }), [a], now);
     expect(once.where((f) => f.type == FindingType.skipped), isEmpty, reason: dump(once));
+  });
+
+  group('unlogged-set insight for fragmented workouts (#16)', () {
+    final workout = Workout(name: 'Full Body', exercises: [
+      Exercise(name: 'Radfahren', weight: 0, sets: 1, reps: 5, cardio: true),
+      Exercise(name: 'Langhantelrudern', weight: 40, sets: 3, reps: 7),
+      Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5),
+      Exercise(name: 'Bankdrücken', weight: 80, sets: 3, reps: 5),
+      Exercise(name: 'Kreuzheben', weight: 110, sets: 3, reps: 5),
+      Exercise(name: 'Schulterdrücken', weight: 50, sets: 3, reps: 5),
+      Exercise(name: 'Face Pulls', weight: 10, sets: 3, reps: 12),
+    ]);
+    void omit(Session s, String name) {
+      final log = s.exercises.singleWhere((e) => e.name == name);
+      log.reps.fillRange(0, log.reps.length, null);
+    }
+
+    Session fragment(int hours) {
+      final s = at(workout, 5);
+      s.date = s.date.add(Duration(hours: hours));
+      for (final name in ['Langhantelrudern', 'Bankdrücken', 'Kreuzheben', 'Schulterdrücken', 'Face Pulls']) {
+        omit(s, name);
+      }
+      return s;
+    }
+
+    List<Finding> missing(List<Session> sessions) =>
+        findings(sessions, [workout], now).where((f) => f.type == FindingType.skipped).toList();
+
+    test('two fragments and a completed workout on the same day do not form a missed pattern', () {
+      final regular = at(workout, 3);
+      omit(regular, 'Kreuzheben');
+      expect(missing([at(workout, 1), regular, fragment(4), at(workout, 5), fragment(-1)]), isEmpty);
+      expect([regular, fragment(4)].map((s) => s.exercises.singleWhere((e) => e.name == 'Kreuzheben').setsDone), [0, 0],
+          reason: 'the filtering only applies to the insight, not the history');
+    });
+
+    test('a second regular same-day workout counts, with neutral text and no unnecessary move', () {
+      final earlier = at(workout, 5);
+      earlier.date = earlier.date.subtract(const Duration(hours: 2));
+      omit(earlier, 'Kreuzheben');
+      final later = at(workout, 3);
+      omit(later, 'Kreuzheben');
+      final f = missing([at(workout, 1), later, fragment(4), at(workout, 5), earlier, fragment(-3)]).single;
+      expect(f.title, 'Kreuzheben: 2× keine Sätze geloggt');
+      expect(f.why, 'In 2 von 4 berücksichtigten Trainings sind keine Sätze gespeichert.');
+      expect(f.source.dates, [later.date, earlier.date]);
+      expect(f.advice, 'Prüfe im Verlauf, ob für Kreuzheben Sätze fehlen oder die Übung nicht dran war.');
+      expect(f.fix, isNull, reason: 'already before the accessories, even with a cardio warm-up');
+    });
+
+    testWidgets('the details sheet has no move button for a main lift already before accessories', (tester) async {
+      final first = at(workout, 1);
+      final second = at(workout, 3);
+      omit(first, 'Kreuzheben');
+      omit(second, 'Kreuzheben');
+      final f = missing([first, second, at(workout, 5)]).single;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Builder(builder: (context) => TextButton(
+            onPressed: () => showFinding(context, f),
+            child: const Text('Open details'),
+          )),
+        ),
+      ));
+      await tester.tap(find.text('Open details'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kreuzheben: 2× keine Sätze geloggt'), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.textContaining('Folge für die Balance'), findsNothing);
+    });
+
+    test('another plan on the same day does not cancel a sparse entry', () {
+      final other = Workout(name: 'Other', exercises: workout.exercises);
+      final short = [
+        for (final hour in [-1, -2])
+          Session(
+            workoutId: workout.id,
+            workoutName: workout.name,
+            date: at(workout, 5).date.add(Duration(hours: hour)),
+            exercises: [
+              ExerciseLog(name: 'Kniebeuge', weight: 100, targetReps: 5, reps: [5, 5, 5]),
+              ExerciseLog(name: 'Kreuzheben', weight: 110, targetReps: 5, reps: [null, null, null]),
+              ExerciseLog(name: 'Alte Übung', weight: 20, targetReps: 5, reps: [null, null, null]),
+            ],
+          ),
+      ];
+      final f = missing([at(workout, 1), at(other, 5), ...short]).single;
+      expect(f.title, 'Kreuzheben: 2× keine Sätze geloggt');
+    });
   });
 
   test('a swapped exercise is not skipped: it isn\'t in the training any more', () {
@@ -304,7 +398,7 @@ void main() {
       Exercise(name: 'Rudern', weight: 50, sets: 2, reps: 5),
     ]);
     final s = eight(a, (s, i) => s.exercises[1].reps.fillRange(0, 2, null));
-    expect(findings(s, [a], now).map((f) => f.title), contains('Rudern 8× ausgelassen'));
+    expect(findings(s, [a], now).map((f) => f.title), contains('Rudern: 8× keine Sätze geloggt'));
   });
 
   testWidgets('card → sheet → fix changes the plan and puts the finding away; undo brings both back', (tester) async {
@@ -418,7 +512,7 @@ void main() {
     final skipped = [s[0].date, s[1].date];
     await tester.pumpWidget(MaterialApp(home: ExerciseStats('Langhantelrudern', marked: skipped)));
     await tester.pump();
-    expect(find.textContaining('Ausgelassen am ${skipped[1].day}.${skipped[1].month}., ${skipped[0].day}.'), findsOneWidget);
+    expect(find.textContaining('Keine Sätze geloggt am ${skipped[1].day}.${skipped[1].month}., ${skipped[0].day}.'), findsOneWidget);
   });
   testWidgets('a long exercise name wraps in the strength chart legend on a phone', (tester) async {
     const name = 'Langhantelrudern mit engem Griff und Oberkörperauflage auf der Flachbank';

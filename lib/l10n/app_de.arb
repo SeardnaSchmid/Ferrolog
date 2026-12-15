@@ -47,7 +47,7 @@
   "settingsLeadInHint": "Zeit zum Aufnehmen der Gewichte, bevor die Sekunden zählen",
   "settingsHome": "Startseite",
   "settingsTasks": "Hinweise zum Training",
-  "settingsTasksHint": "Wenn die Statistik etwas findet: Ausgelassenes, Balance, Plateau, Wochenziel",
+  "settingsTasksHint": "Wenn die Statistik etwas findet: Übungen ohne geloggte Sätze, Balance, Plateau, Wochenziel",
   "settingsInsights": "Erfolge",
   "settingsInsightsHint": "Rekorde, Fortschritt und Meilensteine des letzten Trainings",
   "settingsStreak": "Serie",
@@ -609,7 +609,7 @@
     }
   },
   "cardWeekGoal": "WOCHENZIEL",
-  "cardSkipped": "AUSGELASSEN · LETZTE 4 WOCHEN",
+  "cardSkipped": "KEINE SÄTZE GELOGGT · LETZTE 4 WOCHEN",
   "cardBalance": "BALANCE · LETZTE 28 TAGE",
   "cardPlateau": "PLATEAU",
   "cardAllGood": "Alles im Lot",
@@ -831,15 +831,7 @@
   "weekAdviceToday": "Mit einem Training heute bleibt die Serie.",
   "skippedEndAlways": ", jedes Mal als letzte Übung",
   "skippedEndMostly": ", meist als letzte Übung",
-  "skippedConsequence": " Folge für die Balance: {evidence}.",
-  "@skippedConsequence": {
-    "placeholders": {
-      "evidence": {
-        "type": "Object"
-      }
-    }
-  },
-  "skippedTitle": "{name} {n}× ausgelassen",
+  "skippedTitle": "{name}: {n}× keine Sätze geloggt",
   "@skippedTitle": {
     "placeholders": {
       "name": {
@@ -858,7 +850,7 @@
       }
     }
   },
-  "skippedWhy": "In {n} von {of} Trainings komplett weggelassen{end}.{consequence}",
+  "skippedWhy": "In {n} von {of} berücksichtigten Trainings sind keine Sätze gespeichert{end}.",
   "@skippedWhy": {
     "placeholders": {
       "n": {
@@ -869,13 +861,10 @@
       },
       "end": {
         "type": "Object"
-      },
-      "consequence": {
-        "type": "Object"
       }
     }
   },
-  "skippedAdviceMove": "{name} vor die Zusatzübungen ziehen. Gleiches Volumen, es fällt nur nicht mehr hinten runter.",
+  "skippedAdviceMove": "Prüfe zuerst den Verlauf. Wenn die Übung tatsächlich zu kurz kommt, kannst du {name} vor die Zusatzübungen ziehen.",
   "@skippedAdviceMove": {
     "placeholders": {
       "name": {
@@ -883,7 +872,7 @@
       }
     }
   },
-  "skippedAdvice": "{name} früher im Training einplanen oder bewusst aus dem Plan nehmen.",
+  "skippedAdvice": "Prüfe im Verlauf, ob für {name} Sätze fehlen oder die Übung nicht dran war.",
   "@skippedAdvice": {
     "placeholders": {
       "name": {
@@ -2175,7 +2164,7 @@
     }
   },
   "mergeMenu": "Mit anderer Übung zusammenführen",
-  "skippedOn": "Ausgelassen am {dates}",
+  "skippedOn": "Keine Sätze geloggt am {dates}",
   "@skippedOn": {
     "placeholders": {
       "dates": {

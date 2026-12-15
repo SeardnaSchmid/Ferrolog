@@ -322,6 +322,7 @@ Future<void> runFix(BuildContext context, Finding f) async {
   final e = changed.exercises[i];
   switch (f.fix!) {
     case Fix.moveUp:
+      if (earlierSlot(changed) >= i) return;
       changed.exercises
         ..removeAt(i)
         ..insert(earlierSlot(changed), e);

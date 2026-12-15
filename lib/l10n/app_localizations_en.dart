@@ -98,7 +98,7 @@ class L10nEn extends L10n {
 
   @override
   String get settingsTasksHint =>
-      'When the statistics find something: skipped exercises, balance, plateau, weekly goal';
+      'When the statistics find something: unlogged exercises, balance, plateau, weekly goal';
 
   @override
   String get settingsInsights => 'Achievements';
@@ -825,7 +825,7 @@ class L10nEn extends L10n {
   String get cardWeekGoal => 'WEEKLY GOAL';
 
   @override
-  String get cardSkipped => 'SKIPPED · LAST 4 WEEKS';
+  String get cardSkipped => 'NO SETS LOGGED · LAST 4 WEEKS';
 
   @override
   String get cardBalance => 'BALANCE · LAST 28 DAYS';
@@ -1195,13 +1195,8 @@ class L10nEn extends L10n {
   String get skippedEndMostly => ', mostly as the last exercise';
 
   @override
-  String skippedConsequence(Object evidence) {
-    return ' Effect on the balance: $evidence.';
-  }
-
-  @override
   String skippedTitle(Object name, Object n) {
-    return '$name skipped $n×';
+    return '$name: no sets logged $n×';
   }
 
   @override
@@ -1210,18 +1205,18 @@ class L10nEn extends L10n {
   }
 
   @override
-  String skippedWhy(Object n, Object of, Object end, Object consequence) {
-    return 'Left out entirely in $n of $of workouts$end.$consequence';
+  String skippedWhy(Object n, Object of, Object end) {
+    return 'No sets recorded in $n of $of workouts counted$end.';
   }
 
   @override
   String skippedAdviceMove(Object name) {
-    return 'Move $name before the accessories. Same volume, it just no longer falls off the end.';
+    return 'Check your history first. If the exercise really is falling off the end, you can move $name before the accessories.';
   }
 
   @override
   String skippedAdvice(Object name) {
-    return 'Plan $name earlier in the workout or take it out of the plan on purpose.';
+    return 'Check your history to see whether sets are missing for $name or the exercise was not performed.';
   }
 
   @override
@@ -2583,7 +2578,7 @@ class L10nEn extends L10n {
 
   @override
   String skippedOn(Object dates) {
-    return 'Skipped on $dates';
+    return 'No sets logged on $dates';
   }
 
   @override
