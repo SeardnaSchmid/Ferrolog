@@ -191,6 +191,55 @@ void main() {
     });
   });
 
+  group('unlogged sets across workout plans', () {
+    Workout plan(String name, {bool rowFirst = false}) {
+      final row = Exercise(name: 'Langhantelrudern', weight: 40, sets: 3, reps: 8);
+      return Workout(name: name, exercises: [
+        Exercise(name: 'Bankdrücken', weight: 80, sets: 3, reps: 5),
+        if (rowFirst) row,
+        Exercise(name: 'Bizepscurls', weight: 20, sets: 3, reps: 10),
+        if (!rowFirst) row,
+      ]);
+    }
+
+    final latePlan = plan('Late row');
+    final earlyPlan = plan('Early row', rowFirst: true);
+    final secondLatePlan = plan('Another late row');
+    Session withoutRow(Workout w, int daysAgo) {
+      final s = at(w, daysAgo);
+      final row = s.exercises.singleWhere((e) => e.name == 'Langhantelrudern');
+      row.reps.fillRange(0, row.reps.length, null);
+      return s;
+    }
+
+    Finding insight(List<Session> sessions, List<Workout> plans) =>
+        findings(sessions, plans, now).singleWhere((f) => f.type == FindingType.skipped);
+
+    test('one unlogged workout per plan reports both dates but does not offer a plan edit', () {
+      for (final (first, second) in [(latePlan, earlyPlan), (earlyPlan, latePlan)]) {
+        final s = [withoutRow(first, 1), withoutRow(second, 2)];
+        final f = insight(s, [latePlan, earlyPlan]);
+        expect(f.title, 'Langhantelrudern: 2× keine Sätze geloggt');
+        expect(f.source.dates, s.map((x) => x.date).toList());
+        expect((f.fix, f.workout), (null, null));
+      }
+    });
+
+    test('the eligible plan gets the move even if another plan has the newest missing entry', () {
+      final f = insight(
+          [withoutRow(earlyPlan, 1), withoutRow(latePlan, 2), withoutRow(latePlan, 3)], [earlyPlan, latePlan]);
+      expect((f.fix, f.workout), (Fix.moveUp, latePlan));
+    });
+
+    test('two eligible plans do not produce an arbitrary one-tap edit', () {
+      final f = insight([
+        withoutRow(secondLatePlan, 1), withoutRow(latePlan, 2),
+        withoutRow(secondLatePlan, 3), withoutRow(latePlan, 4),
+      ], [latePlan, secondLatePlan]);
+      expect((f.fix, f.workout), (null, null));
+    });
+  });
+
   test('a swapped exercise is not skipped: it isn\'t in the training any more', () {
     final a = Workout(name: 'A', exercises: [
       Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5),

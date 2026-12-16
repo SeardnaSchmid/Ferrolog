@@ -189,16 +189,22 @@ List<Finding> _skipped(List<Session> recent, List<Workout> workouts) {
     bool lastIn(Session s) => s.exercises.lastWhere((e) => !e.cardio).name == name;
     final atEnd = ss.where(lastIn).length;
     final end = atEnd == n ? tr.skippedEndAlways : atEnd * 2 >= n ? tr.skippedEndMostly : '';
-    final w = workouts.where((w) => w.id == ss.first.workoutId).firstOrNull;
-    final i = w?.exercises.indexWhere((e) => e.name == name) ?? -1;
-    final canMove = w != null && earlierSlot(w) < i;
+    // The observation belongs to the exercise. A reorder applies to one plan, so require a
+    // repeated pattern in that plan and don't pick arbitrarily between eligible plans.
+    final missesByPlan = <String, int>{};
+    for (final s in ss) {
+      missesByPlan.update(s.workoutId, (count) => count + 1, ifAbsent: () => 1);
+    }
+    final movable = workouts.where((w) =>
+        (missesByPlan[w.id] ?? 0) >= 2 && w.exercises.indexWhere((e) => e.name == name) > earlierSlot(w));
+    final w = movable.length == 1 ? movable.single : null;
     result.add(Finding('skipped:$name', FindingType.skipped, tr.skippedTitle(name, n), tr.skippedEvidence(end),
         why: tr.skippedWhy(n, of, end),
-        advice: canMove ? tr.skippedAdviceMove(name) : tr.skippedAdvice(name),
+        advice: w != null ? tr.skippedAdviceMove(name) : tr.skippedAdvice(name),
         source: statsAt(StatsView.exercise, exercise: name, dates: [for (final s in ss) s.date]),
-        workout: canMove ? w : null,
+        workout: w,
         exercise: name,
-        fix: canMove ? Fix.moveUp : null,
+        fix: w != null ? Fix.moveUp : null,
         weight: n / of));
   }
   return result;
