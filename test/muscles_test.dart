@@ -116,7 +116,7 @@ void main() {
     await setBalanceGuide(null);
     expect(guideOf(Pair.pushPullFlat), (1, 1.5));
 
-    // Strength: the first training against the best of the latest four.
+    // Strength: the first up to three trainings against the last ones, both as a mean.
     final trend = strengthTrends([
       for (var i = 0; i < 4; i++) s([log('Bankdrücken', 100), log('Langhantelrudern', 65)], i * 2),
       for (var i = 0; i < 4; i++) s([log('Bankdrücken', 80), log('Langhantelrudern', 60)], 60 + i * 2),
@@ -128,6 +128,16 @@ void main() {
       s([log('Bankdrücken', 80), log('Langhantelrudern', 45)], 14),
     ]);
     expect((short.single.$2.round(), short.single.$3.round()), (56, 55));
+    final steady = strengthTrends([
+      for (final (i, kg) in [97.0, 103.0, 100.0, 100.0, 103.0, 97.0].indexed)
+        s([log('Bankdrücken', kg), log('Langhantelrudern', 60)], i * 7),
+    ]);
+    expect(steady.single.$2, closeTo(steady.single.$3, 1e-9), reason: 'ups and downs around the same level are no gain');
+    final swapped = strengthTrends([
+      s([log('Bankdrücken eng', 120), log('Bankdrücken', 100), log('Langhantelrudern', 60)]),
+      s([log('Bankdrücken', 100), log('Langhantelrudern', 60)], 7),
+    ]);
+    expect(swapped.single.$2, closeTo(swapped.single.$3, 1e-9), reason: 'another lift does not count as progress');
   });
 
   test('balance: a side falls behind only a tenth and a set a week below the guide', () {

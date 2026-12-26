@@ -548,7 +548,7 @@
   "trendUp": "↗ rising",
   "trendDown": "↘ falling",
   "trendFlat": "→ steady",
-  "strengthTrendHint": "Ratio of the estimated 1RM over 90 days. Shows your development, not a comparison with literature values.",
+  "strengthTrendHint": "Ratio of the estimated 1RM over 90 days, start and end each averaged over up to 3 workouts. Shows your development, not a comparison with literature values.",
   "balanceDetail": "{a} {aSets} · {b} {bSets} sets per week{note}. {group} at {ratio}, guide {range}.",
   "balanced": "✓ Balanced",
   "balanceInfoTitle": "Balance: what's behind it",

@@ -1642,7 +1642,7 @@
   "trendUp": "↗ steigt",
   "trendDown": "↘ sinkt",
   "trendFlat": "→ stabil",
-  "strengthTrendHint": "Verhältnis aus dem geschätzten 1RM über 90 Tage. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.",
+  "strengthTrendHint": "Verhältnis aus dem geschätzten 1RM über 90 Tage, am Anfang und am Ende jeweils der Schnitt aus bis zu 3 Trainings. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.",
   "balanceDetail": "{a} {aSets} · {b} {bSets} Sätze pro Woche{note}. {group} bei {ratio}, Richtwert {range}.",
   "@balanceDetail": {
     "placeholders": {

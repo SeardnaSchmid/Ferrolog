@@ -3394,7 +3394,7 @@ abstract class L10n {
   /// No description provided for @strengthTrendHint.
   ///
   /// In de, this message translates to:
-  /// **'Verhältnis aus dem geschätzten 1RM über 90 Tage. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.'**
+  /// **'Verhältnis aus dem geschätzten 1RM über 90 Tage, am Anfang und am Ende jeweils der Schnitt aus bis zu 3 Trainings. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.'**
   String get strengthTrendHint;
 
   /// No description provided for @balanceDetail.

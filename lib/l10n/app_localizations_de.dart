@@ -2036,7 +2036,7 @@ class L10nDe extends L10n {
 
   @override
   String get strengthTrendHint =>
-      'Verhältnis aus dem geschätzten 1RM über 90 Tage. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.';
+      'Verhältnis aus dem geschätzten 1RM über 90 Tage, am Anfang und am Ende jeweils der Schnitt aus bis zu 3 Trainings. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.';
 
   @override
   String balanceDetail(

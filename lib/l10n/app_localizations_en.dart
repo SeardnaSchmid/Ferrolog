@@ -2036,7 +2036,7 @@ class L10nEn extends L10n {
 
   @override
   String get strengthTrendHint =>
-      'Ratio of the estimated 1RM over 90 days. Shows your development, not a comparison with literature values.';
+      'Ratio of the estimated 1RM over 90 days, start and end each averaged over up to 3 workouts. Shows your development, not a comparison with literature values.';
 
   @override
   String balanceDetail(

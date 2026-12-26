@@ -22,7 +22,7 @@ Prüfung vom 26.12.2026 (Stand `fa03f15`). Grundlage: Code, Tests und Simulation
 | A6 | Volumen zum Vorzeitraum | Enthält der Vorzeitraum nur 2 statt 8 Trainings, steht dort rund +300 % | ✅ nur, wenn der Vorzeitraum ganz nach dem ersten Training liegt und mindestens halb so viele Trainingstage hat |
 | A7 | Ø Dauer als Mittelwert | 60, 60, 60 und ein Teil-Eintrag mit 4 Min → 46 Min, Median 60 | ✅ Median, auch je Woche und Monat im Verlauf |
 | A8 | Trainings zählen als Einträge | Ein Training in 3 Teil-Einträgen am selben Tag zählt dreimal | ✅ pro Woche, Wochenziel, Serie und Erinnerungen zählen Trainingstage (`trainingDays`) |
-| A9 | Kraftverhältnis: erstes Training gegen das beste der letzten vier | Bei 3 % Streuung ca. 3 % Scheinzuwachs je Übung; hebt sich im Verhältnis teils auf | beide Seiten gleich messen |
+| A9 | Kraftverhältnis: erstes Training gegen das beste der letzten vier | Bei 3 % Streuung ca. 3 % Scheinzuwachs je Übung; hebt sich im Verhältnis teils auf | ✅ beide Seiten gleich: Schnitt der ersten gegen Schnitt der letzten bis zu 3 Trainings derselben Übung |
 
 ## Kleine Stichproben
 
