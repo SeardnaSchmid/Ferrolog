@@ -51,7 +51,7 @@ FerroLog closes the loop:
 ### 🏋️ Training
 - **Live logging**: one tap per set, tap again to lower the reps, weight adjustable per set
 - **Rest timer** that survives leaving the page and restarting the app
-- **Remaining time and finish time** of the workout, estimated as you go
+- **Remaining time and finish time** of the workout, learned from your own pace per exercise
 - **Smallest weight step per exercise** and a **plate calculator** for barbell lifts
 - **Swap, add or skip exercises** during a workout without bending the plan
 - **Reps in reserve (RIR)** after the last set, optional

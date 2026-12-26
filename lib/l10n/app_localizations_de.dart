@@ -1790,6 +1790,13 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get timeLeftTitle => 'Restzeit';
+
+  @override
+  String get timeLeftHint =>
+      'Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.';
+
+  @override
   String get stop => 'Stopp';
 
   @override

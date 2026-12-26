@@ -221,6 +221,15 @@ void main() {
     expect(find.textContaining('≈ 6 Min'), findsOneWidget);
     expect(find.textContaining('≈ 4 Min'), findsOneWidget);
     expect(find.text('noch ≈ 10 Min'), findsOneWidget);
+    for (final where in [find.text('noch ≈ 10 Min'), find.byKey(const Key('timeLeft'))]) {
+      await tester.tap(where);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('aus deinem eigenen Tempo'), findsOneWidget, reason: 'a tap explains the estimate');
+      await tester.tap(find.text('OK'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
     expect(find.textContaining('0/6 · bis'), findsOneWidget, reason: 'progress and end in the app bar');
 
     await tester.tap(find.text('–/5', findRichText: true).first);

@@ -478,6 +478,8 @@
   "moveDown": "Move down",
   "remove": "Remove",
   "noSetsDiscard": "No sets logged. Discard the workout?",
+  "timeLeftTitle": "Time left",
+  "timeLeftHint": "Estimated from your own pace: for each exercise, setup and time from set to set in your latest workouts (up to 10) count, taking the middle value.\n\nFor a new exercise the app uses the rest you set and a typical tempo, adjusted to how fast you usually train.\n\nLong interruptions don't count.",
   "notAllSetsFinish": "Not all sets done. Finish anyway?",
   "discard": "Discard",
   "finish": "Finish",

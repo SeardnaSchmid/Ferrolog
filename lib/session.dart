@@ -927,7 +927,11 @@ class _SessionPageState extends State<SessionPage> {
         ),
         centerTitle: true,
         // The training's progress under its name: sets done and when it'll be over.
-        title: Column(
+        title: InkWell(
+          key: const Key('timeLeft'),
+          onTap: left > Duration.zero ? explainTimeLeft : null,
+          borderRadius: BorderRadius.circular(6),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -946,6 +950,7 @@ class _SessionPageState extends State<SessionPage> {
             ),
           ],
         ),
+          ),
         actions: [
           if (!simulatedPulseEnabled)
             IconButton(
@@ -1072,12 +1077,15 @@ class _SessionPageState extends State<SessionPage> {
                     ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      status?.detail ?? leftText ?? '',
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
+                    child: InkWell(
+                      onTap: status == null && leftText != null ? explainTimeLeft : null,
+                      child: Text(
+                        status?.detail ?? leftText ?? '',
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted,
+                      ),
                     ),
                   ),
                   if (hold != null)
@@ -1094,6 +1102,16 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   /// The cardio exercise whose stopwatch runs, null when none.
+  /// Where the time left and the finish time come from, behind a tap on them (see [Pace]).
+  void explainTimeLeft() => showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(tr.timeLeftTitle),
+      content: SingleChildScrollView(child: Text(tr.timeLeftHint)),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.ok))],
+    ),
+  );
+
   ExerciseLog? get runningCardio => s.exercises
       .where((l) => l.cardio && l.startedAt != null && l.reps[0] == null)
       .firstOrNull;

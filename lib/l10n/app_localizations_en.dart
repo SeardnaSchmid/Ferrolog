@@ -1789,6 +1789,13 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get timeLeftTitle => 'Time left';
+
+  @override
+  String get timeLeftHint =>
+      'Estimated from your own pace: for each exercise, setup and time from set to set in your latest workouts (up to 10) count, taking the middle value.\n\nFor a new exercise the app uses the rest you set and a typical tempo, adjusted to how fast you usually train.\n\nLong interruptions don\'t count.';
+
+  @override
   String get stop => 'Stop';
 
   @override

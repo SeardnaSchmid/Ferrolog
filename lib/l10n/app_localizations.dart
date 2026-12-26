@@ -3007,6 +3007,18 @@ abstract class L10n {
   /// **'Ziel {goal} s'**
   String holdGoal(Object goal);
 
+  /// No description provided for @timeLeftTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Restzeit'**
+  String get timeLeftTitle;
+
+  /// No description provided for @timeLeftHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.'**
+  String get timeLeftHint;
+
   /// No description provided for @stop.
   ///
   /// In de, this message translates to:
