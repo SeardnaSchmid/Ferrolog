@@ -2974,7 +2974,7 @@ abstract class L10n {
   /// No description provided for @autoRuleRange.
   ///
   /// In de, this message translates to:
-  /// **'Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen.'**
+  /// **'Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen. Ist die nächste Stufe dann noch zu groß, verlängert Auto eine Wiederholungsspanne um bis zu drei Wiederholungen. Danach steigt das Gewicht auch, wenn du damit voraussichtlich eine Wiederholung unter der Spanne anfängst.'**
   String get autoRuleRange;
 
   /// No description provided for @own.
@@ -4486,6 +4486,12 @@ abstract class L10n {
   /// **'Gewicht gehalten · Wiederholungsreserve fehlt'**
   String get progReserveNeeded;
 
+  /// No description provided for @progBridgeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Spanne verlängert: bis {top} Wdh., dann mehr Gewicht'**
+  String progBridgeRange(Object top);
+
   /// No description provided for @progBridgeSeconds.
   ///
   /// In de, this message translates to:
@@ -4501,7 +4507,7 @@ abstract class L10n {
   /// No description provided for @autoRuleDone.
   ///
   /// In de, this message translates to:
-  /// **'Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve oder ohne Angabe bleiben Gewicht und Wiederholungsziel gleich.'**
+  /// **'Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve steigt das Gewicht nur, wenn die geschafften Wiederholungen allein dafür reichen und du eine mehr als nötig hast. Ohne Angabe bleibt alles gleich.'**
   String get autoRuleDone;
 
   /// No description provided for @autoRuleBridge.

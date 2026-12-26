@@ -65,17 +65,17 @@ void main() {
       return (running(w, [[8, 8, 8]], rir: [rir]), w);
     }
 
-    test('13.2 two in reserve: supports 44,44 kg for six, holds at 40 and says why 45 is too much', () async {
+    test('13.2 two in reserve: supports 44,44 kg for six, stays at 40, says why 45 is too much and extends the range', () async {
       final (s, w) = await rows(2);
       final log = s.exercises.single;
       expect(w.exercises.single.supportedLoads(log, 2).first, closeTo(40 * (30 + 8 + 2) / 36, 1e-9));
       expect(w.exercises.single.supportedLoads(log, 2).first, closeTo(44.44, .01));
       final p = st.previewProgression(s, log)!;
-      expect((p.decision.outcome, p.decision.after.weight), (Progression.stepTooLarge, 40.0));
+      expect((p.decision.outcome, p.decision.after.weight, p.decision.after.maxReps), (Progression.bridge, 40.0, 9));
       expect(estimateLabel(p), 'Geschätzte Last für 6 Wdh.: 44,44 kg · 45 kg liegt darüber');
-      expect(nextTargetOf(st, s, log)!.line, 'Halten · die kleinste mögliche Steigerung ist 5 kg');
+      expect(nextTargetOf(st, s, log)!.line, 'Nächstes Mal · 3×6–9');
       await st.finishSession(s);
-      expect((log.decision!.outcome, log.decision!.after.weight), (Progression.stepTooLarge, 40.0));
+      expect((log.decision!.outcome, log.decision!.after.weight), (Progression.bridge, 40.0));
     });
 
     test('13.3 four in reserve: 46,67 kg, so 45 kg at the bottom of the range', () async {

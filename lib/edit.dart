@@ -321,6 +321,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   late bool noWeight = e.noWeight;
   late final weightsBefore = List.of(e.weights); // a weight raised by hand ends the bridge too
   late final repsBefore = List.of(e.repsPerSet); // reps changed by hand end an auto mode's rep bridge
+  late final topBefore = e.maxReps;
   late int? maxReps = e.maxReps; // rep range top, null = fixed reps
   late bool byDistance = e.cardio && e.km != null; // cardio goal
   String? filledFrom; // catalogue/used exercise whose defaults were taken
@@ -339,6 +340,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     // Read now: later they'd show what was edited.
     repsBefore;
     weightsBefore;
+    topBefore;
   }
 
   @override
@@ -444,7 +446,8 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         ..down = false;
     }
     e.setRests.removeWhere((set, _) => set >= e.sets); // learned for a set that's gone
-    if (repsChanged || maxReps != null) {
+    if (maxReps != topBefore) e.state?.topFrom = null; // set by hand
+    if (repsChanged || (maxReps != null && e.state?.topFrom == null)) {
       e.state?.bridgeFrom = null;
     } else if (!e.auto || noWeight || e.raisedFrom(weightsBefore)) {
       e.endBridge();
@@ -911,6 +914,10 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                     if (e.state?.bridgeFrom case final base? when rs.first > base) ...[
                       const SizedBox(height: 10),
                       Text(bridgeLabel(rs.first, base, timed: e.timed), style: muted),
+                    ],
+                    if ((e.state?.topFrom, maxReps) case (_?, final top?) when top == topBefore) ...[
+                      const SizedBox(height: 10),
+                      Text(tr.progBridgeRange(top), style: muted),
                     ],
                   ] else ...[
                     const SizedBox(height: 4),

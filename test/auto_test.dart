@@ -39,8 +39,14 @@ void main() {
       expect((exercise.weight, exercise.reps), (kg + 2.5, 5));
     }
     final atLimit = _squat(kg: 80);
-    expect(atLimit.applyResult(_log(80, [7, 7, 7], rir: 0)), Progression.limit);
+    expect(atLimit.applyResult(_log(80, [5, 5, 5], rir: 0)), Progression.limit);
     expect((atLimit.weight, atLimit.reps), (80, 5));
+    expect(atLimit.applyResult(_log(80, [8, 8, 8])), Progression.reserveNeeded);
+    expect(atLimit.applyResult(_log(80, [7, 7, 7], rir: 0)), Progression.limit, reason: '82.5 kg for 5, but none to spare');
+    expect(atLimit.applyResult(_log(80, [8, 8, 8], rir: 0)), Progression.up, reason: '8 reps alone carry 82.5 kg for 6');
+    expect((atLimit.weight, atLimit.reps), (82.5, 5));
+    final range = Exercise(name: 'Curls', weight: 40, sets: 3, reps: 8, maxReps: 12, auto: true);
+    expect(range.applyResult(_log(40, [12, 12, 12], target: 8, maxReps: 12, rir: 0), grid: 2.5), Progression.up);
   });
 
   test('deload moves down by whole steps from the actual load', () {
@@ -99,9 +105,10 @@ void main() {
   test('a deliberate rep range stays in place, including at the top', () {
     final range = Exercise(name: 'Curls', weight: 12, sets: 3, reps: 8, maxReps: 12, auto: true);
     expect(range.applyResult(_log(12, [12, 11, 10], target: 8, maxReps: 12), grid: 2), Progression.range);
-    expect(range.applyResult(_log(12, [12, 12, 12], target: 8, maxReps: 12, rir: 2), grid: 2), Progression.stepTooLarge);
-    expect((range.weight, range.reps, range.maxReps), (12, 8, 12));
-    expect(range.applyResult(_log(12, [12, 12, 12], target: 8, maxReps: 12, rir: 3), grid: .5), Progression.up);
+    expect(range.applyResult(_log(12, [12, 12, 12], target: 8, maxReps: 12, rir: 1), grid: 2.5), Progression.bridge);
+    expect((range.weight, range.reps, range.maxReps), (12, 8, 13), reason: 'the top rises, the bottom stays');
+    expect(range.applyResult(_log(12, [12, 12, 12], target: 8, maxReps: 13, rir: 3), grid: .5), Progression.range);
+    expect(range.applyResult(_log(12, [13, 13, 13], target: 8, maxReps: 13, rir: 3), grid: .5), Progression.up);
     expect((range.weight, range.reps, range.maxReps), (12.5, 8, 12));
   });
 
@@ -109,9 +116,35 @@ void main() {
     final rows = Exercise(name: 'Langhantelrudern', weight: 40, sets: 3, reps: 6, maxReps: 8, loadStep: 5, auto: true);
     ExerciseLog done(int rir) =>
         ExerciseLog(name: rows.name, weight: 40, targetReps: 6, maxReps: 8, reps: [8, 8, 8], rir: rir);
-    expect(rows.applyResult(done(2), grid: 5), Progression.stepTooLarge, reason: '40 kg × 8 + 2 fall short of 45 kg for 6');
+    expect(rows.applyResult(done(2), grid: 5), Progression.bridge, reason: '40 kg × 8 + 2 fall short of 45 kg for 6');
+    rows.endBridge();
+    expect(rows.maxReps, 8);
     expect(rows.applyResult(done(4), grid: 5), Progression.up, reason: '40 kg × 8 + 4 cover 45 kg for 6');
     expect((rows.weight, rows.reps, rows.maxReps), (45, 6, 8));
+  });
+
+  test('a range at a coarse step: up to three reps more, then the next weight unless it is far off', () {
+    ExerciseLog done(Exercise e, int rir) => ExerciseLog(
+        name: e.name, weight: e.weight, targetReps: e.reps, maxReps: e.maxReps, reps: List.filled(3, e.maxReps), rir: rir);
+    Exercise raises(double kg) => Exercise(name: 'Seitheben', weight: kg, sets: 3, reps: 10, maxReps: 12, auto: true);
+    final e = raises(8);
+    for (final top in [13, 14, 15]) {
+      expect(e.applyResult(done(e, 3), grid: 2), Progression.bridge);
+      expect((e.weight, e.reps, e.maxReps, e.state!.topFrom), (8, 10, top, 12));
+    }
+    expect(progressionLabel(Progression.bridge, e), 'Spanne verlängert: bis 15 Wdh., dann mehr Gewicht');
+    final back = Exercise.fromJson(jsonDecode(jsonEncode(e.toJson())));
+    expect((back.maxReps, back.state!.topFrom), (15, 12));
+    expect(e.copy().applyResult(done(e, 0), grid: 2), Progression.limit);
+    expect(e.copy().applyResult(done(e, 3), grid: 2), Progression.stepTooLarge, reason: '10 kg for about 8 reps');
+    expect(e.applyResult(done(e, 4), grid: 2), Progression.up, reason: '10 kg for about 9 reps');
+    expect((e.weight, e.reps, e.maxReps, e.state!.topFrom), (10, 10, 12, null));
+
+    final tiny = raises(2);
+    for (var i = 0; i < 3; i++) {
+      tiny.applyResult(done(tiny, 4), grid: 2);
+    }
+    expect(tiny.applyResult(done(tiny, 4), grid: 2), Progression.stepTooLarge, reason: 'twice the weight stays out of reach');
   });
 
   test('assistance: nothing left in reserve holds the help, no answer or some reserve takes a step', () {
@@ -404,6 +437,42 @@ void main() {
 
       await store.deleteSession(s);
       expect(w.exercises[0].weight, 102.5);
+    });
+
+    test('after eight weeks two lighter trainings; a missed one is repeated and the third miss lowers the plan', () async {
+      final e = w.exercises[0];
+      await train(DateTime(2026, 6, 1, 18), [5, 5, 5], rir: 0);
+      final first = await train(DateTime(2026, 9, 1, 18), [5, 5, 5], rir: 3);
+      expect((first.exercises[0].backoff, first.exercises[0].weight), (20, 80));
+      final second = await train(DateTime(2026, 9, 4, 18), [5, 5, 5], rir: 3);
+      expect((second.exercises[0].backoff, second.exercises[0].weight), (10, 90));
+      expect(store.comebackOf(e, DateTime(2026, 9, 7)), isNull, reason: 'back at full weight');
+      expect((e.weight, e.fails), (100, 0));
+
+      await train(DateTime(2026, 9, 7, 18), [5, 5, 5], rir: 0);
+      final missed = await train(DateTime(2026, 12, 1, 18), [5, 4, 3]);
+      expect((missed.exercises[0].backoff, missed.exercises[0].progression, e.fails), (20, Progression.lighter, 1));
+      final again = await train(DateTime(2026, 12, 4, 18), [5, 5, 4]);
+      expect((again.exercises[0].backoff, e.fails, e.weight), (20, 2, 100));
+      final third = await train(DateTime(2026, 12, 7, 18), [5, 5, 4]);
+      expect((third.exercises[0].progression, e.weight, e.fails), (Progression.deload, 80, 0));
+      expect(store.comebackOf(e, DateTime(2026, 12, 10)), isNull, reason: 'the plan is that light now');
+      await store.deleteSession(third);
+      expect((e.weight, e.fails), (100, 2));
+    });
+
+    test('a range taken further goes back with its training', () async {
+      w.exercises[2].maxReps = 12;
+      final s = store.startSession(w, DateTime(2026, 11, 2));
+      s.exercises[2]
+        ..reps.setAll(0, [12, 12, 12])
+        ..rir = 1;
+      await store.finishSession(s, at: DateTime(2026, 11, 2, 19));
+      expect((w.exercises[2].maxReps, w.exercises[2].state!.topFrom), (13, 12));
+      store.reapplyProgression(s);
+      expect(w.exercises[2].maxReps, 13, reason: 'once, not twice');
+      await store.deleteSession(s);
+      expect((w.exercises[2].maxReps, w.exercises[2].state), (12, null));
     });
 
     test('lighter and incomplete sets retain an earlier miss; lower targets cannot trigger a raise', () {

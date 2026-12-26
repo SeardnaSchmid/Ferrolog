@@ -36,10 +36,10 @@ Vorher: simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Verg
 
 ## Progression
 
-- **P1 Leichte Übungen mit Wdh.-Bereich stecken fest:** Beispiel 8 kg, 10–12 Wdh., Schritt 2 kg. Selbst 12 Wdh. mit RIR 4 tragen rechnerisch 9,2 kg, nötig sind 10.
+- **P1 Leichte Übungen mit Wdh.-Bereich stecken fest:** Beispiel 8 kg, 10–12 Wdh., Schritt 2 kg. Selbst 12 Wdh. mit RIR 4 tragen rechnerisch 9,2 kg, nötig sind 10. ✅ behoben: Die Spanne wächst um bis zu 3 Wdh., danach darf die nächste Stufe eine Wdh. unter der Untergrenze beginnen.
 - **P2 Unterstützte Übungen ignorieren RIR:** ✅ behoben: RIR 0 hält die Unterstützung, ohne Angabe geht es weiter eine Stufe.
 
-### Auto-Algorithmus (26.12.2026, mit Tests nachgestellt; P3–P7 behoben, P8–P11 offen)
+### Auto-Algorithmus (26.12.2026, mit Tests nachgestellt; alle behoben)
 
 | # | Art | Befund | Beispiel |
 |---|---|---|---|
@@ -48,8 +48,8 @@ Vorher: simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Verg
 | P5 | ✅ behoben | Schritt aus Scheiben ist nur 2 × kleinste Scheibe, ohne Blick auf das aktuelle Gewicht (`loadStepOf`) | 72,5 kg mit 20/10/5 → 82,5 kg, nicht ladbar; mit 25/20/15/10 Schritt 20 statt 10 kg |
 | P6 | ✅ behoben | Gelernter Schritt: ein einzelnes krummes Gewicht im Verlauf zählt für immer; Unterstützung zählt gar nicht | 60 / 62,5 / einmal 61 → 0,5 kg; Unterstützung −30/−25/−20 → 2,5 statt 5 kg |
 | P7 | ✅ behoben | Deload und Rückkehr runden immer auf ganze Schritte nach unten ab statt zum nächsten (`deloadTo`) | „etwa 10 %“ bei 52,5 kg und Schritt 5 = −19 % |
-| P8 | Annahme | RIR 0 oder keine Angabe hält immer, auch wenn die Wdh. allein die nächste Stufe tragen | 40 kg, 8–12: 12/12/12 bei RIR 0 trägt 44,2 kg für 8 Wdh., bleibt aber bei 40 |
-| P9 | Annahme | Nach 8 Wochen Pause nur ein leichteres Training, danach sofort volles Gewicht, auch wenn das leichte misslang | 80 kg (5/4/3) → 3 Tage später 100 kg |
+| P8 | ✅ behoben | RIR 0 oder keine Angabe hält immer, auch wenn die Wdh. allein die nächste Stufe tragen | 40 kg, 8–12: 12/12/12 bei RIR 0 trägt 44,2 kg für 8 Wdh., bleibt aber bei 40 |
+| P9 | ✅ behoben | Nach 8 Wochen Pause nur ein leichteres Training, danach sofort volles Gewicht, auch wenn das leichte misslang | 80 kg (5/4/3) → 3 Tage später 100 kg |
 | P10 | ✅ behoben | Wird das Gewicht während einer Brücke von Hand erhöht, bleibt das erhöhte Wdh.-Ziel | Ziel bleibt bei 7 statt 5 Wdh., obwohl die Stufe schon genommen ist |
 | P11 | ✅ behoben | Bereich mit gleicher Unter- und Obergrenze sperrt die Wiederholungsbrücke | Bereich 5–5 |
 
@@ -79,4 +79,18 @@ Erledigt: R1–R3, A1–A4, P3–P7, S1–S3, jeweils mit Tests. Offen in dieser
 | | P9 | Nach 8 Wochen zwei leichtere Trainings (−20 %, −10 %); misslingt eines, bleibt es bei diesem Gewicht |
 | 5 Geräte | – | Ungleichmäßige Stufen: Liste der Gewichte pro Übung, siehe [Hantelscheiben-Rechner.md](todo-ideas/Hantelscheiben-Rechner.md) |
 
-Vor Paket 3 und 4: alte und neue Entscheidungen an einem echten Verlauf vergleichen (nur lokal, nichts davon ins Repo).
+Alte und neue Entscheidungen wurden vor dem Commit an einem echten Verlauf verglichen (nur lokal) und simuliert (je 400 Läufe, 80 Trainings, Kraft +0,3 % pro Training, Tagesform ±6 %):
+
+| Regel | Variante | Fehlversuche | Endgewicht |
+|---|---|---|---|
+| P8, 60 kg, 6–8 Wdh., Schritt 2,5 | vorher | 7 | 77,7 kg |
+| | RIR 0 ohne Puffer | 21 | 79,2 kg |
+| | ✅ RIR 0 mit 1 Wdh. Puffer | 7 | 77,7 kg |
+| P1, 8 kg, 10–12 Wdh., Schritt 2 | vorher | 0 | 8 kg (steckt fest) |
+| | Einstieg bis 2 Wdh. unter der Spanne | 12 | 10 kg |
+| | ✅ Einstieg 1 Wdh. unter der Spanne | 9 | 10 kg |
+| P1, 20 kg, 8–10 Wdh., Schritt 5 | vorher | 0 | 20 kg (steckt fest) |
+| | Einstieg bis 2 Wdh. unter der Spanne | 14 | 25 kg |
+| | ✅ Einstieg 1 Wdh. unter der Spanne | 8 | 25 kg |
+
+Ohne Kraftzuwachs ändert sich nichts: Das Gewicht bleibt.

@@ -146,7 +146,7 @@ _Resolved? _resolve(Store store, Session s, ExerciseLog log, List<int?>? reps) {
   final p = store.previewProgression(s, log, reps: reps);
   if (p == null) return null;
   if (p.decision.outcome != Progression.reserveNeeded) return (p: p, assumed: null);
-  for (var r = 1; r <= 4; r++) {
+  for (var r = 0; r <= 4; r++) {
     final q = store.previewProgression(s, log, reps: reps, rir: r, setRir: true);
     if (q != null && q.decision.outcome == Progression.up) return (p: q, assumed: r);
   }
@@ -191,15 +191,20 @@ String resultLabel(ProgressionPreview p) => switch (holdReason(p)) {
 String? estimateLabel(ProgressionPreview p) {
   final e = p.plan, log = p.log, d = p.decision;
   final rir = log.rir;
-  if (!e.auto || e.timed || rir == null || rir == 0 || log.assisted || log.incomplete) return null;
+  if (!e.auto || e.timed || rir == null || log.assisted || log.incomplete) return null;
   if (d.outcome != Progression.up && d.outcome != Progression.stepTooLarge && d.outcome != Progression.bridge) return null;
   if (!log.weights.take(e.sets).every((w) => w > 0)) return null;
-  final estimates = e.supportedLoads(log, rir);
+  var slack = 0;
+  var estimates = e.supportedLoads(log, rir);
   double nextLoad(int i) => log.weights[i] + d.step;
   double headroom(int i) => min(1000, estimates[i]) - nextLoad(i);
-  final limiting = estimates.indexed.map((entry) => entry.$1).reduce((a, b) => headroom(a) <= headroom(b) ? a : b);
+  int weakest() => estimates.indexed.map((entry) => entry.$1).reduce((a, b) => headroom(a) <= headroom(b) ? a : b);
+  if (d.outcome == Progression.up && headroom(weakest()) < -1e-8) {
+    estimates = e.supportedLoads(log, rir, slack: slack = rangeSlackReps); // a range at its limit may start lower
+  }
+  final limiting = weakest();
   final est = min(1000.0, estimates[limiting]);
-  final goal = e.repsPerSet[limiting] - (e.reps - (e.state?.bridgeFrom ?? e.reps));
+  final goal = e.repsPerSet[limiting] - (e.reps - (e.state?.bridgeFrom ?? e.reps)) - slack;
   final next = nextLoad(limiting);
   final rounded = (est * 100).round() / 100;
   return next <= est + 1e-8

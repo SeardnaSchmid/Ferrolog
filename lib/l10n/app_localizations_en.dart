@@ -1772,7 +1772,7 @@ class L10nEn extends L10n {
 
   @override
   String get autoRuleRange =>
-      'Auto checks for an increase once every set reaches the top of the range.';
+      'Auto checks for an increase once every set reaches the top of the range. If the next weight is still too heavy, Auto extends a rep range by up to three reps. After that the weight also goes up if you\'d likely start one rep below the range.';
 
   @override
   String get own => 'Own';
@@ -2781,6 +2781,11 @@ class L10nEn extends L10n {
   String get progReserveNeeded => 'Weight held · reps in reserve not recorded';
 
   @override
+  String progBridgeRange(Object top) {
+    return 'Range extended: up to $top reps, then more weight';
+  }
+
+  @override
   String progBridgeSeconds(int seconds, int base) {
     return 'Time bridge: goal $seconds s, original goal $base s';
   }
@@ -2790,7 +2795,7 @@ class L10nEn extends L10n {
 
   @override
   String get autoRuleDone =>
-      'Once you complete every set, Auto uses your last set’s reserve to check whether the next weight fits your original rep goal. With zero reserve or no answer, the weight and rep goal stay the same.';
+      'Once you complete every set, Auto uses your last set’s reserve to check whether the next weight fits your original rep goal. With zero reserve, the weight only goes up if the reps you did are enough on their own with one to spare. With no answer, everything stays the same.';
 
   @override
   String get autoRuleBridge =>
