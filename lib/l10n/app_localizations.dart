@@ -1090,20 +1090,86 @@ abstract class L10n {
   /// No description provided for @platesNotLoadable.
   ///
   /// In de, this message translates to:
-  /// **'Mit deinen Scheiben nicht ladbar'**
-  String get platesNotLoadable;
+  /// **'Stange {bar} · mit deinen Scheiben nicht ladbar'**
+  String platesNotLoadable(String bar);
 
   /// No description provided for @platesBarOnly.
   ///
   /// In de, this message translates to:
-  /// **'Nur die Stange'**
-  String get platesBarOnly;
+  /// **'Nur die Stange ({bar})'**
+  String platesBarOnly(String bar);
 
   /// No description provided for @platesPerSide.
   ///
   /// In de, this message translates to:
-  /// **'Pro Seite: {plates}'**
-  String platesPerSide(Object plates);
+  /// **'Stange {bar} · pro Seite {plates}'**
+  String platesPerSide(String bar, String plates);
+
+  /// No description provided for @platesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Stange und Scheiben'**
+  String get platesTitle;
+
+  /// No description provided for @platesWith.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Scheiben'**
+  String get platesWith;
+
+  /// No description provided for @platesWithout.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerät, Kabel oder Kurzhantel'**
+  String get platesWithout;
+
+  /// No description provided for @platesNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine · Gerät, Kabel oder Kurzhantel'**
+  String get platesNone;
+
+  /// No description provided for @platesNoneHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein.'**
+  String platesNoneHint(String setting);
+
+  /// No description provided for @platesBar.
+  ///
+  /// In de, this message translates to:
+  /// **'Stange'**
+  String get platesBar;
+
+  /// No description provided for @platesAvailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorhandene Scheiben'**
+  String get platesAvailable;
+
+  /// No description provided for @platesUsual.
+  ///
+  /// In de, this message translates to:
+  /// **'alle üblichen Scheiben'**
+  String get platesUsual;
+
+  /// No description provided for @platesSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Stange {bar} · {plates}'**
+  String platesSummary(String bar, String plates);
+
+  /// No description provided for @platesStepHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wählst du Scheiben ab, führt der vorgeschlagene Gewichtsschritt zum nächsten Gewicht, das mit den übrigen geht. Ein selbst eingestellter Schritt bleibt.'**
+  String get platesStepHint;
+
+  /// No description provided for @platesAllWorkouts.
+  ///
+  /// In de, this message translates to:
+  /// **'Gilt für diese Übung in allen Workouts.'**
+  String get platesAllWorkouts;
 
   /// No description provided for @aboutMinutes.
   ///
@@ -2929,6 +2995,18 @@ abstract class L10n {
   /// **'fertig gegen {time}'**
   String doneAround(Object time);
 
+  /// No description provided for @timeLeftTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Restzeit'**
+  String get timeLeftTitle;
+
+  /// No description provided for @timeLeftHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.'**
+  String get timeLeftHint;
+
   /// No description provided for @untilTime.
   ///
   /// In de, this message translates to:
@@ -4120,6 +4198,12 @@ abstract class L10n {
   /// **'{n} · Gesamt {volume}'**
   String lineVolume(Object n, Object volume);
 
+  /// No description provided for @trendHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Trend: geschätztes 1RM im Schnitt aller Sätze, deine letzten bis zu 3 Trainings gegen bis zu 3 von vor 4 Wochen. Ohne Gewicht zählen Wiederholungen oder Sekunden.'**
+  String get trendHint;
+
   /// No description provided for @trendNew.
   ///
   /// In de, this message translates to:
@@ -4612,7 +4696,7 @@ abstract class L10n {
   /// No description provided for @restRuleShorter.
   ///
   /// In de, this message translates to:
-  /// **'Schaffst du die ganze Übung mehrmals sicher, wird eine Pause eine Stufe kürzer. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.'**
+  /// **'Schaffst du die ganze Übung fünfmal sicher, wird eine Pause eine Stufe kürzer. Klappt es damit zweimal in drei Trainings nicht, gilt wieder dein Startwert. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.'**
   String get restRuleShorter;
 
   /// No description provided for @restRuleLongerTitle.
@@ -4624,7 +4708,7 @@ abstract class L10n {
   /// No description provided for @restRuleLonger.
   ///
   /// In de, this message translates to:
-  /// **'Scheitert ein Satz nach kurzen Pausen öfter als nach langen, wird die Pause davor länger, höchstens 5:00.'**
+  /// **'Scheitert ein Satz nach kurzen Pausen deutlich öfter als nach langen, so dass Zufall unwahrscheinlich ist, wird die Pause davor länger, höchstens 5:00.'**
   String get restRuleLonger;
 
   /// No description provided for @restRuleTestTitle.
@@ -4673,6 +4757,18 @@ abstract class L10n {
     String rest,
     String time,
     String current,
+  );
+
+  /// No description provided for @restSuggestBack.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit {current} vor Satz {set} hast du die Übung in {misses} von {n} Trainings nicht ganz geschafft. Ab jetzt wieder {time}.'**
+  String restSuggestBack(
+    int set,
+    String current,
+    int misses,
+    int n,
+    String time,
   );
 
   /// No description provided for @restSuggestTryShorter.
@@ -5311,6 +5407,12 @@ abstract class L10n {
   /// **'Satz {n} geändert'**
   String undoSetChanged(int n);
 
+  /// No description provided for @undoBackTo.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück auf {reps}'**
+  String undoBackTo(int reps);
+
   /// No description provided for @undoSetCleared.
   ///
   /// In de, this message translates to:
@@ -5674,7 +5776,7 @@ abstract class L10n {
   /// No description provided for @nextStepConflict.
   ///
   /// In de, this message translates to:
-  /// **'Der eingestellte Schritt {step} passt nicht zu deinen Scheiben ({plates} je Paar).'**
+  /// **'Der eingestellte Schritt {step} passt nicht zu deinen Scheiben (nächste Stufe +{plates}).'**
   String nextStepConflict(String step, String plates);
 
   /// No description provided for @reviewEquipment.

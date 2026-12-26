@@ -630,15 +630,57 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get platesNotLoadable => 'Mit deinen Scheiben nicht ladbar';
-
-  @override
-  String get platesBarOnly => 'Nur die Stange';
-
-  @override
-  String platesPerSide(Object plates) {
-    return 'Pro Seite: $plates';
+  String platesNotLoadable(String bar) {
+    return 'Stange $bar · mit deinen Scheiben nicht ladbar';
   }
+
+  @override
+  String platesBarOnly(String bar) {
+    return 'Nur die Stange ($bar)';
+  }
+
+  @override
+  String platesPerSide(String bar, String plates) {
+    return 'Stange $bar · pro Seite $plates';
+  }
+
+  @override
+  String get platesTitle => 'Stange und Scheiben';
+
+  @override
+  String get platesWith => 'Mit Scheiben';
+
+  @override
+  String get platesWithout => 'Gerät, Kabel oder Kurzhantel';
+
+  @override
+  String get platesNone => 'Keine · Gerät, Kabel oder Kurzhantel';
+
+  @override
+  String platesNoneHint(String setting) {
+    return 'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „$setting“ ein.';
+  }
+
+  @override
+  String get platesBar => 'Stange';
+
+  @override
+  String get platesAvailable => 'Vorhandene Scheiben';
+
+  @override
+  String get platesUsual => 'alle üblichen Scheiben';
+
+  @override
+  String platesSummary(String bar, String plates) {
+    return 'Stange $bar · $plates';
+  }
+
+  @override
+  String get platesStepHint =>
+      'Wählst du Scheiben ab, führt der vorgeschlagene Gewichtsschritt zum nächsten Gewicht, das mit den übrigen geht. Ein selbst eingestellter Schritt bleibt.';
+
+  @override
+  String get platesAllWorkouts => 'Gilt für diese Übung in allen Workouts.';
 
   @override
   String aboutMinutes(Object n) {
@@ -1747,6 +1789,13 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get timeLeftTitle => 'Restzeit';
+
+  @override
+  String get timeLeftHint =>
+      'Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.';
+
+  @override
   String untilTime(Object time) {
     return 'bis $time';
   }
@@ -2546,6 +2595,10 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get trendHint =>
+      'Trend: geschätztes 1RM im Schnitt aller Sätze, deine letzten bis zu 3 Trainings gegen bis zu 3 von vor 4 Wochen. Ohne Gewicht zählen Wiederholungen oder Sekunden.';
+
+  @override
   String get trendNew => 'neu';
 
   @override
@@ -2867,14 +2920,14 @@ class L10nDe extends L10n {
 
   @override
   String get restRuleShorter =>
-      'Schaffst du die ganze Übung mehrmals sicher, wird eine Pause eine Stufe kürzer. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.';
+      'Schaffst du die ganze Übung fünfmal sicher, wird eine Pause eine Stufe kürzer. Klappt es damit zweimal in drei Trainings nicht, gilt wieder dein Startwert. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.';
 
   @override
   String get restRuleLongerTitle => 'Länger';
 
   @override
   String get restRuleLonger =>
-      'Scheitert ein Satz nach kurzen Pausen öfter als nach langen, wird die Pause davor länger, höchstens 5:00.';
+      'Scheitert ein Satz nach kurzen Pausen deutlich öfter als nach langen, so dass Zufall unwahrscheinlich ist, wird die Pause davor länger, höchstens 5:00.';
 
   @override
   String get restRuleTestTitle => 'Stellt sich selbst nach';
@@ -2906,6 +2959,17 @@ class L10nDe extends L10n {
     String current,
   ) {
     return 'Vor Satz $set hast du $n Mal schon nach $rest weitergemacht und die ganze Übung geschafft. Ab jetzt $time statt $current.';
+  }
+
+  @override
+  String restSuggestBack(
+    int set,
+    String current,
+    int misses,
+    int n,
+    String time,
+  ) {
+    return 'Mit $current vor Satz $set hast du die Übung in $misses von $n Trainings nicht ganz geschafft. Ab jetzt wieder $time.';
   }
 
   @override
@@ -3367,6 +3431,11 @@ class L10nDe extends L10n {
   }
 
   @override
+  String undoBackTo(int reps) {
+    return 'Zurück auf $reps';
+  }
+
+  @override
   String undoSetCleared(int n) {
     return 'Satz $n zurückgesetzt';
   }
@@ -3612,7 +3681,7 @@ class L10nDe extends L10n {
 
   @override
   String nextStepConflict(String step, String plates) {
-    return 'Der eingestellte Schritt $step passt nicht zu deinen Scheiben ($plates je Paar).';
+    return 'Der eingestellte Schritt $step passt nicht zu deinen Scheiben (nächste Stufe +$plates).';
   }
 
   @override

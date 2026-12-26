@@ -95,7 +95,7 @@ List<Finding> findings(List<Session> sessions, List<Workout> workouts, DateTime 
     final baseline = sessions.length >= baselineTrainings && now.difference(sessions.last.date).inDays >= 14;
     // The balance over the same four weeks as the balance card, so the numbers match there.
     final balance =
-        baseline ? _balance(recent, workouts, weeksCoveredBy(recent, now)) : <Finding>[];
+        baseline ? _balance(recent, workouts, weeksCoveredBy(sessions, now, days: balanceDays)) : <Finding>[];
     final advice = [
       ..._skipped(recent, workouts),
       ...balance,

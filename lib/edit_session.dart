@@ -29,7 +29,7 @@ class _EditSessionPageState extends State<EditSessionPage> {
     final workout = store.workouts.where((w) => w.id == draft.workoutId).firstOrNull;
     final plan = planEntryOf(workout, draft.exercises, log);
     return validLoadStep(log.loadStep) ??
-        store.loadStepOf(plan ?? Exercise(name: log.name, barbellSetups: log.barbellSetups)).$1;
+        store.loadStepOf(plan ?? Exercise(name: log.name, barbellSetups: log.barbellSetups, barbell: log.barbell)).$1;
   }
 
   Future<void> editReps(ExerciseLog log, int i) async {

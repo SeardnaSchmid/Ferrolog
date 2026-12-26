@@ -630,15 +630,57 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get platesNotLoadable => 'Can\'t be loaded with your plates';
-
-  @override
-  String get platesBarOnly => 'Just the bar';
-
-  @override
-  String platesPerSide(Object plates) {
-    return 'Per side: $plates';
+  String platesNotLoadable(String bar) {
+    return 'Bar $bar · can\'t be loaded with your plates';
   }
+
+  @override
+  String platesBarOnly(String bar) {
+    return 'Just the bar ($bar)';
+  }
+
+  @override
+  String platesPerSide(String bar, String plates) {
+    return 'Bar $bar · per side $plates';
+  }
+
+  @override
+  String get platesTitle => 'Bar and plates';
+
+  @override
+  String get platesWith => 'With plates';
+
+  @override
+  String get platesWithout => 'Machine, cable or dumbbells';
+
+  @override
+  String get platesNone => 'None · machine, cable or dumbbells';
+
+  @override
+  String platesNoneHint(String setting) {
+    return 'The workout then shows no plates. Enter the machine\'s steps, e.g. 5 kg, under “$setting” when editing the exercise.';
+  }
+
+  @override
+  String get platesBar => 'Bar';
+
+  @override
+  String get platesAvailable => 'Available plates';
+
+  @override
+  String get platesUsual => 'all usual plates';
+
+  @override
+  String platesSummary(String bar, String plates) {
+    return 'Bar $bar · $plates';
+  }
+
+  @override
+  String get platesStepHint =>
+      'If you switch plates off, the suggested weight step leads to the next weight the others can make. A step you set yourself stays.';
+
+  @override
+  String get platesAllWorkouts => 'Applies to this exercise in every workout.';
 
   @override
   String aboutMinutes(Object n) {
@@ -1746,6 +1788,13 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get timeLeftTitle => 'Time left';
+
+  @override
+  String get timeLeftHint =>
+      'Estimated from your own pace: for each exercise, setup and time from set to set in your latest workouts (up to 10) count, taking the middle value.\n\nFor a new exercise the app uses the rest you set and a typical tempo, adjusted to how fast you usually train.\n\nLong interruptions don\'t count.';
+
+  @override
   String untilTime(Object time) {
     return 'until $time';
   }
@@ -2546,6 +2595,10 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get trendHint =>
+      'Trend: estimated 1RM averaged over all sets, your latest up to 3 workouts against up to 3 from 4 weeks ago. Without weight, reps or seconds count.';
+
+  @override
   String get trendNew => 'new';
 
   @override
@@ -2866,14 +2919,14 @@ class L10nEn extends L10n {
 
   @override
   String get restRuleShorter =>
-      'If you make the whole exercise several times with reps to spare, a rest gets one step shorter. Never below 2:00 for heavy sets (up to 5 reps), else 1:00.';
+      'If you make the whole exercise five times with reps to spare, a rest gets one step shorter. If that fails in two of three trainings, your start value applies again. Never below 2:00 for heavy sets (up to 5 reps), else 1:00.';
 
   @override
   String get restRuleLongerTitle => 'Longer';
 
   @override
   String get restRuleLonger =>
-      'If a set fails more often after short rests than after long ones, the rest before it gets longer, at most 5:00.';
+      'If a set fails clearly more often after short rests than after long ones, so that chance is unlikely, the rest before it gets longer, at most 5:00.';
 
   @override
   String get restRuleTestTitle => 'Adjusts itself';
@@ -2905,6 +2958,17 @@ class L10nEn extends L10n {
     String current,
   ) {
     return 'Before set $set you went on after $rest $n times and made the whole exercise. $time instead of $current from now on.';
+  }
+
+  @override
+  String restSuggestBack(
+    int set,
+    String current,
+    int misses,
+    int n,
+    String time,
+  ) {
+    return 'With $current before set $set, $misses of $n trainings missed part of the exercise. Back to $time from now on.';
   }
 
   @override
@@ -3367,6 +3431,11 @@ class L10nEn extends L10n {
   }
 
   @override
+  String undoBackTo(int reps) {
+    return 'Back to $reps';
+  }
+
+  @override
   String undoSetCleared(int n) {
     return 'Set $n cleared';
   }
@@ -3609,7 +3678,7 @@ class L10nEn extends L10n {
 
   @override
   String nextStepConflict(String step, String plates) {
-    return 'The set step of $step doesn\'t fit your plates ($plates per pair).';
+    return 'The set step of $step doesn\'t fit your plates (next step +$plates).';
   }
 
   @override

@@ -169,6 +169,39 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('clearing the only logged set stops the rest; with another set logged it runs on', (tester) async {
+    final w = Workout(name: 'Push A', exercises: [Exercise(name: 'Bankdrücken', weight: 60, sets: 2, reps: 2)]);
+    await store.saveWorkout(w);
+    final s = Session.start(w);
+    await store.saveActive(s);
+    tester.view.physicalSize = const Size(500, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    await tester.pump();
+    final sets = find.descendant(of: find.byType(SetTile), matching: find.byType(InkWell));
+
+    // Set 1: 2, 1, empty again; the rest goes with it.
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(sets.at(0));
+      await tester.pump();
+    }
+    expect(s.setsDone, 0);
+    expect(s.restStartedAt, isNull);
+    expect(find.textContaining('von '), findsNothing, reason: 'no rest bar without a set');
+
+    // Set 2 logged, set 1 logged and cleared again: set 2 is still logged, so the rest runs on.
+    await tester.tap(sets.at(2));
+    await tester.pump();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(sets.at(0));
+      await tester.pump();
+    }
+    expect(s.setsDone, 1);
+    expect(s.restStartedAt, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a set logs its time; the page estimates what is left', (tester) async {
     // The store from the tests above; their trainings have no timestamps.
     final w = Workout(name: 'Push A', exercises: [
@@ -188,6 +221,15 @@ void main() {
     expect(find.textContaining('≈ 6 Min'), findsOneWidget);
     expect(find.textContaining('≈ 4 Min'), findsOneWidget);
     expect(find.text('noch ≈ 10 Min'), findsOneWidget);
+    for (final where in [find.text('noch ≈ 10 Min'), find.byKey(const Key('timeLeft'))]) {
+      await tester.tap(where);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('aus deinem eigenen Tempo'), findsOneWidget, reason: 'a tap explains the estimate');
+      await tester.tap(find.text('OK'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
     expect(find.textContaining('0/6 · bis'), findsOneWidget, reason: 'progress and end in the app bar');
 
     await tester.tap(find.text('–/5', findRichText: true).first);
@@ -630,6 +672,33 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a set added in the training is extra work: the plan goes up as usual', (tester) async {
+    final w = Workout(name: 'Push', exercises: [Exercise(name: 'Bankdrücken', weight: 60, sets: 3, reps: 5, loadStep: 2.5)]);
+    await store.saveWorkout(w);
+    final s = Session.start(w);
+    await store.saveActive(s);
+    tester.view.physicalSize = const Size(500, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tap(find.byTooltip('Übung bearbeiten'));
+    await tap(find.text('Bearbeiten'));
+    await tap(find.text('Satz').last);
+    await tap(find.text('Übernehmen'));
+    final log = s.exercises.single;
+    expect((log.reps.length, log.weightOverride, log.planWeights), (4, false, null));
+    log.reps.setAll(0, [5, 5, 5, 3]);
+    await tester.pumpWidget(const SizedBox());
+    await store.finishSession(s);
+    expect((w.exercises.single.weight, w.exercises.single.sets), (62.5, 3));
+  });
+
   group('0.12 live logging', () {
     test('12.1: the previous result keeps every set where it was; the targets stay', () {
       final local = Store(prefs)
@@ -679,7 +748,7 @@ void main() {
       s.restStartedAt = t0;
       s.restSeconds = 90;
       // 12:00:20 an accidental set, its rest starts over.
-      final snap = LogUndo.capture(s, log, 1, t0.add(const Duration(seconds: 20)));
+      final snap = LogUndo.capture(s, log, 1);
       log.reps[1] = 5;
       log.doneAt[1] = t0.add(const Duration(seconds: 20));
       s.restStartedAt = t0.add(const Duration(seconds: 20));
@@ -749,7 +818,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('12.3: tapped twice, undone once: back to the first number, its time kept', (tester) async {
+    testWidgets('12.3: reps lowered by several taps go back in one step, then the set itself can go', (tester) async {
       final w = Workout(name: 'Undo2', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5)]);
       await store.saveWorkout(w);
       final s = Session.start(w);
@@ -766,11 +835,41 @@ void main() {
       await tester.tap(find.text('5/5', findRichText: true).first);
       await tester.pump();
       expect(log.reps[0], 4);
+      await tester.tap(find.text('4/5', findRichText: true).first);
+      await tester.pump();
+      expect(log.reps[0], 3);
       expect(find.text('Kniebeuge · Satz 1 geändert'), findsOneWidget);
+      await tester.tap(find.text('Zurück auf 5'));
+      await tester.pump();
+      expect((log.reps[0], log.doneAt[0]), (5, first), reason: 'not to 4');
+      expect(find.text('Kniebeuge · Satz 1 eingetragen'), findsOneWidget);
+
+      // Lowered again after that: once more back to 5, then the logging goes too, with its rest.
+      await tester.tap(find.text('5/5', findRichText: true).first);
+      await tester.pump();
+      await tester.tap(find.text('Zurück auf 5'));
+      await tester.pump();
       await tester.tap(find.text('Rückgängig'));
       await tester.pump();
-      expect((log.reps[0], log.doneAt[0]), (5, first));
-      expect(find.byKey(const Key('undoBar')), findsNothing, reason: 'one undo only');
+      expect((log.reps[0], log.doneAt[0], s.restStartedAt), (null, null, null));
+      expect(find.byKey(const Key('undoBar')), findsNothing);
+
+      // Tapped down to empty: still back to 5. Another set starts over, so set 1 stays as it is.
+      final tile = find.descendant(of: find.byType(SetTile), matching: find.byType(InkWell)).at(0);
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(tile);
+        await tester.pump();
+      }
+      expect(log.reps[0], isNull);
+      await tester.tap(find.text('Zurück auf 5'));
+      await tester.pump();
+      expect(log.reps[0], 5);
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      await tester.tap(find.text('Rückgängig'));
+      await tester.pump();
+      expect(log.reps, [5, null, null]);
+      expect(find.byKey(const Key('undoBar')), findsNothing);
 
       // Another edit ends the offer.
       await tester.tap(find.text('–/5', findRichText: true).first);

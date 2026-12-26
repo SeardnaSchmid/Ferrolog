@@ -18,7 +18,11 @@ const pulseTail = 30;
 const pulseSimilarBpm = 5;
 
 /// How many earlier trainings a comparison needs, and uses at most.
-const pulseMinRefs = 3, pulseMaxRefs = 5;
+const pulseMinRefs = 3, pulseMaxRefs = 8;
+
+/// How much the peak of the same work varies from day to day, in bpm: the start value, worth [pulseSpreadWeight]
+/// trainings, until the earlier trainings show their own.
+const pulseSpreadBpm = 8, pulseSpreadWeight = 4;
 
 /// [peak] the highest bpm of the [covered] of [sets] sets with a usable window; null if none.
 typedef ExercisePulse = ({int? peak, int covered, int sets});
@@ -149,14 +153,24 @@ double? _uniform(ExerciseLog l) => l.weights.toSet().length == 1 ? l.weights.fir
 
 String _reps(ExerciseLog l) => l.reps.join(',');
 
+/// How far from the mean of earlier [peaks] a new one must lie to be more than the usual ups and downs: twice their
+/// spread, a bit more with few of them. About 1 in 20 ordinary days gets past it (docs/statistik-befunde.md, S3).
+double pulseClearBpm(List<int> peaks) {
+  final n = peaks.length, mean = peaks.reduce((a, b) => a + b) / n;
+  final squares = peaks.fold(0.0, (sum, p) => sum + (p - mean) * (p - mean));
+  final spread = sqrt((pulseSpreadWeight * pulseSpreadBpm * pulseSpreadBpm + squares) / (pulseSpreadWeight + n - 1));
+  return 2 * spread * sqrt(1 + 1 / n);
+}
+
 /// [bpm] against earlier [peaks]: similar within their range and near the median, lower or higher
-/// outside it and clearly away from the median, else null.
+/// outside it and clearly away from their mean ([pulseClearBpm]), else null.
 PulseNoteKind? _compare(int bpm, List<int> peaks) {
   final m = median([for (final p in peaks) p.toDouble()]);
   final (lo, hi) = (peaks.reduce(min), peaks.reduce(max));
   if (bpm >= lo && bpm <= hi && (bpm - m).abs() <= pulseSimilarBpm) return PulseNoteKind.similar;
-  if (bpm < lo && m - bpm >= pulseSimilarBpm) return PulseNoteKind.lower;
-  if (bpm > hi && bpm - m >= pulseSimilarBpm) return PulseNoteKind.higher;
+  final mean = peaks.reduce((a, b) => a + b) / peaks.length, clear = pulseClearBpm(peaks);
+  if (bpm < lo && mean - bpm >= clear) return PulseNoteKind.lower;
+  if (bpm > hi && bpm - mean >= clear) return PulseNoteKind.higher;
   return null;
 }
 

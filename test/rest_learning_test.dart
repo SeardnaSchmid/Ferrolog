@@ -59,16 +59,16 @@ void main() {
     store = await Store.open();
   });
 
-  // Before the last set after about 2 min 1 of 4, after about 2½ min 3 of 4: test 2:30.
+  // Before the last set after about 2 min 1 of 4, after about 2½ min 4 of 4: test 2:30.
   List<Session> pattern({double kg = 80}) => history([
-        for (final (day, rest, reps) in [(1, 120, 4), (3, 120, 4), (5, 150, 5), (7, 120, 5), (9, 150, 5), (11, 120, 4), (13, 150, 4), (15, 150, 5)])
+        for (final (day, rest, reps) in [(1, 120, 4), (3, 120, 4), (5, 150, 5), (7, 120, 5), (9, 150, 5), (11, 120, 4), (13, 150, 5), (15, 150, 5)])
           training(day, rest, reps, kg: kg),
       ]);
 
   test('suggests a longer rest before a set that fails after shorter rests', () {
     final g = restSuggestion(pattern(), bench())!;
     expect((g.change, g.set, g.seconds, g.current), (RestChange.longer, 4, 150, 120));
-    expect((g.before, g.beforeMet, g.beforeN, g.met, g.n), (120, 1, 4, 3, 4));
+    expect((g.before, g.beforeMet, g.beforeN, g.met, g.n), (120, 1, 4, 4, 4));
     expect(restNeedsVariety(pattern(), bench()), isNull);
   });
 
@@ -92,7 +92,7 @@ void main() {
 
   test('a rest close to the border waits when it would turn the result', () {
     List<Session> with3(int rest) => history([
-          training(1, 120, 5),
+          training(1, 120, 4),
           training(3, 120, 4),
           training(5, rest, 4),
           for (final d in [7, 9, 11]) training(d, 150, 5),
@@ -104,31 +104,67 @@ void main() {
   test('suggests a shorter rest the history went on after and still made everything', () {
     // 3:00 planned; before set 2 sometimes only about 2 min, and the whole 5×5 made.
     final h = history([
-      for (final d in [1, 3, 5]) sets(d, [120, 180, 180, 180], [5, 5, 5, 5, 5]),
+      for (final d in [1, 3, 5, 6, 8]) sets(d, [120, 180, 180, 180], [5, 5, 5, 5, 5]),
       for (final d in [7, 9]) sets(d, [180, 180, 180, 180], [5, 5, 5, 5, 5]),
     ]);
+    expect(restSuggestion(h.skip(3).toList(), bench(rest: 180)), isNull, reason: 'four times could be luck');
     final g = restSuggestion(h, bench(rest: 180))!;
-    expect((g.change, g.set, g.seconds, g.current, g.n), (RestChange.shorter, 1, 120, 180, 3));
+    expect((g.change, g.set, g.seconds, g.current, g.n), (RestChange.shorter, 1, 120, 180, 5));
 
     final missed = history([sets(11, [120, 180, 180, 180], [5, 5, 5, 5, 3]), ...h]);
     expect(restSuggestion(missed, bench(rest: 180)), isNull, reason: 'one training after the short rest missed the last set');
-    final atLimit = history([for (final d in [1, 3, 5]) sets(d, [120, 180, 180, 180], [5, 5, 5, 5, 5], rir: 0)]);
+    final atLimit = history([for (final d in [1, 3, 5, 7, 9]) sets(d, [120, 180, 180, 180], [5, 5, 5, 5, 5], rir: 0)]);
     expect(restSuggestion(atLimit, bench(rest: 180)), isNull, reason: 'made, but without reserve');
   });
 
   test('always the same rest and made with reserve: one step shorter before the longest rest', () {
-    final stable = history([for (final d in [1, 3, 5, 7]) sets(d, [180, 180, 180, 180], [5, 5, 5, 5, 5], rir: 2)]);
+    final stable = history([for (final d in [1, 3, 5, 7, 9]) sets(d, [180, 180, 180, 180], [5, 5, 5, 5, 5], rir: 2)]);
     final g = restSuggestion(stable, bench(rest: 180))!;
     expect((g.change, g.set, g.seconds, g.current), (RestChange.tryShorter, 1, 150, 180));
     final e = bench(rest: 180)..setRests[3] = 240;
-    final longer = history([for (final d in [1, 3, 5, 7]) sets(d, [180, 180, 240, 180], [5, 5, 5, 5, 5], rir: 3)]);
+    final longer = history([for (final d in [1, 3, 5, 7, 9]) sets(d, [180, 180, 240, 180], [5, 5, 5, 5, 5], rir: 3)]);
     expect(restSuggestion(longer, e)?.set, 3, reason: 'the longest rest first');
 
-    expect(restSuggestion(history(stable.take(3).toList()), bench(rest: 180)), isNull, reason: 'three trainings');
-    final close = history([for (final d in [1, 3, 5, 7]) sets(d, [180, 180, 180, 180], [5, 5, 5, 5, 5], rir: 1)]);
+    expect(restSuggestion(history(stable.take(4).toList()), bench(rest: 180)), isNull, reason: 'four trainings');
+    final close = history([for (final d in [1, 3, 5, 7, 9]) sets(d, [180, 180, 180, 180], [5, 5, 5, 5, 5], rir: 1)]);
     expect(restSuggestion(close, bench(rest: 180)), isNull, reason: 'a reserve of 1 is too close');
     expect(restSuggestion(stable, bench(rest: 120)), isNull, reason: '2:00 is the floor for heavy sets');
     expect(restSuggestion(stable, bench(rest: 180)..weight = 82.5), isNull, reason: 'the weight went up: proven rests first');
+  });
+
+  test('longer only when the gap is no accident', () {
+    expect(chanceOfGap(3, 3, 0, 3), closeTo(.05, 1e-9));
+    expect(chanceOfGap(3, 3, 1, 3), closeTo(.2, 1e-9));
+    expect(chanceOfGap(4, 4, 1, 4), closeTo(1 / 14, 1e-9));
+    expect(chanceOfGap(2, 4, 2, 4), greaterThan(.5));
+    List<Session> h(List<int> short) => history([
+          for (final (i, r) in short.indexed) training(1 + 2 * i, 120, r),
+          for (var i = 0; i < 3; i++) training(20 + 2 * i, 150, 5),
+        ]);
+    expect(restSuggestion(h([4, 4, 5]), bench()), isNull, reason: '3 of 3 against 1 of 3 happens by chance 1 in 5 times');
+    expect(restSuggestion(h([4, 4, 4]), bench())?.change, RestChange.longer);
+  });
+
+  test('a learned shorter rest goes back after two misses in three, and not down again on the old evidence', () {
+    final good = [for (final d in [1, 2, 3, 4, 5]) sets(d, [120, 180, 180, 180], [5, 5, 5, 5, 5])];
+    final e = bench(rest: 180)
+      ..setRests[1] = 120
+      ..restDeclined = DateTime(2026, 11, 5, 18);
+    Session after(int d, {bool miss = true, int rest = 120}) =>
+        sets(d, [rest, 180, 180, 180], [5, 5, 5, 5, miss ? 3 : 5]);
+    expect(restSuggestion(history([after(7), ...good]), e), isNull, reason: 'one miss');
+    // Rested longer than told: still trained with the shorter rest set.
+    final h = history([after(7), after(9, miss: false), after(11, rest: 160), ...good]);
+    final g = restSuggestion(h, e)!;
+    expect((g.change, g.set, g.current, g.seconds, g.met, g.n), (RestChange.back, 1, 120, 180, 1, 3));
+    final step = autoRestStep(h, e, DateTime(2026, 11, 11, 18))!;
+    expect((e.setRests.isEmpty, step.before), (true, 120));
+    undoRestStep(e, step);
+    expect(e.setRests[1], 120);
+    e.setRests.clear();
+    expect(restSuggestion(history([after(13, miss: false, rest: 180), ...h]), e), isNull, reason: 'needs five new ones');
+    expect(restSuggestion(h, bench(rest: 180)..setRests[1] = 240)?.change, isNot(RestChange.back),
+        reason: 'a longer rest has nothing to go back from');
   });
 
   test('only comparable trainings: same load, regular, no deload', () {
@@ -269,7 +305,7 @@ void main() {
 
   test('shorter needs every preload the exercise regularly has', () {
     final h = history([
-      for (final d in [1, 3, 5]) sets(d, [120, 180, 180, 180], [5, 5, 5, 5, 5]),
+      for (final d in [1, 2, 3, 4, 5]) sets(d, [120, 180, 180, 180], [5, 5, 5, 5, 5]),
       for (final d in [7, 9, 11]) plus(sets(d, [180, 180, 180, 180], [5, 5, 5, 5, 5], rir: 1), 'Dips', 3),
     ]);
     expect(regularPreloads(comparableUnits(h, bench(rest: 180))), {Preload.none, Preload.loaded});

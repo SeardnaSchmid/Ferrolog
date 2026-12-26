@@ -9,6 +9,7 @@ import 'language.dart';
 import 'live_logging.dart';
 import 'main.dart';
 import 'model.dart';
+import 'plates_sheet.dart';
 import 'pulse_live.dart';
 import 'pulse_rest.dart';
 import 'pulse_sensor.dart';
@@ -152,40 +153,56 @@ class _SessionPageState extends State<SessionPage> {
   /// Done exercises opened by hand again; they stay open through ticks and scrolling.
   final openDone = <ExerciseLog>{};
 
-  /// The last tap on a set, to take back (see [LogUndo]); with the question for the reserve as it was before
-  /// and what the bar at the bottom says about it.
-  LogUndo? undo;
-  ExerciseLog? undoRirAsk;
-  String undoText = '';
+  /// What to take back, the newest step last: logging a set, then the taps lowering its reps, together one step
+  /// (5 → 4 → 3 goes back to 5, not to 4). At most those two, always of one set, see [LogUndo].
+  final undoSteps = <UndoStep>[];
+
+  /// When the undo was last offered or used; it expires [undoTime] later.
+  DateTime undoAt = DateTime.now();
+
+  LogUndo? get undo => undoSteps.lastOrNull?.snap;
+  bool get undoExpired => DateTime.now().difference(undoAt) > undoTime;
 
   Duration get undoTime => undoWindow(accessible: MediaQuery.maybeAccessibleNavigationOf(context) ?? false);
 
   /// Another edit, leaving or finishing: the tap can't be taken back any more.
   void dropUndo() {
-    if (undo == null) return;
-    undo = undoRirAsk = null;
+    if (undoSteps.isEmpty) return;
+    undoSteps.clear();
     if (mounted) setState(() {});
   }
 
-  /// Offers to take back the tap captured in [snap], for [undoTime], in a bar at the bottom of the page.
+  /// Offers to take back the tap captured in [snap], for [undoTime], in a bar at the bottom of the page. A tap
+  /// lowering a set just logged or lowered joins what's offered for it; any other tap starts over.
   void offerUndo(LogUndo snap, ExerciseLog? askBefore, String text) {
     setState(() {
-      undo = snap;
-      undoRirAsk = askBefore;
-      undoText = text;
+      final last = undo;
+      final goesOn =
+          last != null && !undoExpired && snap.reps != null && identical(last.log, snap.log) && last.set == snap.set;
+      if (!goesOn) undoSteps.clear();
+      if (goesOn && last.reps != null) {
+        final first = undoSteps.removeLast(); // still back to the reps before the first of these taps
+        undoSteps.add((snap: first.snap, rirAsk: first.rirAsk, text: text));
+      } else {
+        undoSteps.add((snap: snap, rirAsk: askBefore, text: text));
+      }
+      undoAt = DateTime.now();
     });
   }
 
-  /// Puts the set and the rest back as before the tap: the rest runs on by its old clock, no beep is
-  /// repeated, pulse samples stay.
+  /// Puts the set and the rest back as before the step: the rest runs on by its old clock, no beep is
+  /// repeated, pulse samples stay. Lowered reps taken back, the logging itself can still go too.
   void undoLast(LogUndo snap) {
     if (!mounted || undo != snap || store.active != s) return;
-    final expired = DateTime.now().difference(snap.at) > undoTime;
-    final ask = undoRirAsk;
-    undo = undoRirAsk = null;
+    final expired = undoExpired;
+    final ask = undoSteps.removeLast().rirAsk;
     var restored = false;
     setState(() {
-      if (expired || !snap.restore(s)) return;
+      if (expired || !snap.restore(s)) {
+        undoSteps.clear();
+        return;
+      }
+      undoAt = DateTime.now();
       restored = true;
       touched = snap.log;
       rirAsk = ask;
@@ -261,7 +278,7 @@ class _SessionPageState extends State<SessionPage> {
     if (simulatedPulseEnabled) {
       unawaited(store.recordActivePulse(s, currentBpm!, DateTime.now()));
     }
-    if (undo case final u? when DateTime.now().difference(u.at) > undoTime) dropUndo();
+    if (undo != null && undoExpired) dropUndo();
     setState(() {}); // rest timer and elapsed minutes
   });
 
@@ -358,7 +375,7 @@ class _SessionPageState extends State<SessionPage> {
 
   @override
   void dispose() {
-    undo = null; // leaving the page ends the undo
+    undoSteps.clear(); // leaving the page ends the undo
     ticker.cancel();
     pulse.removeListener(pulseChanged);
     keepScreenOn(false);
@@ -431,6 +448,7 @@ class _SessionPageState extends State<SessionPage> {
     return plan
       ..loadStep = log.loadStep ?? plan.loadStep
       ..barbellSetups = log.barbellSetups
+      ..barbell = log.barbell
       ..failRestSeconds = plan.failRestSeconds ?? log.failRestSeconds
       ..cardio = log.cardio
       ..timed = log.timed
@@ -647,7 +665,7 @@ class _SessionPageState extends State<SessionPage> {
   void endHold() {
     // When this earns a rest (automatically or manually), an older Undo must
     // not overwrite it. Callers already wrap ending the hold in setState.
-    undo = undoRirAsk = null;
+    undoSteps.clear();
     final h = hold!;
     hold = null;
     h.log.startedAt = null;
@@ -662,6 +680,11 @@ class _SessionPageState extends State<SessionPage> {
     resetPulseRest();
   }
 
+  /// A rest follows a set: with the last logged set of the training cleared again, there is none to rest from.
+  void stopRestWithoutSets() {
+    if (s.setsDone == 0) lastSetAt = pausedAt = null;
+  }
+
   void tapSet(ExerciseLog log, int i) {
     reveal(log);
     if (log.timed || log.cardio) dropUndo();
@@ -673,6 +696,7 @@ class _SessionPageState extends State<SessionPage> {
           endHold();
         } else if (log.reps[i] != null) {
           log.reps[i] = log.doneAt[i] = null;
+          stopRestWithoutSets();
         } else {
           if (hold != null) endHold();
           final start = DateTime.now().add(Duration(seconds: leadIn));
@@ -716,7 +740,7 @@ class _SessionPageState extends State<SessionPage> {
       store.saveActive(s);
       return;
     }
-    final snap = LogUndo.capture(s, log, i, DateTime.now());
+    final snap = LogUndo.capture(s, log, i);
     final askBefore = rirAsk;
     final r = log.reps[i];
     setState(() {
@@ -740,6 +764,7 @@ class _SessionPageState extends State<SessionPage> {
       if (log.setsDone < log.reps.length) {
         log.rir = null; // the last set undone takes the answer along
       }
+      stopRestWithoutSets();
     });
     store.saveActive(s);
     offerUndo(
@@ -785,15 +810,18 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   /// Weights changed in the exercise editor during the training: an edit of the exercise, so staged for this
-  /// workout's plan where it fits, else for today only.
+  /// workout's plan where it fits, else for today only. A set added there is extra work, no other weight: the plan
+  /// goes on as usual.
   void stageEditorWeights(ExerciseLog old, ExerciseLog next) {
     if (next.cardio) return;
+    final base = planWeightsOf(next);
     final changed = {
       for (final (i, r) in next.reps.indexed)
-        if (r == null && (i >= old.weights.length || old.weights[i] != next.weights[i])) i: next.weights[i],
+        if (r == null && (i < old.weights.length ? old.weights[i] : base?[i] ?? next.weights[i]) != next.weights[i])
+          i: next.weights[i],
     };
     if (changed.isEmpty) return;
-    if (planWeightsOf(next) case final base?) {
+    if (base != null) {
       next.planWeights = [for (final (i, w) in base.indexed) changed[i] ?? w];
     } else {
       next.weightOverride = true;
@@ -904,7 +932,11 @@ class _SessionPageState extends State<SessionPage> {
         ),
         centerTitle: true,
         // The training's progress under its name: sets done and when it'll be over.
-        title: Column(
+        title: InkWell(
+          key: const Key('timeLeft'),
+          onTap: left > Duration.zero ? explainTimeLeft : null,
+          borderRadius: BorderRadius.circular(6),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -922,6 +954,7 @@ class _SessionPageState extends State<SessionPage> {
               style: muted.copyWith(fontSize: 11),
             ),
           ],
+          ),
         ),
         actions: [
           if (!simulatedPulseEnabled)
@@ -965,8 +998,8 @@ class _SessionPageState extends State<SessionPage> {
                     DashedAddButton(tr.exercise, addExercise),
                   ],
                 ),
-                if (undo case final u?)
-                  Positioned(left: 12, right: 12, bottom: 12, child: _undoBar(u, c)),
+                if (undoSteps.lastOrNull case final step?)
+                  Positioned(left: 12, right: 12, bottom: 12, child: _undoBar(step, c)),
               ],
             ),
           ),
@@ -1049,12 +1082,15 @@ class _SessionPageState extends State<SessionPage> {
                     ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      status?.detail ?? leftText ?? '',
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
+                    child: InkWell(
+                      onTap: status == null && leftText != null ? explainTimeLeft : null,
+                      child: Text(
+                        status?.detail ?? leftText ?? '',
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted,
+                      ),
                     ),
                   ),
                   if (hold != null)
@@ -1069,6 +1105,16 @@ class _SessionPageState extends State<SessionPage> {
       ),
     );
   }
+
+  /// Where the time left and the finish time come from, behind a tap on them (see [Pace]).
+  void explainTimeLeft() => showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(tr.timeLeftTitle),
+      content: SingleChildScrollView(child: Text(tr.timeLeftHint)),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.ok))],
+    ),
+  );
 
   /// The cardio exercise whose stopwatch runs, null when none.
   ExerciseLog? get runningCardio => s.exercises
@@ -1449,6 +1495,62 @@ class _SessionPageState extends State<SessionPage> {
     if (kept == true && mounted) setState(() => _next.remove(log));
   }
 
+  /// What goes on the bar for the next open set of a barbell lift, right above its sets; names the set when the
+  /// weights differ. A tap picks the bar and the plates. Null when there's nothing to load.
+  Widget? _platesLine(ExerciseLog log, ColorScheme c) {
+    if (!log.usesPlates) return null;
+    final i = log.reps.indexOf(null);
+    if (i < 0 || log.weights[i] <= 0) return null;
+    final label = perSideLabel(log.weights[i], log.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value));
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: Key('plates:${log.name}'),
+        onTap: () => pickPlates(log, log.weights[i]),
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          child: Row(
+            children: [
+              Icon(Icons.fitness_center, size: 16, color: c.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  log.weights.toSet().length > 1 ? tr.lastSet(i + 1, label) : label,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 16, color: c.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Bar and plates of [log]'s exercise, or that it has none: for this training and for every workout with it.
+  Future<void> pickPlates(ExerciseLog log, double kg) async {
+    dropUndo();
+    final picked = await showPlatesSheet(context,
+        name: log.name, setup: log.barbellSetups[unit.value], barbell: log.usesPlates, kg: kg, note: tr.platesAllWorkouts);
+    if (picked == null || !mounted || !s.exercises.contains(log)) return;
+    final setups = withSetup(log.barbellSetups, unit.value, picked.setup);
+    final barbell = barbellChoice(log.name, picked.barbell);
+    await store.updateExercise(log.name, (e) => e
+      ..barbellSetups = setups
+      ..barbell = barbell);
+    if (!mounted || !s.exercises.contains(log)) return;
+    final fresh = ExerciseLog.fromJson({...log.toJson()..remove('barbellSetups')..remove('barbell'),
+      'barbell': ?barbell,
+      if (setups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(setups)});
+    setState(() {
+      if (rirAsk == log) rirAsk = fresh;
+      if (touched == log) touched = fresh;
+      replaceLog(log, [fresh]);
+    });
+    await store.saveActive(s);
+  }
+
   /// One exercise as a card; the current one outlined and tinted like the running training on the overview.
   /// A done one folds to its name and result ([folded]); the next one is named.
   Widget _exerciseCard(
@@ -1585,6 +1687,7 @@ class _SessionPageState extends State<SessionPage> {
               ),
             ],
           ),
+          ?_platesLine(log, c),
           const SizedBox(height: 10),
           if (log.cardio)
             _cardioTile(log, c)
@@ -1635,8 +1738,9 @@ class _SessionPageState extends State<SessionPage> {
     ),
   );
 
-  /// The bar offering to take the last tap back, at the bottom within thumb reach; gone after [undoTime].
-  Widget _undoBar(LogUndo u, ColorScheme c) => MediaQuery.withClampedTextScaling(
+  /// The bar offering to take the last step back, at the bottom within thumb reach; gone after [undoTime]. For
+  /// lowered reps the button names the number it goes back to.
+  Widget _undoBar(UndoStep step, ColorScheme c) => MediaQuery.withClampedTextScaling(
     maxScaleFactor: 1.5,
     child: Material(
     key: const Key('undoBar'),
@@ -1650,14 +1754,14 @@ class _SessionPageState extends State<SessionPage> {
           Expanded(
             child: Semantics(
               liveRegion: true,
-              child: Text('${u.log.name} · $undoText', maxLines: 2, overflow: TextOverflow.ellipsis,
+              child: Text('${step.snap.log.name} · ${step.text}', maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: c.onInverseSurface)),
             ),
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: c.inversePrimary, minimumSize: const Size(64, 48)),
-            onPressed: () => undoLast(u),
-            child: Text(tr.undo),
+            onPressed: () => undoLast(step.snap),
+            child: Text(switch (step.snap.reps) { final reps? => tr.undoBackTo(reps), null => tr.undo }),
           ),
         ],
       ),
@@ -2135,10 +2239,7 @@ Future<WeightChoice?> showWeightSheet(
               ),
               if (w != null &&
                   w > 0 &&
-                  !log.timed &&
-                  isBarbell(log.name) &&
-                  (log.loadStep == null ||
-                      log.barbellSetups.containsKey(unit.value))) ...[
+                  log.usesPlates) ...[
                 const SizedBox(height: 8),
                 Text(
                   perSideLabel(w, setup),

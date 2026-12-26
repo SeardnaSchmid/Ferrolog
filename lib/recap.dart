@@ -159,6 +159,7 @@ class _RecapPageState extends State<RecapPage> {
               clock(g.seconds),
               clock(g.current),
             ),
+            RestChange.back => tr.restSuggestBack(g.set + 1, clock(g.current), g.n - g.met, g.n, clock(g.seconds)),
             RestChange.tryShorter => tr.restSuggestTryShorter(g.n, g.set + 1, clock(g.seconds), clock(g.current)),
           },
         ].join(' '),

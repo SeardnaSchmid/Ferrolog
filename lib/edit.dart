@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'language.dart';
+import 'loading.dart';
 import 'main.dart';
 import 'body_map.dart';
 import 'model.dart';
+import 'plates_sheet.dart';
 import 'muscles.dart';
 import 'rest_learning.dart';
 import 'templates.dart';
@@ -369,6 +371,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         ..auto = planned ? x.auto : widget.initial == null || e.auto
         ..loadStep = x.loadStep
         ..barbellSetups = x.barbellSetups
+        ..barbell = x.barbell
         ..restSeconds = x.restSeconds;
       noWeight = x.noWeight;
       final weights = x.weights;
@@ -435,6 +438,29 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
       e.endBridge();
     }
     return e;
+  }
+
+  /// Bar and plates for the plates per side, or that there are none (a machine, dumbbells).
+  Widget platesPicker() {
+    final setup = e.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(tr.platesTitle),
+      subtitle: Text(!e.usesPlates
+          ? tr.platesNone
+          : tr.platesSummary('${plateNum(setup.bar)} $unitLabel',
+              setup.plates.isEmpty ? tr.platesUsual : setup.plates.map(plateNum).join(' · '))),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        final picked = await showPlatesSheet(context,
+            name: e.name, setup: e.barbellSetups[unit.value], barbell: e.usesPlates, kg: ws.reduce(max));
+        if (picked != null && mounted) {
+          setState(() => e
+            ..barbellSetups = withSetup(e.barbellSetups, unit.value, picked.setup)
+            ..barbell = barbellChoice(e.name, picked.barbell));
+        }
+      },
+    );
   }
 
   Widget loadStepPicker(TextStyle muted) {
@@ -851,6 +877,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                     infoButton(tr.autoHelp, e.timed ? tr.autoHintTimed : tr.autoHintReps, autoRules),
                 ]),
                 loadStepPicker(muted),
+                if (!e.timed) platesPicker(),
                 ...[
                   const SizedBox(height: 10),
                   SizedBox(

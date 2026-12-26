@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'language.dart';
 import 'live_logging.dart' show lastSummary;
+import 'loading.dart' show isLoadable, platesStep;
 import 'model.dart';
 import 'units.dart';
 
@@ -65,11 +66,17 @@ typedef StepHint = ({
 
 const stepHintDays = 28;
 
-/// The step of the plates saved for [e]: both sides' smallest plate, in kg; null without a barbell setup.
-double? platesStepOf(Exercise e) {
-  if (e.cardio || e.timed || !isBarbell(e.name)) return null;
-  final plates = e.barbellSetups[unit.value]?.plates ?? const <double>[];
-  return plates.isEmpty ? null : toKg(2 * plates.reduce(min));
+/// The step of the plates saved for [e] from its planned weight, in kg; null without a barbell setup.
+double? platesStepOf(Exercise e) =>
+    e.usesPlates ? platesStep(e.barbellSetups[unit.value], e.weights) : null;
+
+/// Whether the plates of [e] can't load the weight one [step] up; from a weight they can't load either, any step
+/// that isn't a whole number of theirs counts.
+bool _stepUnloadable(Exercise e, double step, double plates) {
+  final setup = e.barbellSetups[unit.value]!;
+  return e.weights.every((w) => isLoadable(w, setup))
+      ? !e.weights.every((w) => isLoadable(w + step, setup))
+      : !fitsLoadStep(step, plates);
 }
 
 /// The hint for [e], or null: shown when the same step held it twice in a row in a comparable situation (same
@@ -99,7 +106,7 @@ StepHint? stepHintOf(Store store, Exercise e, {DateTime? now, DateTime? kept}) {
       at.difference(decisions[1].$1).inDays <= stepHintDays;
   final plates = platesStepOf(e);
   final set = validLoadStep(e.loadStep);
-  final conflict = set != null && plates != null && !fitsLoadStep(set, plates);
+  final conflict = set != null && plates != null && _stepUnloadable(e, set, plates);
   if (!repeated && !conflict) return null;
   return (
     step: stepNow,
@@ -186,7 +193,7 @@ String? estimateLabel(ProgressionPreview p) {
   final rir = log.rir;
   if (!e.auto || e.timed || rir == null || rir == 0 || log.assisted || log.incomplete) return null;
   if (d.outcome != Progression.up && d.outcome != Progression.stepTooLarge && d.outcome != Progression.bridge) return null;
-  if (!log.weights.every((w) => w > 0)) return null;
+  if (!log.weights.take(e.sets).every((w) => w > 0)) return null;
   final estimates = e.supportedLoads(log, rir);
   double nextLoad(int i) => log.weights[i] + d.step;
   double headroom(int i) => min(1000, estimates[i]) - nextLoad(i);

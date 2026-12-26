@@ -12,17 +12,20 @@ const derivedFormat = 'derived = statistics FerroLog computed from workouts and 
     '(perWeek = trainings per week, volume = kg × reps of sets done, volumeBefore = the same span before, recordLifts = lifts '
     'whose heaviest set actually done beat every earlier one, an exercise\'s first training sets no record, a tie none, '
     'a skipped heavier set none). lastWeight / bestWeight = heaviest set actually done. Per week everywhere (perWeek, '
-    'setsPerMuscleWeek, balance) divides by the weeks of the period, or since the first training in it when that is '
-    'later, at least 1. exercises: per strength exercise (timed = held for seconds; bodyweight = no added weight; assisted = negative weights, a machine taking weight off, more is less help, no 1RM; '
+    'setsPerMuscleWeek, balance) divides by the weeks of the period (breaks included), or since the very first training '
+    'when that is later, at least 1. exercises: per strength exercise (timed = held for seconds; bodyweight = no added weight; assisted = negative weights, a machine taking weight off, more is less help, no 1RM; '
     'both without 1RM, with repsLast / repsBest = reps or seconds of all sets of a training) e1rm = estimated one-rep '
     'max (Epley per set, kg × (1 + reps / 30), the best set of a complete exercise; before 0.11 it used the heaviest '
     'planned weight and the mean reps), '
     'e1rmNow = best of the latest 4 complete logs. Incomplete exercises still contribute their logged work to volume '
-    'but are excluded from 1RM, strength trends and setbacks. Trend over 28 days needs at least 2 complete logs, '
-    'excluding comeback sessions marked backoff. It compares 1RM, reps or seconds × weight if weighted, or, for assisted exercises, the '
-    'sum of (body weight + signed set weight) × reps per set. An assisted trend needs body weight on both comparison '
-    'dates. Up = more than +2 %, otherwise stuck = missed reps in at least 2 of the latest 3 eligible trainings, '
-    'otherwise down = below −2 %, else flat. setbacks90d counts missed rep targets at a weight already managed, '
+    'but are excluded from 1RM, strength trends and setbacks. trend / trendChangePct: the mean of up to 3 trainings in the '
+    'last 28 days (the latest) against up to 3 before (without any before: the first against the latest ones), each training as '
+    'the mean over all its sets of the estimated 1RM (reps without load; seconds, times the load if any, for holds). So it can '
+    'differ from e1rmNow and e1rmBest, which take the best set. When assistance is involved or only some of these trainings had a load, '
+    'the 1RM goes by body weight + signed set weight and only trainings with a body weight count. Missing without a training in the '
+    'last 28 days, or fewer than 2 complete logs; comeback sessions marked backoff are left out. '
+    'Up = more than +2 %, otherwise stuck = missed reps in at least 2 of the latest 3 eligible trainings, '
+    'otherwise down = below −2 %, else flat. setbacks90d counts missed targets with fewer reps than a target already managed at that weight or more, '
     'or missed targets with a 1RM drop of more than 3 % versus the previous complete log when the current weight '
     'is at least as heavy. '
     'next = planned weight for next time. setsPerMuscleWeek: done sets per muscle and week, '
@@ -120,13 +123,13 @@ Map<String, dynamic> derivedStats(DateTime now) {
 
   Map<String, double> perMuscle(int days) {
     final recent = [for (final s in sessions) if (now.difference(s.date).inDays < days) s];
-    final weeks = weeksCoveredBy(recent, now);
+    final weeks = weeksCoveredBy(sessions, now, days: days);
     return {for (final e in setsPerSingleMuscle(recent).entries) e.key.label: r1(e.value / weeks)};
   }
 
   final pace = currentPace();
   final recent = [for (final s in sessions) if (now.difference(s.date).inDays < balanceDays) s];
-  final weeks = weeksCoveredBy(recent, now);
+  final weeks = weeksCoveredBy(sessions, now, days: balanceDays);
   return {
     'about': derivedFormat,
     'periods': {'30d': period(30), '90d': period(90), '365d': period(365), 'all': period(null)},

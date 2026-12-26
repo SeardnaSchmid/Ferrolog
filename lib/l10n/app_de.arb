@@ -442,16 +442,61 @@
       }
     }
   },
-  "platesNotLoadable": "Mit deinen Scheiben nicht ladbar",
-  "platesBarOnly": "Nur die Stange",
-  "platesPerSide": "Pro Seite: {plates}",
-  "@platesPerSide": {
+  "platesNotLoadable": "Stange {bar} · mit deinen Scheiben nicht ladbar",
+  "@platesNotLoadable": {
     "placeholders": {
-      "plates": {
-        "type": "Object"
+      "bar": {
+        "type": "String"
       }
     }
   },
+  "platesBarOnly": "Nur die Stange ({bar})",
+  "@platesBarOnly": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      }
+    }
+  },
+  "platesPerSide": "Stange {bar} · pro Seite {plates}",
+  "@platesPerSide": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      },
+      "plates": {
+        "type": "String"
+      }
+    }
+  },
+  "platesTitle": "Stange und Scheiben",
+  "platesWith": "Mit Scheiben",
+  "platesWithout": "Gerät, Kabel oder Kurzhantel",
+  "platesNone": "Keine · Gerät, Kabel oder Kurzhantel",
+  "platesNoneHint": "Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein.",
+  "@platesNoneHint": {
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "platesBar": "Stange",
+  "platesAvailable": "Vorhandene Scheiben",
+  "platesUsual": "alle üblichen Scheiben",
+  "platesSummary": "Stange {bar} · {plates}",
+  "@platesSummary": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      },
+      "plates": {
+        "type": "String"
+      }
+    }
+  },
+  "platesStepHint": "Wählst du Scheiben ab, führt der vorgeschlagene Gewichtsschritt zum nächsten Gewicht, das mit den übrigen geht. Ein selbst eingestellter Schritt bleibt.",
+  "platesAllWorkouts": "Gilt für diese Übung in allen Workouts.",
   "aboutMinutes": "≈ {n} Min",
   "@aboutMinutes": {
     "placeholders": {
@@ -1400,6 +1445,8 @@
     }
   },
   "doneAround": "fertig gegen {time}",
+  "timeLeftTitle": "Restzeit",
+  "timeLeftHint": "Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.",
   "untilTime": "bis {time}",
   "@untilTime": {
     "placeholders": {
@@ -2138,6 +2185,7 @@
       }
     }
   },
+  "trendHint": "Trend: geschätztes 1RM im Schnitt aller Sätze, deine letzten bis zu 3 Trainings gegen bis zu 3 von vor 4 Wochen. Ohne Gewicht zählen Wiederholungen oder Sekunden.",
   "trendNew": "neu",
   "trendRising": "steigt",
   "trendDeclining": "sinkt",
@@ -2470,9 +2518,9 @@
   "restRuleMeasureTitle": "Gemessen an deinen Tipps",
   "restRuleMeasure": "Pause = Zeit zwischen zwei Satz-Tipps minus geschätzte Satzdauer. Kein Extra-Tipp nötig. Unterbrechungen, andere Übungen dazwischen und ausgelassene Sätze zählen nicht.",
   "restRuleShorterTitle": "Kürzer",
-  "restRuleShorter": "Schaffst du die ganze Übung mehrmals sicher, wird eine Pause eine Stufe kürzer. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.",
+  "restRuleShorter": "Schaffst du die ganze Übung fünfmal sicher, wird eine Pause eine Stufe kürzer. Klappt es damit zweimal in drei Trainings nicht, gilt wieder dein Startwert. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.",
   "restRuleLongerTitle": "Länger",
-  "restRuleLonger": "Scheitert ein Satz nach kurzen Pausen öfter als nach langen, wird die Pause davor länger, höchstens 5:00.",
+  "restRuleLonger": "Scheitert ein Satz nach kurzen Pausen deutlich öfter als nach langen, so dass Zufall unwahrscheinlich ist, wird die Pause davor länger, höchstens 5:00.",
   "restRuleTestTitle": "Stellt sich selbst nach",
   "restRuleTest": "Jede Änderung gilt sofort, höchstens eine pro Training. Klappt ein Satz danach schlechter, korrigiert die App die Pause mit denselben Regeln wieder. Im Rückblick kannst du jede Änderung rückgängig machen.",
   "restRuleStableTitle": "Neues Gewicht zuerst",
@@ -2495,6 +2543,26 @@
         "type": "String"
       },
       "current": {
+        "type": "String"
+      }
+    }
+  },
+  "restSuggestBack": "Mit {current} vor Satz {set} hast du die Übung in {misses} von {n} Trainings nicht ganz geschafft. Ab jetzt wieder {time}.",
+  "@restSuggestBack": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "current": {
+        "type": "String"
+      },
+      "misses": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      },
+      "time": {
         "type": "String"
       }
     }
@@ -3079,6 +3147,14 @@
       }
     }
   },
+  "undoBackTo": "Zurück auf {reps}",
+  "@undoBackTo": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
   "undoSetCleared": "Satz {n} zurückgesetzt",
   "@undoSetCleared": {
     "placeholders": {
@@ -3385,7 +3461,7 @@
       }
     }
   },
-  "nextStepConflict": "Der eingestellte Schritt {step} passt nicht zu deinen Scheiben ({plates} je Paar).",
+  "nextStepConflict": "Der eingestellte Schritt {step} passt nicht zu deinen Scheiben (nächste Stufe +{plates}).",
   "@nextStepConflict": {
     "placeholders": {
       "step": {

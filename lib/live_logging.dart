@@ -85,12 +85,11 @@ class LogUndo {
   final String sessionId;
   final ExerciseLog log;
   final int set;
-  final DateTime at;
   final int? reps, rir, restSeconds;
   final DateTime? doneAt, restStartedAt, restPausedAt;
   final PulseRest? pulseRest;
 
-  LogUndo.capture(Session s, this.log, this.set, this.at)
+  LogUndo.capture(Session s, this.log, this.set)
       : sessionId = s.id,
         reps = log.reps[set],
         doneAt = log.doneAt[set],
@@ -117,6 +116,9 @@ class LogUndo {
     return true;
   }
 }
+
+/// One step to take back: the state before it, the exercise asked for its reserve then, and what the bar says.
+typedef UndoStep = ({LogUndo snap, ExerciseLog? rirAsk, String text});
 
 /// How long the undo stays offered: eight seconds, longer for someone navigating by screen reader or switch.
 Duration undoWindow({required bool accessible}) => Duration(seconds: accessible ? 30 : 8);

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'language.dart';
 import 'units.dart';
 
@@ -14,12 +16,24 @@ const plateChoices = {
 
 class BarbellSetup {
   final double bar;
+
+  /// The plates there are; empty = the usual ones ([plateChoices]). Only a choice made on purpose says something
+  /// about the smallest step (see Store.loadStepOf), so picking just another bar never changes the progression.
   final List<double> plates;
 
   BarbellSetup(this.bar, Iterable<double> plates)
       : plates = List.unmodifiable(plates.where((p) => p.isFinite && p > 0).toSet());
 
-  factory BarbellSetup.defaults(WeightUnit unit) => BarbellSetup(barChoices[unit]!.first, plateChoices[unit]!);
+  /// [plates] as picked: all the usual ones are stored as no choice.
+  factory BarbellSetup.of(double bar, Iterable<double> plates, WeightUnit unit) {
+    final picked = plates.toSet(), usual = plateChoices[unit]!;
+    return BarbellSetup(bar, picked.length == usual.length && picked.containsAll(usual) ? const [] : picked);
+  }
+
+  /// Nothing picked: the usual bar and plates.
+  bool isDefault(WeightUnit unit) => plates.isEmpty && bar == barChoices[unit]!.first;
+
+  factory BarbellSetup.defaults(WeightUnit unit) => BarbellSetup(barChoices[unit]!.first, const []);
 
   Map<String, dynamic> toJson() => {'bar': bar, 'plates': plates};
 
@@ -58,12 +72,55 @@ List<double>? platesPerSide(double total, {double bar = 20, required List<double
   return load(0, (total - bar) / 2);
 }
 
+/// Every total [setup] can load up to [upTo], in the shown unit, lightest (the bare bar) first.
+List<double> loadableTotals(BarbellSetup setup, double upTo) {
+  final plates = setup.plates.isEmpty ? plateChoices[unit.value]! : setup.plates;
+  int fine(double v) => (v * 1000).round();
+  final sizes = {for (final p in plates) if (fine(p) > 0) fine(p)};
+  final side = fine((upTo - setup.bar) / 2);
+  if (side < 0 || sizes.isEmpty) return const [];
+  final grid = sizes.reduce((a, b) => a.gcd(b));
+  final fits = List.filled(side ~/ grid + 1, false)..[0] = true;
+  for (var i = 1; i < fits.length; i++) {
+    fits[i] = sizes.any((p) => p ~/ grid <= i && fits[i - p ~/ grid]);
+  }
+  return [for (final (i, ok) in fits.indexed) if (ok) setup.bar + 2 * i * grid / 1000];
+}
+
+/// Whether [setup] can load [kg].
+bool isLoadable(double kg, BarbellSetup setup) =>
+    loadableTotals(setup, shown(kg) + 1e-3).any((t) => (t - shown(kg)).abs() < 1e-3);
+
+/// The smallest step in kg after which every one of [weights] (kg) can be loaded with the picked plates: from 80 kg
+/// with 25/20/15/10 it is 10 kg (25 + 10 instead of 20 + 10 a side), not twice the smallest plate. Where no one step suits
+/// all of them the heaviest counts; below the bar (another bar then) it is twice the smallest plate. Null when no
+/// plates were picked.
+double? platesStep(BarbellSetup? setup, Iterable<double> weights) {
+  if (setup == null || setup.plates.isEmpty) return null;
+  final smallest = 2 * setup.plates.reduce(min);
+  final loads = {for (final w in weights) if (w > 0) shown(w)};
+  if (loads.isEmpty || loads.any((w) => w < setup.bar)) return toKg(smallest);
+  final heaviest = loads.reduce(max);
+  final totals = loadableTotals(setup, heaviest + smallest + 1e-3);
+  final steps = [for (final t in totals) if (t > heaviest + 1e-3) t - heaviest];
+  bool suitsAll(double step) => loads.every((w) => totals.any((t) => (t - w - step).abs() < 1e-3));
+  return toKg(steps.where(suitsAll).firstOrNull ?? steps.firstOrNull ?? smallest);
+}
+
 /// A shown weight as typed: "82,5", "2,5", "45".
 String plateNum(double v) => decimal(v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v');
 
-/// "Pro Seite: 25 + 10 + 2,5" for [kg] with this exercise's bar and plates.
-String perSideLabel(double kg, BarbellSetup setup) => switch (platesPerSide(shown(kg), bar: setup.bar, plates: setup.plates)) {
-      null => tr.platesNotLoadable,
-      [] => tr.platesBarOnly,
-      final side => tr.platesPerSide(side.map(plateNum).join(' + ')),
-    };
+/// [setups] with [setup] for [u]; the usual bar and plates need no entry.
+Map<WeightUnit, BarbellSetup> withSetup(Map<WeightUnit, BarbellSetup> setups, WeightUnit u, BarbellSetup setup) =>
+    {...setups, u: setup}..removeWhere((k, v) => k == u && v.isDefault(u));
+
+/// "Stange 20 kg · pro Seite 25 + 10 + 2,5" for [kg] with this exercise's bar and plates.
+String perSideLabel(double kg, BarbellSetup setup) {
+  final plates = setup.plates.isEmpty ? plateChoices[unit.value]! : setup.plates;
+  final bar = '${plateNum(setup.bar)} $unitLabel';
+  return switch (platesPerSide(shown(kg), bar: setup.bar, plates: plates)) {
+    null => tr.platesNotLoadable(bar),
+    [] => tr.platesBarOnly(bar),
+    final side => tr.platesPerSide(bar, side.map(plateNum).join(' + ')),
+  };
+}
