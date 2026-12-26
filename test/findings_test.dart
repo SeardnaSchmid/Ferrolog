@@ -574,10 +574,10 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: StatsPage())));
     await tester.pumpAndSettle();
-    expect(find.text('Trainings pro Woche'), findsOneWidget);
-    await tester.tap(find.text('Ø Dauer'));
+    expect(find.text('Trainingstage pro Woche'), findsOneWidget);
+    await tester.tap(find.text('Übliche Dauer'));
     await tester.pump();
-    expect(find.text('Trainings pro Woche'), findsNothing, reason: 'one course at a time');
+    expect(find.text('Trainingstage pro Woche'), findsNothing, reason: 'one course at a time');
     expect(find.textContaining('Minuten pro Training'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
 

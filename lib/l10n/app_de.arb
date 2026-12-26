@@ -473,7 +473,7 @@
   "platesWith": "Mit Scheiben",
   "platesWithout": "Gerät, Kabel oder Kurzhantel",
   "platesNone": "Keine · Gerät, Kabel oder Kurzhantel",
-  "platesNoneHint": "Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein.",
+  "platesNoneHint": "Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein, auch ungleichmäßige.",
   "@platesNoneHint": {
     "placeholders": {
       "setting": {
@@ -1427,7 +1427,7 @@
     }
   },
   "summaryFixed": "Gewicht wird nicht automatisch angepasst.",
-  "autoRuleRange": "Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen.",
+  "autoRuleRange": "Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen. Ist die nächste Stufe dann noch zu groß, verlängert Auto eine Wiederholungsspanne um bis zu drei Wiederholungen. Danach steigt das Gewicht auch, wenn du damit voraussichtlich eine Wiederholung unter der Spanne anfängst.",
   "@autoRuleMiss": {
     "placeholders": {
       "n": {
@@ -1632,7 +1632,7 @@
     }
   },
   "allPairsBalanced": "Alle Muskelpaare ausgewogen",
-  "balanceScaleHint": "Im markierten Bereich ist das Paar ausgewogen. Tippe auf ein Paar für Verlauf und Details.",
+  "balanceScaleHint": "Im markierten Bereich ist das Paar ausgewogen. Zu kurz kommt eine Seite erst, wenn ihr mindestens 10 % und ein Satz pro Woche fehlen. Tippe auf ein Paar für Verlauf und Details.",
   "balanceHistory": "Balanceverlauf",
   "balanceHistoryGuide": "Zielbereich · {range}",
   "balanceHistoryHint": "Jeder Wochenpunkt umfasst die letzten {days} Tage. Tippe auf einen Punkt für das Verhältnis.",
@@ -1642,7 +1642,7 @@
   "trendUp": "↗ steigt",
   "trendDown": "↘ sinkt",
   "trendFlat": "→ stabil",
-  "strengthTrendHint": "Verhältnis aus dem geschätzten 1RM über 90 Tage. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.",
+  "strengthTrendHint": "Verhältnis aus dem geschätzten 1RM über 90 Tage, am Anfang und am Ende jeweils der Schnitt aus bis zu 3 Trainings. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.",
   "balanceDetail": "{a} {aSets} · {b} {bSets} Sätze pro Woche{note}. {group} bei {ratio}, Richtwert {range}.",
   "@balanceDetail": {
     "placeholders": {
@@ -1970,7 +1970,7 @@
       }
     }
   },
-  "avgDuration": "Ø Dauer",
+  "avgDuration": "Übliche Dauer",
   "volumeVsBefore": "{delta} % zum Zeitraum davor",
   "@volumeVsBefore": {
     "placeholders": {
@@ -1994,7 +1994,7 @@
   "noNewBest": "kein neues Höchstgewicht",
   "week": "Woche",
   "month": "Monat",
-  "trainingsPerWeek": "Trainings pro Woche",
+  "trainingsPerWeek": "Trainingstage pro Woche",
   "lineGoalWeek": "Linie: Ziel {goal}× pro Woche",
   "@lineGoalWeek": {
     "placeholders": {
@@ -2011,7 +2011,7 @@
       }
     }
   },
-  "minutesPerTrainingAvg": "Minuten pro Training, Schnitt je {per} · Linie: Schnitt im Zeitraum",
+  "minutesPerTrainingAvg": "Minuten pro Training, Median je {per} · Linie: Median im Zeitraum",
   "@minutesPerTrainingAvg": {
     "placeholders": {
       "per": {
@@ -2337,6 +2337,14 @@
   "settingsNotifyBreakHint": "Erinnert 7 und 14 Tage nach dem letzten Training",
   "notifyChannelRestSilent": "Pause vorbei (ohne Ton)",
   "loadStep": "Kleinster Gewichtsschritt",
+  "loadsTitle": "Ungleichmäßige Stufen",
+  "loadsHint": "Für Geräte, deren Gewichte nicht gleichmäßig steigen, z. B. 5, 7, 12,5 kg",
+  "loadsAsk": "Welche Gewichte hat das Gerät? Steigern und Senken gehen dann immer zur nächsten Stufe.",
+  "loadsExample": "5  7  12,5  20",
+  "loadsError": "Mindestens zwei Gewichte, mit Leerzeichen getrennt",
+  "loadsRemove": "Entfernen",
+  "loadsNext": "Geht zur nächsten Stufe des Geräts",
+  "loadSourceList": "nächste Stufe des Geräts",
   "loadStepHint": "Um wie viel kannst du das Gesamtgewicht dieser Übung mindestens verändern? Bei 1,25 kg pro Seite sind das 2,5 kg.",
   "loadStepSuggested": "Vorschlag: {step}",
   "@loadStepSuggested": {
@@ -2374,6 +2382,14 @@
     }
   },
   "progReserveNeeded": "Gewicht gehalten · Wiederholungsreserve fehlt",
+  "progBridgeRange": "Spanne verlängert: bis {top} Wdh., dann mehr Gewicht",
+  "@progBridgeRange": {
+    "placeholders": {
+      "top": {
+        "type": "Object"
+      }
+    }
+  },
   "progBridgeSeconds": "Zeitbrücke: Ziel {seconds} s, ursprünglich {base} s",
   "@progBridgeSeconds": {
     "placeholders": {
@@ -2386,7 +2402,7 @@
     }
   },
   "progStepTooLarge": "Gewicht gehalten · nächste Stufe zu groß",
-  "autoRuleDone": "Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve oder ohne Angabe bleiben Gewicht und Wiederholungsziel gleich.",
+  "autoRuleDone": "Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve steigt das Gewicht nur, wenn die geschafften Wiederholungen allein dafür reichen und du eine mehr als nötig hast. Ohne Angabe bleibt alles gleich.",
   "autoRuleBridge": "Ist die nächste Gewichtsstufe zu groß, kann Auto eine Wiederholung pro Satz ergänzen. Hast du genau eine in Reserve, musst du in jedem Satz mit mehr Gewicht oder höherem Ziel als im letzten schon eine zusätzliche Wiederholung geschafft haben. Das Ziel steigt um höchstens drei Wiederholungen. Bei mehr Gewicht gilt wieder das Grundziel.",
   "autoRuleTimed": "Bei erfülltem Zeitziel steigt das Gewicht um eine Stufe, wenn der Schritt höchstens 2,5 % beträgt.",
   "autoRuleMiss": "Nach {n} verfehlten Trainings in Folge sinkt das Gewicht um ungefähr 10 %, soweit der Gewichtsschritt das erlaubt.",

@@ -49,6 +49,9 @@ double? parseWeight(String s) => switch (double.tryParse(s.trim().replaceAll(','
       null => null,
     };
 
+/// "5 · 7 · 12,5 kg"
+String loadsLabel(List<double> kg) => '${kg.map(weightNum).join(' · ')} $unitLabel';
+
 const kmPerMile = 1.609344;
 
 /// Distance unit: miles alongside lb, km otherwise.

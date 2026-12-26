@@ -658,7 +658,7 @@ class L10nDe extends L10n {
 
   @override
   String platesNoneHint(String setting) {
-    return 'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „$setting“ ein.';
+    return 'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „$setting“ ein, auch ungleichmäßige.';
   }
 
   @override
@@ -1773,7 +1773,7 @@ class L10nDe extends L10n {
 
   @override
   String get autoRuleRange =>
-      'Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen.';
+      'Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen. Ist die nächste Stufe dann noch zu groß, verlängert Auto eine Wiederholungsspanne um bis zu drei Wiederholungen. Danach steigt das Gewicht auch, wenn du damit voraussichtlich eine Wiederholung unter der Spanne anfängst.';
 
   @override
   String get own => 'Eigene';
@@ -1999,7 +1999,7 @@ class L10nDe extends L10n {
 
   @override
   String get balanceScaleHint =>
-      'Im markierten Bereich ist das Paar ausgewogen. Tippe auf ein Paar für Verlauf und Details.';
+      'Im markierten Bereich ist das Paar ausgewogen. Zu kurz kommt eine Seite erst, wenn ihr mindestens 10 % und ein Satz pro Woche fehlen. Tippe auf ein Paar für Verlauf und Details.';
 
   @override
   String get balanceHistory => 'Balanceverlauf';
@@ -2036,7 +2036,7 @@ class L10nDe extends L10n {
 
   @override
   String get strengthTrendHint =>
-      'Verhältnis aus dem geschätzten 1RM über 90 Tage. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.';
+      'Verhältnis aus dem geschätzten 1RM über 90 Tage, am Anfang und am Ende jeweils der Schnitt aus bis zu 3 Trainings. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.';
 
   @override
   String balanceDetail(
@@ -2390,7 +2390,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get avgDuration => 'Ø Dauer';
+  String get avgDuration => 'Übliche Dauer';
 
   @override
   String volumeVsBefore(Object delta) {
@@ -2415,7 +2415,7 @@ class L10nDe extends L10n {
   String get month => 'Monat';
 
   @override
-  String get trainingsPerWeek => 'Trainings pro Woche';
+  String get trainingsPerWeek => 'Trainingstage pro Woche';
 
   @override
   String lineGoalWeek(Object goal) {
@@ -2429,7 +2429,7 @@ class L10nDe extends L10n {
 
   @override
   String minutesPerTrainingAvg(Object per) {
-    return 'Minuten pro Training, Schnitt je $per · Linie: Schnitt im Zeitraum';
+    return 'Minuten pro Training, Median je $per · Linie: Median im Zeitraum';
   }
 
   @override
@@ -2754,6 +2754,32 @@ class L10nDe extends L10n {
   String get loadStep => 'Kleinster Gewichtsschritt';
 
   @override
+  String get loadsTitle => 'Ungleichmäßige Stufen';
+
+  @override
+  String get loadsHint =>
+      'Für Geräte, deren Gewichte nicht gleichmäßig steigen, z. B. 5, 7, 12,5 kg';
+
+  @override
+  String get loadsAsk =>
+      'Welche Gewichte hat das Gerät? Steigern und Senken gehen dann immer zur nächsten Stufe.';
+
+  @override
+  String get loadsExample => '5  7  12,5  20';
+
+  @override
+  String get loadsError => 'Mindestens zwei Gewichte, mit Leerzeichen getrennt';
+
+  @override
+  String get loadsRemove => 'Entfernen';
+
+  @override
+  String get loadsNext => 'Geht zur nächsten Stufe des Geräts';
+
+  @override
+  String get loadSourceList => 'nächste Stufe des Geräts';
+
+  @override
   String get loadStepHint =>
       'Um wie viel kannst du das Gesamtgewicht dieser Übung mindestens verändern? Bei 1,25 kg pro Seite sind das 2,5 kg.';
 
@@ -2782,6 +2808,11 @@ class L10nDe extends L10n {
       'Gewicht gehalten · Wiederholungsreserve fehlt';
 
   @override
+  String progBridgeRange(Object top) {
+    return 'Spanne verlängert: bis $top Wdh., dann mehr Gewicht';
+  }
+
+  @override
   String progBridgeSeconds(int seconds, int base) {
     return 'Zeitbrücke: Ziel $seconds s, ursprünglich $base s';
   }
@@ -2791,7 +2822,7 @@ class L10nDe extends L10n {
 
   @override
   String get autoRuleDone =>
-      'Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve oder ohne Angabe bleiben Gewicht und Wiederholungsziel gleich.';
+      'Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve steigt das Gewicht nur, wenn die geschafften Wiederholungen allein dafür reichen und du eine mehr als nötig hast. Ohne Angabe bleibt alles gleich.';
 
   @override
   String get autoRuleBridge =>

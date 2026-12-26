@@ -227,6 +227,99 @@ void main() {
     ]);
   });
 
+  testWidgets('rep bridge: a weight or reps changed by hand end it, another set does not', (tester) async {
+    tester.view.physicalSize = const Size(500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<Exercise> edited(Future<void> Function() change) async {
+      Exercise? result;
+      final e = Exercise(name: 'Curls', weight: 10, sets: 2, reps: 7, auto: true, loadStep: 2.5, state: AutoState(bridgeFrom: 5));
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await Navigator.push<Exercise>(context, MaterialPageRoute(builder: (_) => ExerciseEditor(e))),
+            child: const Text('open'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await change();
+      await tester.tap(find.text('Speichern'));
+      await tester.pumpAndSettle();
+      return result!;
+    }
+
+    Future<void> inSheet(IconData icon, bool weight) async {
+      await tester.tap(find.text('10 kg', findRichText: true).first);
+      await tester.pumpAndSettle();
+      final buttons = find.byIcon(icon);
+      await tester.tap(weight ? buttons.last : buttons.at(buttons.evaluate().length - 2));
+      await tester.pump();
+      await tester.tap(find.text('Alle Sätze'));
+      await tester.pump();
+      await tester.tap(find.text('Speichern').last);
+      await tester.pumpAndSettle();
+    }
+
+    final same = await edited(() async {});
+    expect((same.reps, same.state!.bridgeFrom), (7, 5));
+    final heavier = await edited(() => inSheet(Icons.add, true));
+    expect((heavier.weight, heavier.reps, heavier.state!.bridgeFrom), (12.5, 5, null));
+    final more = await edited(() => inSheet(Icons.add, false));
+    expect((more.weight, more.reps, more.state!.bridgeFrom), (10, 8, null), reason: 'the new goal is the original one');
+    final added = await edited(() async {
+      await tester.tap(find.text('Satz').last);
+      await tester.pump();
+    });
+    expect((added.sets, added.reps, added.state!.bridgeFrom), (3, 7, 5));
+  });
+
+  testWidgets('uneven weights of a machine: typed once, then plus goes to the next one', (tester) async {
+    tester.view.physicalSize = const Size(500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Exercise? result;
+    final e = Exercise(name: 'Beinpresse', weight: 7, sets: 2, reps: 8, auto: true, loadStep: 5);
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async =>
+              result = await Navigator.push<Exercise>(context, MaterialPageRoute(builder: (_) => ExerciseEditor(e))),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kleinster Gewichtsschritt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ungleichmäßige Stufen'));
+    await tester.pumpAndSettle();
+    final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+    await tester.enterText(field, '5');
+    await tester.pump();
+    expect(find.text('Mindestens zwei Gewichte, mit Leerzeichen getrennt'), findsOneWidget);
+    await tester.enterText(field, '5 7 12,5 20');
+    await tester.pump();
+    expect(find.text('5 · 7 · 12,5 · 20 kg'), findsOneWidget);
+    await tester.tap(find.text('Speichern').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bei 1,25 kg pro Seite'), findsNothing, reason: 'no even step beside the list');
+
+    await tester.tap(find.text('7 kg', findRichText: true).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add).last);
+    await tester.pump();
+    await tester.tap(find.text('Speichern').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(result!.loads, [5, 7, 12.5, 20]);
+    expect((result!.loadStep, result!.weight), (null, 12.5));
+  });
+
   testWidgets('set sheet: reps and weight can be typed, not only stepped', (tester) async {
     tester.view.physicalSize = const Size(500, 2400);
     tester.view.devicePixelRatio = 1;

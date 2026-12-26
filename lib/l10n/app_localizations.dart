@@ -1132,7 +1132,7 @@ abstract class L10n {
   /// No description provided for @platesNoneHint.
   ///
   /// In de, this message translates to:
-  /// **'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein.'**
+  /// **'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein, auch ungleichmäßige.'**
   String platesNoneHint(String setting);
 
   /// No description provided for @platesBar.
@@ -2974,7 +2974,7 @@ abstract class L10n {
   /// No description provided for @autoRuleRange.
   ///
   /// In de, this message translates to:
-  /// **'Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen.'**
+  /// **'Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen. Ist die nächste Stufe dann noch zu groß, verlängert Auto eine Wiederholungsspanne um bis zu drei Wiederholungen. Danach steigt das Gewicht auch, wenn du damit voraussichtlich eine Wiederholung unter der Spanne anfängst.'**
   String get autoRuleRange;
 
   /// No description provided for @own.
@@ -3334,7 +3334,7 @@ abstract class L10n {
   /// No description provided for @balanceScaleHint.
   ///
   /// In de, this message translates to:
-  /// **'Im markierten Bereich ist das Paar ausgewogen. Tippe auf ein Paar für Verlauf und Details.'**
+  /// **'Im markierten Bereich ist das Paar ausgewogen. Zu kurz kommt eine Seite erst, wenn ihr mindestens 10 % und ein Satz pro Woche fehlen. Tippe auf ein Paar für Verlauf und Details.'**
   String get balanceScaleHint;
 
   /// No description provided for @balanceHistory.
@@ -3394,7 +3394,7 @@ abstract class L10n {
   /// No description provided for @strengthTrendHint.
   ///
   /// In de, this message translates to:
-  /// **'Verhältnis aus dem geschätzten 1RM über 90 Tage. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.'**
+  /// **'Verhältnis aus dem geschätzten 1RM über 90 Tage, am Anfang und am Ende jeweils der Schnitt aus bis zu 3 Trainings. Zeigt deine Entwicklung, keinen Vergleich mit Literaturwerten.'**
   String get strengthTrendHint;
 
   /// No description provided for @balanceDetail.
@@ -3913,7 +3913,7 @@ abstract class L10n {
   /// No description provided for @avgDuration.
   ///
   /// In de, this message translates to:
-  /// **'Ø Dauer'**
+  /// **'Übliche Dauer'**
   String get avgDuration;
 
   /// No description provided for @volumeVsBefore.
@@ -3955,7 +3955,7 @@ abstract class L10n {
   /// No description provided for @trainingsPerWeek.
   ///
   /// In de, this message translates to:
-  /// **'Trainings pro Woche'**
+  /// **'Trainingstage pro Woche'**
   String get trainingsPerWeek;
 
   /// No description provided for @lineGoalWeek.
@@ -3973,7 +3973,7 @@ abstract class L10n {
   /// No description provided for @minutesPerTrainingAvg.
   ///
   /// In de, this message translates to:
-  /// **'Minuten pro Training, Schnitt je {per} · Linie: Schnitt im Zeitraum'**
+  /// **'Minuten pro Training, Median je {per} · Linie: Median im Zeitraum'**
   String minutesPerTrainingAvg(Object per);
 
   /// No description provided for @tonnesPer.
@@ -4450,6 +4450,54 @@ abstract class L10n {
   /// **'Kleinster Gewichtsschritt'**
   String get loadStep;
 
+  /// No description provided for @loadsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ungleichmäßige Stufen'**
+  String get loadsTitle;
+
+  /// No description provided for @loadsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Für Geräte, deren Gewichte nicht gleichmäßig steigen, z. B. 5, 7, 12,5 kg'**
+  String get loadsHint;
+
+  /// No description provided for @loadsAsk.
+  ///
+  /// In de, this message translates to:
+  /// **'Welche Gewichte hat das Gerät? Steigern und Senken gehen dann immer zur nächsten Stufe.'**
+  String get loadsAsk;
+
+  /// No description provided for @loadsExample.
+  ///
+  /// In de, this message translates to:
+  /// **'5  7  12,5  20'**
+  String get loadsExample;
+
+  /// No description provided for @loadsError.
+  ///
+  /// In de, this message translates to:
+  /// **'Mindestens zwei Gewichte, mit Leerzeichen getrennt'**
+  String get loadsError;
+
+  /// No description provided for @loadsRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen'**
+  String get loadsRemove;
+
+  /// No description provided for @loadsNext.
+  ///
+  /// In de, this message translates to:
+  /// **'Geht zur nächsten Stufe des Geräts'**
+  String get loadsNext;
+
+  /// No description provided for @loadSourceList.
+  ///
+  /// In de, this message translates to:
+  /// **'nächste Stufe des Geräts'**
+  String get loadSourceList;
+
   /// No description provided for @loadStepHint.
   ///
   /// In de, this message translates to:
@@ -4486,6 +4534,12 @@ abstract class L10n {
   /// **'Gewicht gehalten · Wiederholungsreserve fehlt'**
   String get progReserveNeeded;
 
+  /// No description provided for @progBridgeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Spanne verlängert: bis {top} Wdh., dann mehr Gewicht'**
+  String progBridgeRange(Object top);
+
   /// No description provided for @progBridgeSeconds.
   ///
   /// In de, this message translates to:
@@ -4501,7 +4555,7 @@ abstract class L10n {
   /// No description provided for @autoRuleDone.
   ///
   /// In de, this message translates to:
-  /// **'Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve oder ohne Angabe bleiben Gewicht und Wiederholungsziel gleich.'**
+  /// **'Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve steigt das Gewicht nur, wenn die geschafften Wiederholungen allein dafür reichen und du eine mehr als nötig hast. Ohne Angabe bleibt alles gleich.'**
   String get autoRuleDone;
 
   /// No description provided for @autoRuleBridge.

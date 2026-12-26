@@ -65,6 +65,8 @@ void main() {
     expect(weekStreak(twice, now, perWeek: 2), 1);
     expect(weekStreak([...twice, DateTime(2026, 11, 4)], now, perWeek: 2), 2, reason: 'this week reached 2');
     expect(weekStreak(twice, now, perWeek: 1), 3);
+    expect(weekStreak([DateTime(2026, 11, 2, 9), DateTime(2026, 11, 2, 18)], now, perWeek: 2), 0,
+        reason: 'a training in two parts is one day');
   });
 
   test('per-set weights: old data, grouping, working weight', () {
@@ -122,7 +124,7 @@ void main() {
       ],
     );
     final weeks = weeklySummary(
-      [at(DateTime(2026, 11, 3), cardioMinutes: 25), at(DateTime(2026, 11, 2)), at(DateTime(2026, 10, 28))],
+      [at(DateTime(2026, 11, 3, 18)), at(DateTime(2026, 11, 3), cardioMinutes: 25), at(DateTime(2026, 11, 2)), at(DateTime(2026, 10, 28))],
       now,
       weeks: 3,
     );
@@ -336,10 +338,17 @@ void main() {
     expect(periodStats(sessions.take(3).toList(), now, days: 90).perWeek, closeTo(3 / 2, .01),
         reason: 'the very first training 2 weeks ago: a new user is not averaged down');
     expect(p.volume, 2700);
-    expect(p.volumeBefore, 700, reason: 'the 90 days before: only the training 120 days ago');
+    expect(p.volumeBefore, isNull, reason: 'one training day in the 90 days before against three now: no comparison');
+    expect(periodStats([...sessions, at(121, 70)], now, days: 90).volumeBefore, 1400, reason: 'two against three');
+    expect(periodStats([...sessions.take(4), at(121, 70)], now, days: 90).volumeBefore, isNull,
+        reason: 'the period before began before the very first training');
     expect((p.lifts, p.recordLifts), (1, 1), reason: '80, 90, 100 each beat everything before');
     expect(p.lastRecord, ('Kniebeuge', 100.0, now.subtract(const Duration(days: 1))));
-    expect(p.avgDuration, const Duration(minutes: 60), reason: 'only trainings with an end time');
+    expect(p.typicalDuration, const Duration(minutes: 60), reason: 'only trainings with an end time');
+    final parts = [at(1, 90, minutes: 4), at(1, 100, minutes: 60), at(3, 100, minutes: 60), at(5, 90, minutes: 62)];
+    final q = periodStats(parts, now, days: 30);
+    expect((q.trainings, q.perWeek), (4, 3), reason: 'two entries on one day are one training day');
+    expect(q.typicalDuration, const Duration(minutes: 60), reason: 'the short part does not pull it down');
     final all = periodStats(sessions, now);
     expect((all.trainings, all.volumeBefore, all.recordLifts), (5, null, 1));
     expect(periodStats([at(1, 90), at(8, 100)], now, days: 90).lastRecord, isNull, reason: 'lighter than before');

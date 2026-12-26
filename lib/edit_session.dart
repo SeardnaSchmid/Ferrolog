@@ -25,9 +25,11 @@ class _EditSessionPageState extends State<EditSessionPage> {
 
   bool get changed => jsonEncode(draft.toJson()) != original;
 
+  Exercise? planOf(ExerciseLog log) =>
+      planEntryOf(store.workouts.where((w) => w.id == draft.workoutId).firstOrNull, draft.exercises, log);
+
   double stepOf(ExerciseLog log) {
-    final workout = store.workouts.where((w) => w.id == draft.workoutId).firstOrNull;
-    final plan = planEntryOf(workout, draft.exercises, log);
+    final plan = planOf(log);
     return validLoadStep(log.loadStep) ??
         store.loadStepOf(plan ?? Exercise(name: log.name, barbellSetups: log.barbellSetups, barbell: log.barbell)).$1;
   }
@@ -42,7 +44,7 @@ class _EditSessionPageState extends State<EditSessionPage> {
   }
 
   Future<void> editWeight(ExerciseLog log, int i) async {
-    final result = await showWeightSheet(context, log, i, step: stepOf(log), scope: WeightScope.set);
+    final result = await showWeightSheet(context, log, i, step: stepOf(log), loads: planOf(log)?.loads ?? const [], scope: WeightScope.set);
     // A past training only: never a plan option here.
     if (result != null) setState(() => applyWeightScope(log, i, result.kg, result.scope));
   }

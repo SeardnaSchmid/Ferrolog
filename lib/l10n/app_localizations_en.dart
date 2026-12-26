@@ -658,7 +658,7 @@ class L10nEn extends L10n {
 
   @override
   String platesNoneHint(String setting) {
-    return 'The workout then shows no plates. Enter the machine\'s steps, e.g. 5 kg, under “$setting” when editing the exercise.';
+    return 'The workout then shows no plates. Enter the machine\'s steps, e.g. 5 kg, under “$setting” when editing the exercise, uneven ones too.';
   }
 
   @override
@@ -1772,7 +1772,7 @@ class L10nEn extends L10n {
 
   @override
   String get autoRuleRange =>
-      'Auto checks for an increase once every set reaches the top of the range.';
+      'Auto checks for an increase once every set reaches the top of the range. If the next weight is still too heavy, Auto extends a rep range by up to three reps. After that the weight also goes up if you\'d likely start one rep below the range.';
 
   @override
   String get own => 'Own';
@@ -1999,7 +1999,7 @@ class L10nEn extends L10n {
 
   @override
   String get balanceScaleHint =>
-      'In the shaded area the pair is balanced. Tap a pair for its history and details.';
+      'In the shaded area the pair is balanced. A side only falls short once it lacks at least 10% and one set a week. Tap a pair for its history and details.';
 
   @override
   String get balanceHistory => 'Balance history';
@@ -2036,7 +2036,7 @@ class L10nEn extends L10n {
 
   @override
   String get strengthTrendHint =>
-      'Ratio of the estimated 1RM over 90 days. Shows your development, not a comparison with literature values.';
+      'Ratio of the estimated 1RM over 90 days, start and end each averaged over up to 3 workouts. Shows your development, not a comparison with literature values.';
 
   @override
   String balanceDetail(
@@ -2390,7 +2390,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get avgDuration => 'Ø duration';
+  String get avgDuration => 'Usual duration';
 
   @override
   String volumeVsBefore(Object delta) {
@@ -2415,7 +2415,7 @@ class L10nEn extends L10n {
   String get month => 'month';
 
   @override
-  String get trainingsPerWeek => 'Workouts per week';
+  String get trainingsPerWeek => 'Workout days per week';
 
   @override
   String lineGoalWeek(Object goal) {
@@ -2429,7 +2429,7 @@ class L10nEn extends L10n {
 
   @override
   String minutesPerTrainingAvg(Object per) {
-    return 'Minutes per workout, average per $per · line: average in the period';
+    return 'Minutes per workout, median per $per · line: median in the period';
   }
 
   @override
@@ -2754,6 +2754,32 @@ class L10nEn extends L10n {
   String get loadStep => 'Smallest weight step';
 
   @override
+  String get loadsTitle => 'Uneven weights';
+
+  @override
+  String get loadsHint =>
+      'For machines whose weights don’t rise evenly, e.g. 5, 7, 12.5 kg';
+
+  @override
+  String get loadsAsk =>
+      'Which weights does the machine have? Going up or down then always takes the next one.';
+
+  @override
+  String get loadsExample => '5  7  12.5  20';
+
+  @override
+  String get loadsError => 'At least two weights, separated by spaces';
+
+  @override
+  String get loadsRemove => 'Remove';
+
+  @override
+  String get loadsNext => 'Goes to the machine’s next weight';
+
+  @override
+  String get loadSourceList => 'the machine’s next weight';
+
+  @override
   String get loadStepHint =>
       'What is the smallest change to the total weight for this exercise? With 1.25 kg per side, enter 2.5 kg.';
 
@@ -2781,6 +2807,11 @@ class L10nEn extends L10n {
   String get progReserveNeeded => 'Weight held · reps in reserve not recorded';
 
   @override
+  String progBridgeRange(Object top) {
+    return 'Range extended: up to $top reps, then more weight';
+  }
+
+  @override
   String progBridgeSeconds(int seconds, int base) {
     return 'Time bridge: goal $seconds s, original goal $base s';
   }
@@ -2790,7 +2821,7 @@ class L10nEn extends L10n {
 
   @override
   String get autoRuleDone =>
-      'Once you complete every set, Auto uses your last set’s reserve to check whether the next weight fits your original rep goal. With zero reserve or no answer, the weight and rep goal stay the same.';
+      'Once you complete every set, Auto uses your last set’s reserve to check whether the next weight fits your original rep goal. With zero reserve, the weight only goes up if the reps you did are enough on their own with one to spare. With no answer, everything stays the same.';
 
   @override
   String get autoRuleBridge =>

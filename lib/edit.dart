@@ -184,7 +184,7 @@ class _EditWorkoutState extends State<EditWorkout> {
                             setsLabel(e.repsPerSet, e.maxReps),
                             if (!e.noWeight) weightLabel(e.weight),
                             if (e.auto && !e.noWeight) tr.auto
-                            else if (e.up && !e.noWeight) tr.onSuccess(weightLabel(e.increment)),
+                            else if (e.up && !e.noWeight) e.loads.isNotEmpty ? tr.loadsNext : tr.onSuccess(weightLabel(e.increment)),
                           ].join(' · ')),
                     onTap: () => editExercise(i),
                     trailing: Row(
@@ -295,6 +295,45 @@ Future<bool> transferHistory(BuildContext context, Workout w, String from, Strin
       false;
 }
 
+/// The weights of a machine with uneven steps, typed one after the other; empty when removed, null on cancel.
+Future<List<double>?> showLoadsDialog(BuildContext context, List<double> loads) {
+  final field = TextEditingController(text: loads.map(weightNum).join('  '));
+  return showDialog<List<double>>(
+    context: context,
+    builder: (context) => StatefulBuilder(builder: (context, setDialog) {
+      final parsed = parseLoads(field.text);
+      final ok = parsed != null && parsed.length >= 2;
+      return AlertDialog(
+        title: Text(tr.loadsTitle),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr.loadsAsk),
+          const SizedBox(height: 12),
+          TextField(
+            controller: field,
+            autofocus: true,
+            minLines: 1,
+            maxLines: 4,
+            decoration: InputDecoration(
+              hintText: tr.loadsExample,
+              suffixText: unitLabel,
+              border: const OutlineInputBorder(),
+              errorText: field.text.trim().isEmpty || ok ? null : tr.loadsError,
+            ),
+            onChanged: (_) => setDialog(() {}),
+          ),
+          if (ok) ...[const SizedBox(height: 8), Text(loadsLabel(parsed))],
+        ]),
+        actions: [
+          if (loads.isNotEmpty)
+            TextButton(onPressed: () => Navigator.pop(context, const <double>[]), child: Text(tr.loadsRemove)),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
+          FilledButton(onPressed: ok ? () => Navigator.pop(context, parsed) : null, child: Text(tr.save)),
+        ],
+      );
+    }),
+  );
+}
+
 /// Full-screen add/edit of one exercise (design screen 07): search in German or English,
 /// steppers for sets and reps, one weight or one per set, rest time and automatic adjustment.
 /// Works on a copy; returns it on "Hinzufügen"/"Übernehmen", null on close.
@@ -319,7 +358,9 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   late List<double> ws = List.of(e.noWeight ? List.filled(e.sets, 20.0) : e.weights); // kg, one per set
   late List<int> rs = List.of(e.repsPerSet); // reps, one per set
   late bool noWeight = e.noWeight;
+  late final weightsBefore = List.of(e.weights); // a weight raised by hand ends the bridge too
   late final repsBefore = List.of(e.repsPerSet); // reps changed by hand end an auto mode's rep bridge
+  late final topBefore = e.maxReps;
   late int? maxReps = e.maxReps; // rep range top, null = fixed reps
   late bool byDistance = e.cardio && e.km != null; // cardio goal
   String? filledFrom; // catalogue/used exercise whose defaults were taken
@@ -328,6 +369,18 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   Muscles? muscles; // changed in this editor; null = follow the name
   final draft = TextEditingController();
   late final cueField = TextEditingController(text: e.cue ?? '');
+
+  /// Reps changed by hand; a set more or less with the same goal is none.
+  bool get repsChanged => rs.indexed.any((s) => s.$2 != repsBefore[min(s.$1, repsBefore.length - 1)]);
+
+  @override
+  void initState() {
+    super.initState();
+    // Read now: later they'd show what was edited.
+    repsBefore;
+    weightsBefore;
+    topBefore;
+  }
 
   @override
   void dispose() {
@@ -370,6 +423,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         // As set up in another workout; else a new exercise stays in auto mode, an opened one keeps its mode.
         ..auto = planned ? x.auto : widget.initial == null || e.auto
         ..loadStep = x.loadStep
+        ..loads = x.loads
         ..barbellSetups = x.barbellSetups
         ..barbell = x.barbell
         ..restSeconds = x.restSeconds;
@@ -395,7 +449,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     return max(.5, ((e.km ?? 5) / perUnit * 2).round() / 2 + dir * .5) * perUnit;
   }
 
-  double nudged(double kg, int dir) => nudgeWeight(kg, step, dir);
+  double nudged(double kg, int dir) => nudgeWeight(kg, step, dir, loads: e.loads);
 
   Exercise result() {
     e.name = e.name.trim();
@@ -432,9 +486,10 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         ..down = false;
     }
     e.setRests.removeWhere((set, _) => set >= e.sets); // learned for a set that's gone
-    if (rs.join(',') != repsBefore.join(',') || maxReps != null) {
+    if (maxReps != topBefore) e.state?.topFrom = null; // set by hand
+    if (repsChanged || (maxReps != null && e.state?.topFrom == null)) {
       e.state?.bridgeFrom = null;
-    } else if (!e.auto || noWeight) {
+    } else if (!e.auto || noWeight || e.raisedFrom(weightsBefore)) {
       e.endBridge();
     }
     return e;
@@ -473,10 +528,29 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
       shape: const Border(),
       collapsedShape: const Border(),
       title: Text(tr.loadStep),
-      subtitle: Text(current == null ? tr.loadStepSuggested(weightLabel(step)) : weightLabel(step)),
+      subtitle: Text(e.loads.isNotEmpty
+          ? loadsLabel(e.loads)
+          : current == null ? tr.loadStepSuggested(weightLabel(step)) : weightLabel(step)),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       childrenPadding: const EdgeInsets.only(bottom: 12),
       children: [
+        if (!e.usesPlates || e.loads.isNotEmpty)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr.loadsTitle),
+            subtitle: Text(e.loads.isEmpty ? tr.loadsHint : loadsLabel(e.loads)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final loads = await showLoadsDialog(context, e.loads);
+              if (loads != null && mounted) {
+                setState(() {
+                  e.loads = loads;
+                  if (loads.isNotEmpty) e.loadStep = null;
+                });
+              }
+            },
+          ),
+        if (e.loads.isEmpty) ...[
         Text(tr.loadStepHint, style: muted),
         const SizedBox(height: 10),
         chips(
@@ -499,6 +573,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
           unitText: unitLabel,
           parse: parseStep,
         ),
+        ],
       ],
     );
   }
@@ -900,6 +975,10 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                       const SizedBox(height: 10),
                       Text(bridgeLabel(rs.first, base, timed: e.timed), style: muted),
                     ],
+                    if ((e.state?.topFrom, maxReps) case (_?, final top?) when top == topBefore) ...[
+                      const SizedBox(height: 10),
+                      Text(tr.progBridgeRange(top), style: muted),
+                    ],
                   ] else ...[
                     const SizedBox(height: 4),
                     SwitchListTile(
@@ -907,7 +986,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                       secondary: const Icon(Icons.trending_up),
                       title: Text(tr.increaseOnSuccess),
                       subtitle: Text(e.up
-                          ? tr.increaseOn(weightLabel(e.increment))
+                          ? e.loads.isNotEmpty ? tr.loadsNext : tr.increaseOn(weightLabel(e.increment))
                           : tr.offWeightStays),
                       value: e.up,
                       onChanged: (on) => setState(() {
@@ -915,7 +994,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                         if (editing == 'inc') editing = null;
                       }),
                     ),
-                    if (e.up) weightChips('inc', '+', e.increment, (kg) => e.increment = kg),
+                    if (e.up && e.loads.isEmpty) weightChips('inc', '+', e.increment, (kg) => e.increment = kg),
                     const Divider(height: 24),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -1166,10 +1245,11 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   /// Fixed changes are total weight changes, not the weight of a single plate.
   Widget weightChips(String key, String sign, double kg, void Function(double kg) set) {
     final List<double> presets = unit.value == WeightUnit.kg ? const [0.25, 0.5, 1, 2.5, 5] : const [0.5, 1, 2.5, 5, 10];
-    bool available(double v) => fitsLoadStep(toKg(v), step);
+    // With a machine's own weights the amount is only a goal, the closest of them counts.
+    bool available(double v) => e.loads.isNotEmpty || fitsLoadStep(toKg(v), step);
     double? parseFixed(String input) {
       final value = parseStep(input);
-      if (value == null) return null;
+      if (value == null || e.loads.isNotEmpty) return value;
       final kg = toKg(value);
       final snapped = (kg / step).round() * step;
       // A step converted to another unit may have more decimals than the input shows.
@@ -1179,7 +1259,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
       }
       return value;
     }
-    final badCurrent = !fitsLoadStep(kg, step);
+    final badCurrent = e.loads.isEmpty && !fitsLoadStep(kg, step);
     final explanation = tr.fixedStepUnavailable(weightLabel(step));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       chips(

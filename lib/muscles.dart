@@ -349,6 +349,10 @@ Future<void> setBalanceGuide(Pair? p, [double? low, double? high]) {
   );
 }
 
+/// How far below its guide a side must be to count as falling behind: this share of the sets it needs, and this many
+/// sets a week.
+const balanceSlack = .1, balanceSlackSets = 1.0;
+
 /// One pair over a stretch of time: sets per week on each side against the guide values.
 class Balance {
   final Pair pair;
@@ -363,12 +367,14 @@ class Balance {
 
   double get ratio => aValue == 0 ? double.infinity : bValue / aValue;
 
-  /// The side that falls behind (0 = a, 1 = b), or null when balanced.
-  int? get laggingSide => ratio < low
-      ? 1
-      : ratio > high
-      ? 0
-      : null;
+  /// The side that falls behind (0 = a, 1 = b), or null when balanced: clearly below the guide only, by a tenth and by
+  /// a set a week at least, so 19 sets against 20 in four weeks are balanced.
+  int? get laggingSide {
+    bool short(double sets, double needed) =>
+        sets < needed * (1 - balanceSlack) - 1e-9 && needed - sets >= balanceSlackSets - 1e-9;
+    if (short(bValue, aValue * low)) return 1;
+    return high.isFinite && short(aValue, bValue / high) ? 0 : null;
+  }
 
   /// The muscle group that falls behind, or null when balanced.
   String? get lagging => switch (laggingSide) { 0 => aGroup, 1 => bGroup, _ => null };
@@ -514,38 +520,42 @@ List<(DateTime, Balance?)> balanceHistory(Pair pair, List<Session> sessions, Dat
 }
 
 /// The two strength ratios of the barbell lifts over [sessions] (newest first, e.g. 90 days), as
-/// (name, at the start, now) in percent: rows to bench press, deadlift to squat. Each lift's level is
-/// the earliest training of each lift family for the start and the best of the latest four
-/// trainings per lift for now. The strongest estimate counts within each sample.
+/// (name, at the start, now) in percent: rows to bench press, deadlift to squat. Both ends are measured alike, so
+/// chance alone shows no gain: the mean estimated 1RM of the first and of the last up to [trendTrainings] trainings
+/// of the same lift, none on both sides. Of several lifts in a family the strongest now counts, one trained at
+/// least twice first.
 List<(String, double, double)> strengthTrends(List<Session> sessions) {
-  double? start(bool Function(String) family) {
+  (double, double)? course(bool Function(String) family) {
+    final lifts = <String, List<double>>{}; // estimates per training, oldest first
     for (final s in sessions.reversed) {
-      final estimates = s.exercises.where((e) => family(searchKey(e.name))).map(estimated1rm);
-      final best = estimates.fold(0.0, max);
-      if (best > 0) return best;
-    }
-    return null;
-  }
-
-  double? current(bool Function(String) family) {
-    final samples = <String, List<double>>{};
-    for (final s in sessions) {
+      final here = <String, double>{};
       for (final e in s.exercises) {
         if (!family(searchKey(e.name))) continue;
         final estimate = estimated1rm(e);
-        if (estimate <= 0) continue;
-        final list = samples.putIfAbsent(e.name, () => []);
-        if (list.length < 4) list.add(estimate);
+        if (estimate > 0) here[e.name] = max(here[e.name] ?? 0, estimate);
+      }
+      here.forEach((name, kg) => (lifts[name] ??= []).add(kg));
+    }
+    double mean(Iterable<double> v) => v.reduce((a, b) => a + b) / v.length;
+    (double, double)? best;
+    var bestRepeated = false;
+    for (final v in lifts.values) {
+      final n = max(1, min(trendTrainings, v.length ~/ 2));
+      final ends = (mean(v.take(n)), mean(v.skip(v.length - n)));
+      final repeated = v.length > 1;
+      if (best == null || (repeated == bestRepeated ? ends.$2 > best.$2 : repeated)) {
+        best = ends;
+        bestRepeated = repeated;
       }
     }
-    return samples.isEmpty ? null : samples.values.map((v) => v.reduce(max)).reduce(max);
+    return best;
   }
 
   final result = <(String, double, double)>[];
   for (final (name, b, a) in [(tr.ratioRowBench, _row, _press), (tr.ratioHingeSquat, _hinge, _squat)]) {
-    final (a0, b0, a1, b1) = (start(a), start(b), current(a), current(b));
-    if (a0 == null || b0 == null || a1 == null || b1 == null) continue;
-    result.add((name, b0 / a0 * 100, b1 / a1 * 100));
+    if ((course(a), course(b)) case ((final a0, final a1), (final b0, final b1))) {
+      result.add((name, b0 / a0 * 100, b1 / a1 * 100));
+    }
   }
   return result;
 }

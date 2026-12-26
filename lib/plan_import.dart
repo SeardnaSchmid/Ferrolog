@@ -61,8 +61,8 @@ final planImport = {
       '(all its exercises, in the new order); without id it is a new workout; delete true (with id) removes one; '
       'workouts not listed stay as they are. Exercises use the fields of the plan format (see "format" and '
       '"capabilities"): name, weight, sets, reps, increment, up, decrement, down, failsToDeload, auto, restSeconds, and '
-      'where needed loadStep, failRestSeconds, setWeights, setReps, maxReps, type, km, cue. For an exercise the app already has, '
-      'progression and rest left out (increment, up, decrement, down, failsToDeload, auto, loadStep, restSeconds, failRestSeconds) '
+      'where needed loadStep (or loads, the weights in kg of a machine with uneven steps), failRestSeconds, setWeights, setReps, maxReps, type, km, cue. For an exercise the app already has, '
+      'progression and rest left out (increment, up, decrement, down, failsToDeload, auto, loadStep, loads, restSeconds, failRestSeconds) '
       'stay as they are; setWeights, setReps, maxReps, type and km left out are gone. Leave out fails: the app '
       'keeps the count. cue left out keeps the cue this exercise has in this workout; "" or null removes it. Keep an exercise\'s name exactly to keep its history; a new name starts '
       'a new one. muscles (optional, only for an exercise the app doesn\'t know): primary and secondary as muscle '
@@ -227,7 +227,7 @@ PlanImport parsePlanImport(String text) {
 }
 
 /// Settings an exercise keeps when the AI leaves them out.
-const _kept = ['increment', 'up', 'decrement', 'down', 'failsToDeload', 'auto', 'autoState', 'loadStep', 'restSeconds', 'failRestSeconds', 'barbellSetups', 'barbell', 'learnRest', 'restPulse', 'setRests', 'restTrial', 'restDeclined'];
+const _kept = ['increment', 'up', 'decrement', 'down', 'failsToDeload', 'auto', 'autoState', 'loadStep', 'loads', 'restSeconds', 'failRestSeconds', 'barbellSetups', 'barbell', 'learnRest', 'restPulse', 'setRests', 'restTrial', 'restDeclined'];
 
 /// One exercise from the AI: what it left out from the plan's exercise of that name ([_kept]) or the app's
 /// defaults, and [Exercise.fails] kept. Its why and muscles go into [why] and [muscles].
@@ -250,7 +250,7 @@ Exercise _exercise(Object? raw, String where, Workout? old, Map<String, String> 
       'weight': 0,
       'increment': 2.5,
       // Left out for an exercise the app has: its progression and rest stay, the app's defaults only for new ones.
-      if (prev?.toJson() case final p?) for (final f in _kept) if (p.containsKey(f)) f: p[f],
+      if (prev?.toJson() case final p?) for (final f in _kept) if (p.containsKey(f) && !(f == 'loads' && raw['loadStep'] != null)) f: p[f],
       ...raw,
       'name': name.trim(),
       'fails': prev?.fails ?? 0,
@@ -332,7 +332,7 @@ List<(String, String Function(Exercise))> get _aspects => [
   (tr.aspectKind, _kind),
   (tr.sets, _scheme),
   (tr.aspectWeight, _load),
-  (tr.loadStep, (e) => e.loadStep == null ? '' : weightLabel(e.loadStep!)),
+  (tr.loadStep, (e) => e.loads.isNotEmpty ? loadsLabel(e.loads) : e.loadStep == null ? '' : weightLabel(e.loadStep!)),
   (tr.aspectIncrease, (e) => e.cardio ? '' : e.auto ? tr.auto : e.up ? '+${weightLabel(e.increment)}' : tr.off),
   (tr.aspectDeload, (e) => e.cardio || e.auto ? '' : e.down ? tr.deloadAfter(weightLabel(e.decrement), e.failsToDeload) : tr.off),
   (tr.rest, (e) => [if (e.restSeconds > 0) '${e.restSeconds} s', if (e.failRestSeconds case final f?) tr.restAfterMiss(f)].join(', ')),
