@@ -238,7 +238,7 @@ abstract class L10n {
   /// No description provided for @settingsTasksHint.
   ///
   /// In de, this message translates to:
-  /// **'Wenn die Statistik etwas findet: Ausgelassenes, Balance, Plateau, Wochenziel'**
+  /// **'Wenn die Statistik etwas findet: Übungen ohne geloggte Sätze, Balance, Plateau, Wochenziel'**
   String get settingsTasksHint;
 
   /// No description provided for @settingsInsights.
@@ -1414,7 +1414,7 @@ abstract class L10n {
   /// No description provided for @cardSkipped.
   ///
   /// In de, this message translates to:
-  /// **'AUSGELASSEN · LETZTE 4 WOCHEN'**
+  /// **'KEINE SÄTZE GELOGGT · LETZTE 4 WOCHEN'**
   String get cardSkipped;
 
   /// No description provided for @cardBalance.
@@ -2065,16 +2065,10 @@ abstract class L10n {
   /// **', meist als letzte Übung'**
   String get skippedEndMostly;
 
-  /// No description provided for @skippedConsequence.
-  ///
-  /// In de, this message translates to:
-  /// **' Folge für die Balance: {evidence}.'**
-  String skippedConsequence(Object evidence);
-
   /// No description provided for @skippedTitle.
   ///
   /// In de, this message translates to:
-  /// **'{name} {n}× ausgelassen'**
+  /// **'{name}: {n}× keine Sätze geloggt'**
   String skippedTitle(Object name, Object n);
 
   /// No description provided for @skippedEvidence.
@@ -2086,19 +2080,19 @@ abstract class L10n {
   /// No description provided for @skippedWhy.
   ///
   /// In de, this message translates to:
-  /// **'In {n} von {of} Trainings komplett weggelassen{end}.{consequence}'**
-  String skippedWhy(Object n, Object of, Object end, Object consequence);
+  /// **'In {n} von {of} berücksichtigten Trainings sind keine Sätze gespeichert{end}.'**
+  String skippedWhy(Object n, Object of, Object end);
 
   /// No description provided for @skippedAdviceMove.
   ///
   /// In de, this message translates to:
-  /// **'{name} vor die Zusatzübungen ziehen. Gleiches Volumen, es fällt nur nicht mehr hinten runter.'**
+  /// **'Prüfe zuerst den Verlauf. Wenn die Übung tatsächlich zu kurz kommt, kannst du {name} vor die Zusatzübungen ziehen.'**
   String skippedAdviceMove(Object name);
 
   /// No description provided for @skippedAdvice.
   ///
   /// In de, this message translates to:
-  /// **'{name} früher im Training einplanen oder bewusst aus dem Plan nehmen.'**
+  /// **'Prüfe im Verlauf, ob für {name} Sätze fehlen oder die Übung nicht dran war.'**
   String skippedAdvice(Object name);
 
   /// No description provided for @remedyRearDelts.
@@ -4183,7 +4177,7 @@ abstract class L10n {
   /// No description provided for @skippedOn.
   ///
   /// In de, this message translates to:
-  /// **'Ausgelassen am {dates}'**
+  /// **'Keine Sätze geloggt am {dates}'**
   String skippedOn(Object dates);
 
   /// No description provided for @weight.

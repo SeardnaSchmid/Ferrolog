@@ -96,12 +96,9 @@ List<Finding> findings(List<Session> sessions, List<Workout> workouts, DateTime 
     // The balance over the same four weeks as the balance card, so the numbers match there.
     final balance =
         baseline ? _balance(recent, workouts, weeksCoveredBy(recent, now)) : <Finding>[];
-    final skipped = _skipped(recent, workouts, balance);
-    // A skip that explains a balance gap stands for it: the cause is what can be changed.
-    final explained = {for (final f in skipped) if (f.source.view == StatsView.balance) f.source.pair};
     final advice = [
-      ...skipped,
-      ...balance.where((b) => !explained.contains(b.source.pair)),
+      ..._skipped(recent, workouts),
+      ...balance,
       ..._plateaus(sessions, workouts),
     ]..sort((a, b) => a.type != b.type ? a.type.index.compareTo(b.type.index) : b.weight.compareTo(a.weight));
     if (advice.where((f) => !off(f)).firstOrNull case final f?) result.add(f);
@@ -151,46 +148,70 @@ Finding? _weekGoal(List<Session> sessions, DateTime now, int perWeek) {
       source: statsAt(StatsView.weeks));
 }
 
-/// Where an exercise moved up goes: right after the main lifts at the start, before the first accessory.
-int earlierSlot(Workout w) {
-  final i = w.exercises.indexWhere((e) => !heavyLifts.contains(catalogueName(e.name)));
+/// Where the exercise at [index] goes when moved up: an accessory after the warm-up and all main lifts, before the
+/// first other accessory; a main lift right after the main lifts before it, so ahead of accessories it stands behind.
+/// Not below [index] when there's nothing to gain.
+int earlierSlot(Workout w, int index) {
+  bool main(Exercise e) => !e.cardio && heavyLifts.contains(catalogueName(e.name));
+  final lastMain = main(w.exercises[index])
+      ? w.exercises.take(index).toList().lastIndexWhere(main)
+      : w.exercises.lastIndexWhere(main);
+  final i = w.exercises.indexWhere((e) => !e.cardio, lastMain + 1);
   return i < 0 ? w.exercises.length : i;
 }
 
-/// Exercises left out entirely at least twice in [recent] (four weeks) that are still planned. Where
-/// it's the reason a balance pair is off, the finding names that and points to the balance.
-List<Finding> _skipped(List<Session> recent, List<Workout> workouts, List<Finding> balance) {
+/// Exercises with no logged sets at least twice in [recent] (four weeks) that are still planned.
+/// An entry without the exercise says little when another entry of the same plan and day has it, and either this one
+/// is sparse or the two share no logged exercise (one workout split over two entries). Ignore that omission, without
+/// merging workouts or changing history.
+List<Finding> _skipped(List<Session> recent, List<Workout> workouts) {
   final planned = {for (final w in workouts) for (final e in w.exercises) if (!e.cardio) e.name};
+  DateTime day(Session s) => DateTime(s.date.year, s.date.month, s.date.day);
+  Set<String> doneIn(Session s) => {for (final e in s.exercises) if (!e.cardio && e.setsDone > 0) e.name};
+  final entries = <(String, DateTime), List<(Session, Set<String>)>>{};
+  for (final s in recent) {
+    (entries[(s.workoutId, day(s))] ??= []).add((s, doneIn(s)));
+  }
   final skips = <String, List<Session>>{}, trained = <String, int>{};
   for (final s in recent) {
-    for (final e in s.exercises) {
-      if (e.cardio || !planned.contains(e.name)) continue;
-      trained[e.name] = (trained[e.name] ?? 0) + 1;
-      if (e.setsDone == 0) (skips[e.name] ??= []).add(s);
+    final strength = s.exercises.where((e) => !e.cardio && !e.added).toList();
+    final done = doneIn(s);
+    final slotsDone = strength.where((e) => e.setsDone > 0).length;
+    final sparse = slotsDone * 2 < strength.length;
+    for (final name in strength.map((e) => e.name).toSet().where(planned.contains)) {
+      final missing = !done.contains(name);
+      final elsewhere = entries[(s.workoutId, day(s))]!.any((other) =>
+          !identical(other.$1, s) && other.$2.contains(name) && (sparse || other.$2.intersection(done).isEmpty));
+      if (missing && (done.isEmpty || elsewhere)) continue;
+      trained[name] = (trained[name] ?? 0) + 1;
+      if (missing) (skips[name] ??= []).add(s);
     }
   }
   final result = <Finding>[];
   for (final MapEntry(key: name, value: ss) in skips.entries) {
     if (ss.length < 2) continue;
     final n = ss.length, of = trained[name]!;
-    // Skipped as the last exercise (cardio aside): then it's the time running out.
     bool lastIn(Session s) => s.exercises.lastWhere((e) => !e.cardio).name == name;
     final atEnd = ss.where(lastIn).length;
     final end = atEnd == n ? tr.skippedEndAlways : atEnd * 2 >= n ? tr.skippedEndMostly : '';
-    final lagging = balance.where((b) => b.source.pair != null && sideOf(b.source.pair!, name) != null).firstOrNull;
-    final consequence = lagging == null ? '' : tr.skippedConsequence(lagging.evidence);
-    final w = workouts.where((w) => w.exercises.any((e) => e.name == name)).firstOrNull;
-    final i = w?.exercises.indexWhere((e) => e.name == name) ?? -1;
-    final canMove = w != null && earlierSlot(w) < i;
+    // The observation belongs to the exercise. A reorder applies to one plan, so require a
+    // repeated pattern in that plan and don't pick arbitrarily between eligible plans.
+    final missesByPlan = <String, int>{};
+    for (final s in ss) {
+      missesByPlan.update(s.workoutId, (count) => count + 1, ifAbsent: () => 1);
+    }
+    final movable = workouts.where((w) {
+      final i = w.exercises.indexWhere((e) => e.name == name);
+      return i >= 0 && (missesByPlan[w.id] ?? 0) >= 2 && earlierSlot(w, i) < i;
+    });
+    final w = movable.length == 1 ? movable.single : null;
     result.add(Finding('skipped:$name', FindingType.skipped, tr.skippedTitle(name, n), tr.skippedEvidence(end),
-        why: tr.skippedWhy(n, of, end, consequence),
-        advice: canMove ? tr.skippedAdviceMove(name) : tr.skippedAdvice(name),
-        source: lagging != null
-            ? statsAt(StatsView.balance, pair: lagging.source.pair)
-            : statsAt(StatsView.exercise, exercise: name, dates: [for (final s in ss) s.date]),
-        workout: canMove ? w : null,
+        why: tr.skippedWhy(n, of, end),
+        advice: w != null ? tr.skippedAdviceMove(name) : tr.skippedAdvice(name),
+        source: statsAt(StatsView.exercise, exercise: name, dates: [for (final s in ss) s.date]),
+        workout: w,
         exercise: name,
-        fix: canMove ? Fix.moveUp : null,
+        fix: w != null ? Fix.moveUp : null,
         weight: n / of));
   }
   return result;
