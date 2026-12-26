@@ -658,7 +658,7 @@ class L10nEn extends L10n {
 
   @override
   String platesNoneHint(String setting) {
-    return 'The workout then shows no plates. Enter the machine\'s steps, e.g. 5 kg, under “$setting” when editing the exercise.';
+    return 'The workout then shows no plates. Enter the machine\'s steps, e.g. 5 kg, under “$setting” when editing the exercise, uneven ones too.';
   }
 
   @override
@@ -2752,6 +2752,32 @@ class L10nEn extends L10n {
 
   @override
   String get loadStep => 'Smallest weight step';
+
+  @override
+  String get loadsTitle => 'Uneven weights';
+
+  @override
+  String get loadsHint =>
+      'For machines whose weights don’t rise evenly, e.g. 5, 7, 12.5 kg';
+
+  @override
+  String get loadsAsk =>
+      'Which weights does the machine have? Going up or down then always takes the next one.';
+
+  @override
+  String get loadsExample => '5  7  12.5  20';
+
+  @override
+  String get loadsError => 'At least two weights, separated by spaces';
+
+  @override
+  String get loadsRemove => 'Remove';
+
+  @override
+  String get loadsNext => 'Goes to the machine’s next weight';
+
+  @override
+  String get loadSourceList => 'the machine’s next weight';
 
   @override
   String get loadStepHint =>

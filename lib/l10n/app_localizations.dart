@@ -1132,7 +1132,7 @@ abstract class L10n {
   /// No description provided for @platesNoneHint.
   ///
   /// In de, this message translates to:
-  /// **'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein.'**
+  /// **'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein, auch ungleichmäßige.'**
   String platesNoneHint(String setting);
 
   /// No description provided for @platesBar.
@@ -4449,6 +4449,54 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Kleinster Gewichtsschritt'**
   String get loadStep;
+
+  /// No description provided for @loadsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ungleichmäßige Stufen'**
+  String get loadsTitle;
+
+  /// No description provided for @loadsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Für Geräte, deren Gewichte nicht gleichmäßig steigen, z. B. 5, 7, 12,5 kg'**
+  String get loadsHint;
+
+  /// No description provided for @loadsAsk.
+  ///
+  /// In de, this message translates to:
+  /// **'Welche Gewichte hat das Gerät? Steigern und Senken gehen dann immer zur nächsten Stufe.'**
+  String get loadsAsk;
+
+  /// No description provided for @loadsExample.
+  ///
+  /// In de, this message translates to:
+  /// **'5  7  12,5  20'**
+  String get loadsExample;
+
+  /// No description provided for @loadsError.
+  ///
+  /// In de, this message translates to:
+  /// **'Mindestens zwei Gewichte, mit Leerzeichen getrennt'**
+  String get loadsError;
+
+  /// No description provided for @loadsRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen'**
+  String get loadsRemove;
+
+  /// No description provided for @loadsNext.
+  ///
+  /// In de, this message translates to:
+  /// **'Geht zur nächsten Stufe des Geräts'**
+  String get loadsNext;
+
+  /// No description provided for @loadSourceList.
+  ///
+  /// In de, this message translates to:
+  /// **'nächste Stufe des Geräts'**
+  String get loadSourceList;
 
   /// No description provided for @loadStepHint.
   ///

@@ -49,6 +49,7 @@ String loadSourceLabel(LoadSource source) => switch (source) {
       LoadSource.plates => tr.loadSourcePlates,
       LoadSource.learned => tr.loadSourceLearned,
       LoadSource.guess => tr.loadSourceGuess,
+      LoadSource.list => tr.loadSourceList,
     };
 
 /// A load step that keeps an exercise where it is (0.13 C): the step and where it comes from, the trainings it held
@@ -196,7 +197,7 @@ String? estimateLabel(ProgressionPreview p) {
   if (!log.weights.take(e.sets).every((w) => w > 0)) return null;
   var slack = 0;
   var estimates = e.supportedLoads(log, rir);
-  double nextLoad(int i) => log.weights[i] + d.step;
+  double nextLoad(int i) => e.nextUp(log.weights[i], d.step);
   double headroom(int i) => min(1000, estimates[i]) - nextLoad(i);
   int weakest() => estimates.indexed.map((entry) => entry.$1).reduce((a, b) => headroom(a) <= headroom(b) ? a : b);
   if (d.outcome == Progression.up && headroom(weakest()) < -1e-8) {

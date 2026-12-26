@@ -52,7 +52,7 @@ FerroLog closes the loop:
 - **Live logging**: one tap per set, tap again to lower the reps, weight adjustable per set
 - **Rest timer** that survives leaving the page and restarting the app
 - **Remaining time and finish time** of the workout, learned from your own pace per exercise
-- **Smallest weight step per exercise** and a **plate calculator** for barbell lifts: plates per side on the card, for your bar and plates; switch it off per exercise for machines
+- **Smallest weight step per exercise** and a **plate calculator** for barbell lifts: plates per side on the card, for your bar and plates; switch it off per exercise for machines and list their uneven weights (5, 7, 12.5 …)
 - **Swap, add or skip exercises** during a workout without bending the plan
 - **Reps in reserve (RIR)** after the last set, optional
 - Android: workout shown **over the lock screen**, display stays on

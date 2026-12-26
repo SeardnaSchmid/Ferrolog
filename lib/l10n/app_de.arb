@@ -473,7 +473,7 @@
   "platesWith": "Mit Scheiben",
   "platesWithout": "Gerät, Kabel oder Kurzhantel",
   "platesNone": "Keine · Gerät, Kabel oder Kurzhantel",
-  "platesNoneHint": "Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein.",
+  "platesNoneHint": "Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein, auch ungleichmäßige.",
   "@platesNoneHint": {
     "placeholders": {
       "setting": {
@@ -2337,6 +2337,14 @@
   "settingsNotifyBreakHint": "Erinnert 7 und 14 Tage nach dem letzten Training",
   "notifyChannelRestSilent": "Pause vorbei (ohne Ton)",
   "loadStep": "Kleinster Gewichtsschritt",
+  "loadsTitle": "Ungleichmäßige Stufen",
+  "loadsHint": "Für Geräte, deren Gewichte nicht gleichmäßig steigen, z. B. 5, 7, 12,5 kg",
+  "loadsAsk": "Welche Gewichte hat das Gerät? Steigern und Senken gehen dann immer zur nächsten Stufe.",
+  "loadsExample": "5  7  12,5  20",
+  "loadsError": "Mindestens zwei Gewichte, mit Leerzeichen getrennt",
+  "loadsRemove": "Entfernen",
+  "loadsNext": "Geht zur nächsten Stufe des Geräts",
+  "loadSourceList": "nächste Stufe des Geräts",
   "loadStepHint": "Um wie viel kannst du das Gesamtgewicht dieser Übung mindestens verändern? Bei 1,25 kg pro Seite sind das 2,5 kg.",
   "loadStepSuggested": "Vorschlag: {step}",
   "@loadStepSuggested": {

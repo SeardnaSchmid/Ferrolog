@@ -26,6 +26,9 @@ Im Training muss man im Kopf rechnen, ob das richtige Gewicht auf der Stange lie
 - Stange und Scheiben gelten pro Übung, in allen Workouts. Eine Einstellung für das ganze Studio gibt es nicht.
 - Nur abgewählte Scheiben bestimmen den vorgeschlagenen Gewichtsschritt (`Store.loadStepOf`). Eine andere Stange allein ändert ihn nicht, ein selbst eingestellter Schritt bleibt immer.
 
-## Offen
+## Ungleichmäßige Stufen (umgesetzt am 26.12.2026)
 
-- Geräte mit ungleichmäßigen Stufen (z. B. erst 5, dann 7 kg): bisher nur ein fester Schritt pro Übung.
+- Übungseditor → „Kleinster Gewichtsschritt“ → „Ungleichmäßige Stufen“: Gewichte des Geräts eintippen, z. B. 5 7 12,5 20 (`Exercise.loads`). Nicht bei Übungen mit Scheiben.
+- Steigern, Senken, Rückkehr nach Pause sowie Plus und Minus gehen dann immer zur nächsten Stufe der Liste, je Satz einzeln. Der feste Schritt entfällt.
+- Auto prüft die echte nächste Stufe. Bei der letzten bleibt das Gewicht, nach bis zu 3 zusätzlichen Wdh.
+- Unterstützung zählt umgekehrt: nach der kleinsten Stufe kommt „ohne“.

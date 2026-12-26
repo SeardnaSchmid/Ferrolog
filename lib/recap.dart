@@ -754,4 +754,5 @@ String _sourceLabel(LoadSource source) => switch (source) {
       LoadSource.plates => tr.loadSourcePlates,
       LoadSource.learned => tr.loadSourceLearned,
       LoadSource.guess => tr.loadSourceGuess,
+      LoadSource.list => tr.loadSourceList,
     };

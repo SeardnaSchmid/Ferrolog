@@ -1,6 +1,6 @@
 # Statistik: Befunde und Annahmen
 
-Prüfung vom 26.12.2026 (Stand `fa03f15`). Grundlage: Code, Tests und Simulationen. Alle Zahlen sind Beispiele, keine echten Trainingsdaten. R1–R3, A1–A4, P3–P7 und S1–S3 sind behoben, der Rest ist offen. Wird bei jedem Schritt fortgeschrieben.
+Prüfung vom 26.12.2026 (Stand `fa03f15`). Grundlage: Code, Tests und Simulationen. Alle Zahlen sind Beispiele, keine echten Trainingsdaten. Alle Befunde sind behoben. Wird bei jedem Schritt fortgeschrieben.
 
 ## Rechenfehler
 
@@ -62,9 +62,9 @@ Vorher: simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Verg
 
 ## Reihenfolge
 
-Erledigt: R1–R3, A1–A4, P3–P7, S1–S3, jeweils mit Tests. Offen in dieser Reihenfolge, jedes Paket ein eigener Commit (Vorschlag vom 26.12.2026, noch nicht umgesetzt):
+Alle Befunde sind behoben (26.12.2026), jeweils mit Tests. Zuletzt umgesetzt, jedes Paket ein eigener Commit:
 
-| Paket | Befund | Vorgeschlagene Lösung |
+| Paket | Befund | Lösung |
 |---|---|---|
 | 1 Kennzahlen | A7 | Ø Dauer als Median |
 | | A8 | Pro Woche zählen Trainingstage, mehrere Einträge am selben Tag einmal |
@@ -74,10 +74,10 @@ Erledigt: R1–R3, A1–A4, P3–P7, S1–S3, jeweils mit Tests. Offen in dieser
 | 3 Auto, kleine Regeln | P2 | Unterstützte Übungen: RIR 0 hält |
 | | P10 | Gewicht von Hand erhöht: Brücke endet, Ziel zurück aufs Grundziel |
 | | P11 | Bereich 5–5 gilt als festes Ziel |
-| 4 Auto, neue Regeln | P8 | Bei RIR 0 steigern, wenn die geschafften Wdh. allein die nächste Stufe tragen |
-| | P1 | Oben im Bereich und Schritt zu groß: bis zu 3 Wdh. über den Bereich hinaus, dann steigern |
-| | P9 | Nach 8 Wochen zwei leichtere Trainings (−20 %, −10 %); misslingt eines, bleibt es bei diesem Gewicht |
-| 5 Geräte | – | Ungleichmäßige Stufen: Liste der Gewichte pro Übung, siehe [Hantelscheiben-Rechner.md](todo-ideas/Hantelscheiben-Rechner.md) |
+| 4 Auto, neue Regeln | P8 | Bei RIR 0 steigern, wenn die geschafften Wdh. allein die nächste Stufe tragen, mit einer Wdh. Puffer |
+| | P1 | Oben im Bereich und Schritt zu groß: bis zu 3 Wdh. über den Bereich hinaus, dann steigern, sobald die Stufe höchstens eine Wdh. unter der Untergrenze beginnt |
+| | P9 | Nach 8 Wochen zwei leichtere Trainings (−20 %, −10 %); misslingt eines, wird es wiederholt; nach 3 Fehlversuchen wird sein Gewicht zum Plan |
+| 5 Geräte | – | Ungleichmäßige Stufen: Liste der Gewichte pro Übung (`Exercise.loads`), siehe [Hantelscheiben-Rechner.md](todo-ideas/Hantelscheiben-Rechner.md) |
 
 Alte und neue Entscheidungen wurden vor dem Commit an einem echten Verlauf verglichen (nur lokal) und simuliert (je 400 Läufe, 80 Trainings, Kraft +0,3 % pro Training, Tagesform ±6 %):
 

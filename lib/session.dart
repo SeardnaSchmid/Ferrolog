@@ -886,6 +886,7 @@ class _SessionPageState extends State<SessionPage> {
       log,
       i,
       step: store.loadStepOf(exerciseOf(log)).$1,
+      loads: exerciseOf(log).loads,
       plan: (workout: s.workoutName, weights: planWeightsOf(log)),
     );
     if (result != null) applyWeight(log, i, result);
@@ -2127,6 +2128,7 @@ Future<WeightChoice?> showWeightSheet(
   ExerciseLog log,
   int i, {
   required double step,
+  List<double> loads = const [],
   WeightScope scope = WeightScope.open,
   ({String workout, List<double>? weights})? plan,
 }) async {
@@ -2150,7 +2152,7 @@ Future<WeightChoice?> showWeightSheet(
         final c = Theme.of(context).colorScheme;
         final w = parse();
         void nudge(int dir) {
-          final next = nudgeWeight(w ?? log.weights[i], step, dir);
+          final next = nudgeWeight(w ?? log.weights[i], step, dir, loads: loads);
           setSheet(() {
             exactWeight = next;
             field.text = weightNum(next);
@@ -2164,7 +2166,9 @@ Future<WeightChoice?> showWeightSheet(
             backgroundColor: c.surfaceContainerHigh,
           ),
           icon: Icon(icon),
-          tooltip: '${dir < 0 ? '−' : '+'}${weightNum(step)} $unitLabel',
+          tooltip: loads.isEmpty
+              ? '${dir < 0 ? '−' : '+'}${weightNum(step)} $unitLabel'
+              : weightLabel(nudgeWeight(w ?? log.weights[i], step, dir, loads: loads)),
           onPressed: () => nudge(dir),
         );
         return SingleChildScrollView(

@@ -91,6 +91,35 @@ List<double> loadableTotals(BarbellSetup setup, double upTo) {
 bool isLoadable(double kg, BarbellSetup setup) =>
     loadableTotals(setup, shown(kg) + 1e-3).any((t) => (t - shown(kg)).abs() < 1e-3);
 
+/// Uneven weights of a machine as stored ([Exercise.loads], kg): valid ones only, each once, lightest first.
+List<double> cleanLoads(Iterable<double> loads) =>
+    ({for (final kg in loads) if (kg.isFinite && kg > 0 && kg <= 1000) kg}.toList()..sort());
+
+/// The next of [loads] up ([dir] 1) or down (−1) from [kg]; help (negative) is listed by its amount, up means less of it,
+/// at last none. Null at the end of the list.
+double? nextLoad(double kg, List<double> loads, int dir) {
+  const eps = 1e-3;
+  if (kg < 0) {
+    return dir > 0
+        ? -(loads.where((l) => l < -kg - eps).lastOrNull ?? 0)
+        : switch (loads.where((l) => l > -kg + eps).firstOrNull) { final l? => -l, null => null };
+  }
+  return dir > 0 ? loads.where((l) => l > kg + eps).firstOrNull : loads.where((l) => l < kg - eps).lastOrNull;
+}
+
+/// The lighter one of [loads] closest to [goal] (the lighter of two equally close); [kg] when none is lighter.
+double lighterLoad(double kg, double goal, List<double> loads) => loads
+    .where((l) => l < kg - 1e-3)
+    .fold<double?>(null, (a, b) => a == null || (b - goal).abs() < (a - goal).abs() - 1e-6 ? b : a) ?? kg;
+
+/// "5 7 12,5" as typed, in the shown unit → kg; null when something in it is no weight. A comma without a space
+/// after it is a decimal one.
+List<double>? parseLoads(String text) {
+  final parts = text.trim().split(RegExp(r'[;\s]+|,(?=\s)')).where((p) => p.isNotEmpty);
+  final kg = [for (final p in parts) parseWeight(p)];
+  return kg.any((v) => v == null || !v.isFinite || v <= 0 || v > 1000) ? null : cleanLoads(kg.nonNulls);
+}
+
 /// The smallest step in kg after which every one of [weights] (kg) can be loaded with the picked plates: from 80 kg
 /// with 25/20/15/10 it is 10 kg (25 + 10 instead of 20 + 10 a side), not twice the smallest plate. Where no one step suits
 /// all of them the heaviest counts; below the bar (another bar then) it is twice the smallest plate. Null when no

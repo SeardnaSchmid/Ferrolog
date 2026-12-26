@@ -123,6 +123,64 @@ void main() {
     expect((rows.weight, rows.reps, rows.maxReps), (45, 6, 8));
   });
 
+  group('a machine with uneven weights', () {
+    const loads = <double>[5, 7, 12, 20, 25];
+
+    test('typed with spaces, semicolons or commas; a decimal comma stays one', () {
+      expect(parseLoads('5 7  12,5 20'), [5, 7, 12.5, 20]);
+      expect(parseLoads('20, 5; 7,5\n7.5'), [5, 7.5, 20]);
+      expect(parseLoads('5 x'), isNull);
+      expect(parseLoads('5 -7'), isNull);
+      expect(parseLoads(''), isEmpty);
+    });
+
+    test('plus and minus go to the next one, help the other way round', () {
+      expect(nudgeWeight(7, 2.5, 1, loads: loads), 12);
+      expect(nudgeWeight(8, 2.5, -1, loads: loads), 7);
+      expect((nudgeWeight(25, 2.5, 1, loads: loads), nudgeWeight(5, 2.5, -1, loads: loads)), (25, 5));
+      expect((nudgeWeight(-12, 2.5, 1, loads: loads), nudgeWeight(-12, 2.5, -1, loads: loads)), (-7, -20));
+      expect(nudgeWeight(-5, 2.5, 1, loads: loads), 0, reason: 'less than the least help is none');
+    });
+
+    test('auto judges the real next weight, per set, and drops to the closest lighter one', () {
+      Exercise plan(double kg) => Exercise(name: 'Beinpresse', weight: kg, sets: 3, reps: 5, auto: true, loads: loads);
+      final fits = plan(20);
+      expect(fits.applyResult(_log(20, [10, 10, 10], rir: 4), grid: 5), Progression.up);
+      expect(fits.weight, 25);
+      final far = plan(12);
+      expect(far.applyResult(_log(12, [5, 5, 5], rir: 4), grid: 2.5), Progression.bridge, reason: '20 kg, not 14.5');
+      expect(far.weight, 12);
+      final mixed = Exercise(name: 'x', weight: 25, sets: 2, reps: 5, setWeights: [20, 5], auto: true, loads: loads);
+      expect(mixed.applyResult(_log(20, [15, 15], weights: [20, 5], rir: 4), grid: 5), Progression.up);
+      expect(mixed.weights, [25, 7]);
+      final top = plan(25);
+      for (var i = 0; i < 3; i++) {
+        expect(top.applyResult(_log(25, List.filled(3, top.reps), rir: 4), grid: 5), Progression.bridge);
+      }
+      expect(top.applyResult(_log(25, [8, 8, 8], rir: 4), grid: 5), Progression.limit, reason: 'no weight left');
+      final down = plan(20)..fails = 2;
+      expect(down.applyResult(_log(20, [5, 5, 3]), grid: 5), Progression.deload);
+      expect(down.weight, 12);
+      final least = plan(5)..fails = 2;
+      expect(least.applyResult(_log(5, [5, 5, 3]), grid: 5), Progression.deload);
+      expect(least.weight, 5);
+      final help = plan(-12);
+      expect(help.applyResult(_log(-12, [5, 5, 5], rir: 2), grid: 5), Progression.up);
+      expect(help.weight, -7);
+    });
+
+    test('the fixed mode takes the next one too', () {
+      final e = Exercise(name: 'x', weight: 12, sets: 3, reps: 5, loads: loads, down: true, decrement: 5);
+      expect(e.decide(_log(12, [5, 5, 5])), Progression.up);
+      expect(e.weight, 20);
+      e.fails = 2;
+      expect(e.decide(_log(20, [5, 5, 4])), Progression.deload);
+      expect(e.weight, 12, reason: 'closest to 15');
+      e.weight = 25;
+      expect((e.decide(_log(25, [5, 5, 5])), e.weight), (Progression.limit, 25));
+    });
+  });
+
   test('a range at a coarse step: up to three reps more, then the next weight unless it is far off', () {
     ExerciseLog done(Exercise e, int rir) => ExerciseLog(
         name: e.name, weight: e.weight, targetReps: e.reps, maxReps: e.maxReps, reps: List.filled(3, e.maxReps), rir: rir);
@@ -290,6 +348,23 @@ void main() {
       await store.finishSession(s, at: date.add(const Duration(hours: 1)));
       return s;
     }
+
+    test('uneven weights: the step, its source, the comeback and the stored plan', () async {
+      final e = w.exercises[0]
+        ..weight = 20
+        ..loadStep = 5
+        ..loads = const [5, 7, 12, 20, 32];
+      expect(store.loadStepOf(e), (12, LoadSource.list), reason: 'before a step set by hand');
+      expect(store.loadStepOf(e, from: [32]), (12, LoadSource.list), reason: 'the last one: the gap below');
+      expect(store.comebackWeights(e, 20), [12, 12, 12]);
+      final back = Exercise.fromJson(jsonDecode(jsonEncode(e.toJson())));
+      expect(back.loads, [5, 7, 12, 20, 32]);
+      expect(Exercise(name: 'x').toJson().containsKey('loads'), isFalse);
+      final s = await train(DateTime(2026, 11, 2, 18), [5, 5, 5], rir: 4);
+      final d = s.exercises[0].decision!;
+      expect((d.step, d.stepSource, d.outcome), (12, LoadSource.list, Progression.bridge));
+      expect(PlanDecision.fromJson(jsonDecode(jsonEncode(d.toJson())))!.stepSource, LoadSource.list);
+    });
 
     test('load steps: the exercise’s plates, learned from the weights used, else a start value', () {
       expect(store.loadStepOf(w.exercises[0]), (2.5, LoadSource.guess));

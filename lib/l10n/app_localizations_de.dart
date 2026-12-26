@@ -658,7 +658,7 @@ class L10nDe extends L10n {
 
   @override
   String platesNoneHint(String setting) {
-    return 'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „$setting“ ein.';
+    return 'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „$setting“ ein, auch ungleichmäßige.';
   }
 
   @override
@@ -2752,6 +2752,32 @@ class L10nDe extends L10n {
 
   @override
   String get loadStep => 'Kleinster Gewichtsschritt';
+
+  @override
+  String get loadsTitle => 'Ungleichmäßige Stufen';
+
+  @override
+  String get loadsHint =>
+      'Für Geräte, deren Gewichte nicht gleichmäßig steigen, z. B. 5, 7, 12,5 kg';
+
+  @override
+  String get loadsAsk =>
+      'Welche Gewichte hat das Gerät? Steigern und Senken gehen dann immer zur nächsten Stufe.';
+
+  @override
+  String get loadsExample => '5  7  12,5  20';
+
+  @override
+  String get loadsError => 'Mindestens zwei Gewichte, mit Leerzeichen getrennt';
+
+  @override
+  String get loadsRemove => 'Entfernen';
+
+  @override
+  String get loadsNext => 'Geht zur nächsten Stufe des Geräts';
+
+  @override
+  String get loadSourceList => 'nächste Stufe des Geräts';
 
   @override
   String get loadStepHint =>

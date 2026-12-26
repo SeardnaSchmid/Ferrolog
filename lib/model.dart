@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'language.dart';
-import 'loading.dart' show BarbellSetup, barbellSetupsFromJson, barbellSetupsToJson, loadableTotals, platesStep;
+import 'loading.dart' 
+    show BarbellSetup, barbellSetupsFromJson, barbellSetupsToJson, cleanLoads, lighterLoad, loadableTotals, nextLoad, platesStep;
 import 'pulse_rest.dart';
 import 'rest_learning.dart';
 import 'timing.dart' show median;
@@ -229,6 +230,10 @@ class Exercise {
   /// Smallest change in total weight, stored in kg. Null uses the suggested step.
   double? loadStep;
 
+  /// The weights there are, for a machine with uneven steps (5, 7, 12.5 …), in kg, lightest first ([cleanLoads]). Not
+  /// empty, every step goes to the next of them and [loadStep] and the plates don't count.
+  List<double> loads;
+
   /// Bar and available plates for this exercise, in each unit's own denominations.
   Map<WeightUnit, BarbellSetup> barbellSetups;
 
@@ -283,6 +288,7 @@ class Exercise {
     this.auto = false,
     this.state,
     this.loadStep,
+    this.loads = const [],
     this.barbellSetups = const {},
     this.barbell,
     this.learnRest = false,
@@ -304,6 +310,7 @@ class Exercise {
   /// A cardio exercise with a distance goal ([km]) or else a duration goal ([minutes]).
   Exercise.cardio({required this.name, required int minutes, this.km})
       : barbellSetups = const {},
+        loads = const [],
         learnRest = false,
         restPulse = true,
         setRests = {},
@@ -350,7 +357,7 @@ class Exercise {
       return auto && log.backoff != null && !log.incomplete ? _comeback(log, badDay: badDay || pain) : Progression.lighter;
     }
     if (log.reps.take(sets).whereType<int>().length < sets) return Progression.fewer;
-    final configuredStep = validLoadStep(loadStep) ?? validLoadStep(log.loadStep);
+    final configuredStep = loads.isNotEmpty ? null : validLoadStep(loadStep) ?? validLoadStep(log.loadStep);
     final step = configuredStep ?? validLoadStep(grid) ?? 2.5;
     var delta = 0.0;
     Progression? done, why; // done: the auto mode's outcome, which also steers the weight below
@@ -374,7 +381,8 @@ class Exercise {
       if (done == Progression.pain || (!reached && done != Progression.deload)) return done;
     } else if (reached) {
       if (up && (configuredStep == null || fitsLoadStep(increment, step))) delta = increment;
-      why = delta > 0 ? Progression.up : up && increment > 0 ? Progression.stepTooLarge : Progression.limit;
+      if (loads.isNotEmpty && log.weights.take(sets).every((w) => nextUp(w, step) == w)) delta = 0; // the last weight
+      why = delta > 0 ? Progression.up : loads.isNotEmpty ? Progression.limit : up && increment > 0 ? Progression.stepTooLarge : Progression.limit;
       fails = 0;
     } else if (succeeded) {
       fails = 0; // within the range: same weight, go for more reps
@@ -387,6 +395,11 @@ class Exercise {
       why = Progression.miss;
     }
     double nextWeight(double kg) {
+      if (loads.isNotEmpty && (delta != 0 || done == Progression.deload)) {
+        if (delta > 0) return nextUp(kg, step);
+        if (kg <= 0) return kg == 0 ? kg : nextLoad(kg, loads, -1) ?? kg;
+        return done == Progression.deload ? deloadTo(kg, step, loads: loads) : lighterLoad(kg, kg + delta, loads);
+      }
       if (done == Progression.deload) {
         return kg < 0 ? (kg - step >= minWeight ? kg - step : kg) : deloadTo(kg, step, bar: configuredStep == null ? bar : null);
       }
@@ -457,7 +470,7 @@ class Exercise {
     if (log.assisted) {
       // Assistance does not tell us the total load on the exercise, but nothing left in reserve means no less help yet.
       if (log.rir == 0) return (0, Progression.limit);
-      return log.weights.take(sets).every((w) => w + grid <= 0) ? (grid, Progression.up) : (0, Progression.limit);
+      return log.weights.take(sets).every((w) => nextUp(w, grid) <= 0 && nextUp(w, grid) > w) ? (grid, Progression.up) : (0, Progression.limit);
     }
 
     final reserve = log.rir;
@@ -471,7 +484,8 @@ class Exercise {
       return estimates.indexed.every((entry) {
         final (i, estimate) = entry;
         final kg = log.weights[i];
-        return kg > 0 && kg + grid <= min(1000, estimate + 1e-8);
+        final next = nextUp(kg, grid);
+        return kg > 0 && next > kg && next <= min(1000, estimate + 1e-8);
       });
     }
 
@@ -483,7 +497,10 @@ class Exercise {
       return (grid, Progression.up);
     }
     if (reserve == 0) return (0, Progression.limit);
-    if (extra >= maxBridgeReps || targets.any((target) => (top ?? target) >= 50)) return (0, Progression.stepTooLarge);
+    if (extra >= maxBridgeReps || targets.any((target) => (top ?? target) >= 50)) {
+      final last = log.weights.take(sets).any((w) => nextUp(w, grid) == w); // of the machine's weights
+      return (0, last ? Progression.limit : Progression.stepTooLarge);
+    }
     if (!log.weights.take(sets).every((w) => w > 0)) return (0, Progression.limit);
     if (reserve == 1 &&
         targets.indexed.any((set) => !_coveredByReserve(log, set.$1) && log.reps[set.$1]! <= (top ?? set.$2))) {
@@ -499,6 +516,9 @@ class Exercise {
     if (setReps case final perSet?) setReps = [for (final target in perSet) target + 1];
     return (0, Progression.bridge);
   }
+
+  /// [kg] one step up: by [step], or the next of the machine's weights ([loads]), [kg] itself after the last.
+  double nextUp(double kg, double step) => loads.isEmpty ? kg + step : nextLoad(kg, loads, 1) ?? kg;
 
   /// The report belongs to the last set done, an extra one included. It also covers sets no harder than that one
   /// (same or less weight and target); a heavier set counts with no reserve, so only its own extra reps can carry the
@@ -534,7 +554,8 @@ class Exercise {
       final (i, target) = entry;
       final kg = log.weights[i];
       final held = log.reps[i]! / (target - extra) - 1;
-      return kg > 0 && grid <= kg * max(.025, held) + 1e-8;
+      final step = nextUp(kg, grid) - kg;
+      return kg > 0 && step > 0 && step <= kg * max(.025, held) + 1e-8;
     });
     if (canRaise) {
       endBridge();
@@ -557,6 +578,7 @@ class Exercise {
     decrement = o.decrement;
     failsToDeload = o.failsToDeload;
     loadStep = o.loadStep;
+    loads = o.loads;
     barbellSetups = o.barbellSetups;
     barbell = o.barbell;
     restSeconds = o.restSeconds;
@@ -635,6 +657,7 @@ class Exercise {
         if (auto) 'auto': true,
         if (auto && state != null) 'autoState': state!.toJson(),
         'loadStep': ?validLoadStep(loadStep),
+        if (loads.isNotEmpty) 'loads': loads,
         if (barbellSetups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(barbellSetups),
         'barbell': ?barbell,
         if (learnRest) 'learnRest': true,
@@ -668,6 +691,7 @@ class Exercise {
         auto: j['auto'] == true,
         state: j['autoState'] == null ? null : AutoState.fromJson(j['autoState']),
         loadStep: validLoadStep((j['loadStep'] as num?)?.toDouble()),
+        loads: cleanLoads([for (final kg in (j['loads'] as List?) ?? const []) (kg as num).toDouble()]),
         barbellSetups: barbellSetupsFromJson(j['barbellSetups']),
         barbell: j['barbell'] is bool ? j['barbell'] : null,
         learnRest: j['learnRest'] == true,
@@ -706,6 +730,7 @@ typedef ProgressionPreview = ({Exercise plan, Exercise next, PlanDecision decisi
 PlanDecision? decideExercise(Exercise e, ExerciseLog log, ProgressionInputs inputs) {
   if (e.cardio) return null;
   final before = planTargetOf(e);
+  final set = e.loads.isNotEmpty ? null : validLoadStep(e.loadStep) ?? validLoadStep(log.loadStep);
   final Progression? why;
   if (log.planWeights case final staged? when staged.length == e.sets) {
     // Changed on purpose: that change, once, and no step on top of it this time.
@@ -720,8 +745,8 @@ PlanDecision? decideExercise(Exercise e, ExerciseLog log, ProgressionInputs inpu
     before: before,
     after: planTargetOf(e),
     // The step the result went by: one set for the exercise or the training counts first, see [Exercise.decide].
-    step: validLoadStep(e.loadStep) ?? validLoadStep(log.loadStep) ?? validLoadStep(inputs.step) ?? 2.5,
-    stepSource: validLoadStep(e.loadStep) != null || validLoadStep(log.loadStep) != null ? LoadSource.set : inputs.source,
+    step: set ?? validLoadStep(inputs.step) ?? 2.5,
+    stepSource: set != null ? LoadSource.set : inputs.source,
     outcome: why,
   );
 }
@@ -769,17 +794,19 @@ bool fitsLoadStep(double delta, double step) {
   return count >= 1 - 1e-8 && (count - count.round()).abs() < 1e-8;
 }
 
-/// Move a whole step from the current weight without snapping it to an unrelated grid.
-double nudgeWeight(double kg, double step, int direction) {
+/// Move a whole step from the current weight without snapping it to an unrelated grid, or to the next of [loads].
+double nudgeWeight(double kg, double step, int direction, {List<double> loads = const []}) {
+  if (loads.isNotEmpty) return nextLoad(kg, loads, direction) ?? kg;
   final next = kg + direction * step;
   return next >= minWeight && next <= 1000 ? next : kg;
 }
 
 /// The load closest to [share] of [kg] (the lighter of two equally close), always at least one step lighter and never
-/// turning a weighted exercise into bodyweight: whole steps of [grid] off the current load, or with [bar] what its
-/// plates can load.
-double deloadTo(double kg, double grid, {double share = .9, BarbellSetup? bar}) {
+/// turning a weighted exercise into bodyweight: whole steps of [grid] off the current load, with [bar] what its
+/// plates can load, or one of [loads].
+double deloadTo(double kg, double grid, {double share = .9, BarbellSetup? bar, List<double> loads = const []}) {
   if (kg <= 0) return kg;
+  if (loads.isNotEmpty) return lighterLoad(kg, kg * share, loads);
   if (bar != null && shown(kg) > bar.bar) {
     final goal = shown(kg) * share;
     final lighter = loadableTotals(bar, shown(kg)).where((t) => t < shown(kg) - 1e-3);
@@ -791,7 +818,7 @@ double deloadTo(double kg, double grid, {double share = .9, BarbellSetup? bar}) 
 }
 
 /// Where a load step comes from, see [Store.loadStepOf].
-enum LoadSource { set, plates, learned, guess }
+enum LoadSource { set, plates, learned, guess, list }
 
 /// What the auto mode did with an exercise after a training, kept on its log for the recap and the export.
 /// A longer rest before [set] (index) the user agreed to test once, at the load and target it was
@@ -1721,7 +1748,7 @@ class Store extends ChangeNotifier {
             'planned holds the weight (no increase, no miss), an exercise skipped entirely changes nothing, sets done on top of the planned ones don\'t count for it. "auto": true = auto mode '
             'instead of increment/up/down/failsToDeload. "loadStep" is the smallest available change in total weight '
             'in kg for both modes. A step set in the plan takes precedence. A step set only in the training applies '
-            'to that result when the plan has no step. "barbell": true = loaded with a bar and plates, false = not (machine, dumbbells, cable), missing = by the name. Fixed changes must be whole multiples of an explicitly configured step. Auto checks '
+            'to that result when the plan has no step. "loads" = the weights a machine with uneven steps has, in kg: every change goes to the next of them, loadStep and increment don\'t count. "barbell": true = loaded with a bar and plates, false = not (machine, dumbbells, cable), missing = by the name. Fixed changes must be whole multiples of an explicitly configured step. Auto checks '
             'whether recorded reps and the last set’s repetitions in reserve support the next available weight at the '
             'original rep goal (the bottom of a rep range). A missing reserve holds the current weight and rep goal, a reserve of zero too unless the reps done alone support the next weight with a rep to spare; '
             'with assistance only a reserve of zero holds. A weight raised by hand ends a rep bridge. '
@@ -1741,7 +1768,7 @@ class Store extends ChangeNotifier {
             'right before and right after (sets, weight, setWeights/setReps per set if they differ, reps, maxReps, '
             'fails = misses in a row, bridgeFrom = auto mode rep bridge), "loadStep" = the step in kg it went by and '
             '"loadStepSource" where that came from (set = set for the exercise or training, plates = next load the plates can make on '
-            'the barbell setup, learned = from the weights used so far, guess = default), "outcome" = the reason, '
+            'the barbell setup, learned = from the weights used so far, list = next of "loads", guess = default), "outcome" = the reason, '
             'the same values as progression but also in the fixed mode. "limit" means no progression increase was applied. '
             'In fixed mode an increase may be disabled or zero. In Auto, the next weight or an extra rep may not fit '
             'the recorded performance and reserve, or the exercise may have reached a load or assistance limit. Other outcomes '
@@ -1930,12 +1957,18 @@ class Store extends ChangeNotifier {
     return (plan: entry, next: next, decision: decision, log: scenario);
   }
 
-  /// The smallest step [e]'s weight can change by, in kg, and where it comes from: as set for the exercise
-  /// ([Exercise.loadStep]); for a barbell lift the next load its picked plates can make ([platesStep]) above the
+  /// The smallest step [e]'s weight can change by, in kg, and where it comes from: to the next of a
+  /// machine's weights ([Exercise.loads]); as set for the exercise ([Exercise.loadStep]); for a barbell lift the next load its picked plates can make ([platesStep]) above the
   /// weights [from] (default: the plan's); else learned from the weights used ([_learnedStep]); else a start value by
   /// kind: dumbbells 2 kg, machines and cables 2,5 kg (5 lb each), which is also the general default.
   (double, LoadSource) loadStepOf(Exercise e, {Iterable<double>? from}) {
     final lb = unit.value == WeightUnit.lb;
+    if (e.loads.isNotEmpty) {
+      final now = (from ?? e.weights).fold<double>(-double.infinity, max);
+      final next = nextLoad(now, e.loads, 1);
+      final step = next != null ? next - now : now - (nextLoad(now, e.loads, -1) ?? now); // after the last: the gap below
+      if (validLoadStep(step) case final step?) return (step, LoadSource.list);
+    }
     if (validLoadStep(e.loadStep) case final step?) return (step, LoadSource.set);
     if (e.usesPlates) {
       if (platesStep(e.barbellSetups[unit.value], from ?? e.weights) case final step?) return (step, LoadSource.plates);
@@ -2003,7 +2036,7 @@ class Store extends ChangeNotifier {
   List<double> comebackWeights(Exercise e, int pct) {
     final (grid, source) = loadStepOf(e);
     return [
-      for (final w in e.weights) w <= 0 ? w : deloadTo(w, grid, share: 1 - pct / 100, bar: _barOf(e, source)),
+      for (final w in e.weights) w <= 0 ? w : deloadTo(w, grid, share: 1 - pct / 100, bar: _barOf(e, source), loads: e.loads),
     ];
   }
 
