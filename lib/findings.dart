@@ -148,36 +148,41 @@ Finding? _weekGoal(List<Session> sessions, DateTime now, int perWeek) {
       source: statsAt(StatsView.weeks));
 }
 
-/// Where an exercise moved up goes: after the warm-up and main lifts, before the first accessory.
-int earlierSlot(Workout w) {
-  final lastMain = w.exercises.lastIndexWhere((e) => !e.cardio && heavyLifts.contains(catalogueName(e.name)));
+/// Where the exercise at [index] goes when moved up: an accessory after the warm-up and all main lifts, before the
+/// first other accessory; a main lift right after the main lifts before it, so ahead of accessories it stands behind.
+/// Not below [index] when there's nothing to gain.
+int earlierSlot(Workout w, int index) {
+  bool main(Exercise e) => !e.cardio && heavyLifts.contains(catalogueName(e.name));
+  final lastMain = main(w.exercises[index])
+      ? w.exercises.take(index).toList().lastIndexWhere(main)
+      : w.exercises.lastIndexWhere(main);
   final i = w.exercises.indexWhere((e) => !e.cardio, lastMain + 1);
   return i < 0 ? w.exercises.length : i;
 }
 
 /// Exercises with no logged sets at least twice in [recent] (four weeks) that are still planned.
-/// A sparse entry and another entry from the same plan/day with the exercise logged are weak
-/// evidence of a missed exercise. Ignore that omission, without merging workouts or changing history.
+/// An entry without the exercise says little when another entry of the same plan and day has it, and either this one
+/// is sparse or the two share no logged exercise (one workout split over two entries). Ignore that omission, without
+/// merging workouts or changing history.
 List<Finding> _skipped(List<Session> recent, List<Workout> workouts) {
   final planned = {for (final w in workouts) for (final e in w.exercises) if (!e.cardio) e.name};
   DateTime day(Session s) => DateTime(s.date.year, s.date.month, s.date.day);
-  final logged = {
-    for (final s in recent)
-      for (final e in s.exercises)
-        if (!e.cardio && e.setsDone > 0) (s.workoutId, day(s), e.name),
-  };
+  Set<String> doneIn(Session s) => {for (final e in s.exercises) if (!e.cardio && e.setsDone > 0) e.name};
+  final entries = <(String, DateTime), List<(Session, Set<String>)>>{};
+  for (final s in recent) {
+    (entries[(s.workoutId, day(s))] ??= []).add((s, doneIn(s)));
+  }
   final skips = <String, List<Session>>{}, trained = <String, int>{};
   for (final s in recent) {
     final strength = s.exercises.where((e) => !e.cardio && !e.added).toList();
-    final done = {
-      for (final e in s.exercises)
-        if (!e.cardio && e.setsDone > 0) e.name,
-    };
+    final done = doneIn(s);
     final slotsDone = strength.where((e) => e.setsDone > 0).length;
     final sparse = slotsDone * 2 < strength.length;
     for (final name in strength.map((e) => e.name).toSet().where(planned.contains)) {
       final missing = !done.contains(name);
-      if (missing && (done.isEmpty || (sparse && logged.contains((s.workoutId, day(s), name))))) continue;
+      final elsewhere = entries[(s.workoutId, day(s))]!.any((other) =>
+          !identical(other.$1, s) && other.$2.contains(name) && (sparse || other.$2.intersection(done).isEmpty));
+      if (missing && (done.isEmpty || elsewhere)) continue;
       trained[name] = (trained[name] ?? 0) + 1;
       if (missing) (skips[name] ??= []).add(s);
     }
@@ -195,8 +200,10 @@ List<Finding> _skipped(List<Session> recent, List<Workout> workouts) {
     for (final s in ss) {
       missesByPlan.update(s.workoutId, (count) => count + 1, ifAbsent: () => 1);
     }
-    final movable = workouts.where((w) =>
-        (missesByPlan[w.id] ?? 0) >= 2 && w.exercises.indexWhere((e) => e.name == name) > earlierSlot(w));
+    final movable = workouts.where((w) {
+      final i = w.exercises.indexWhere((e) => e.name == name);
+      return i >= 0 && (missesByPlan[w.id] ?? 0) >= 2 && earlierSlot(w, i) < i;
+    });
     final w = movable.length == 1 ? movable.single : null;
     result.add(Finding('skipped:$name', FindingType.skipped, tr.skippedTitle(name, n), tr.skippedEvidence(end),
         why: tr.skippedWhy(n, of, end),

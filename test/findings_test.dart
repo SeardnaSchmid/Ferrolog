@@ -70,7 +70,7 @@ void main() {
     final f = all.first;
     expect((f.type, f.title, f.evidence), (FindingType.skipped, 'Klimmzüge: 4× keine Sätze geloggt', 'In 4 Wochen, jedes Mal als letzte Übung'));
     expect((f.fix, f.workout, f.exercise), (Fix.moveUp, b, 'Klimmzüge'));
-    expect(earlierSlot(b), 3, reason: 'the move stays behind the warm-up and main lifts');
+    expect(earlierSlot(b, 4), 3, reason: 'the move stays behind the warm-up and main lifts');
     expect(f.why, 'In 4 von 8 berücksichtigten Trainings sind keine Sätze gespeichert, jedes Mal als letzte Übung.');
     expect((f.source.view, f.source.exercise), (StatsView.exercise, 'Klimmzüge'));
     expect(f.source.dates, hasLength(4));
@@ -169,6 +169,39 @@ void main() {
       expect(find.text('Kreuzheben: 2× keine Sätze geloggt'), findsOneWidget);
       expect(find.byType(FilledButton), findsNothing);
       expect(find.textContaining('Folge für die Balance'), findsNothing);
+    });
+
+    test('one workout split over two entries of a day is no pattern, however it is split', () {
+      const names = ['Langhantelrudern', 'Kniebeuge', 'Bankdrücken', 'Kreuzheben', 'Schulterdrücken', 'Face Pulls'];
+      for (final cut in [2, 3, 4]) {
+        Session part(int day, List<String> missingHere, int hours) {
+          final s = at(workout, day);
+          s.date = s.date.subtract(Duration(hours: hours));
+          for (final name in missingHere) {
+            omit(s, name);
+          }
+          return s;
+        }
+
+        final split = [
+          for (final day in [3, 5]) ...[part(day, names.sublist(0, cut), 0), part(day, names.sublist(cut), 2)],
+        ];
+        expect(missing([...split, at(workout, 8), at(workout, 10)]), isEmpty, reason: 'split after $cut');
+      }
+    });
+
+    test('a main lift behind accessories can move ahead of them, right after the main lifts before it', () {
+      final late = Workout(name: 'Late', exercises: [
+        for (final name in ['Kniebeuge', 'Bizepscurls', 'Face Pulls', 'Kreuzheben', 'Langhantelrudern', 'Schulterdrücken'])
+          Exercise(name: name, weight: 40, sets: 3, reps: 5),
+      ]);
+      final sessions = [for (var i = 0; i < 4; i++) at(late, i * 2 + 1)];
+      omit(sessions[0], 'Kreuzheben');
+      omit(sessions[1], 'Kreuzheben');
+      final f = findings(sessions, [late], now).singleWhere((f) => f.type == FindingType.skipped);
+      expect((f.fix, f.workout, f.exercise), (Fix.moveUp, late, 'Kreuzheben'));
+      expect(earlierSlot(late, 3), 1);
+      expect(earlierSlot(workout, 4), 4, reason: 'directly behind the other main lifts: nothing to gain');
     });
 
     test('another plan on the same day does not cancel a sparse entry', () {
