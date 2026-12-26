@@ -7,7 +7,7 @@ Stand der Umsetzung. Wird bei jedem Schritt fortgeschrieben.
 
 ## Kundenproblem
 
-Im Export stand die Kniebeuge am 24.11. mit 3 × 5 bei 130 kg, Reserve 2 im letzten Satz und 10 kg Schritt, der Plan vom 27.11. aber mit 132,5 kg. Ob FerroLog die 132,5 kg am 24.11. selbst gesetzt hat oder ob sie später von Hand geändert wurden, war nicht zu erkennen: der Export enthielt nur den Plan von heute, `planBefore` wird nicht exportiert und lebt nur am neuesten Training.
+Beispiel: Im Export steht eine Übung mit 3 × 5 bei 100 kg, Reserve 2 im letzten Satz und 10 kg Schritt, der Plan wenige Tage später aber mit 102,5 kg. Ob FerroLog die 102,5 kg selbst gesetzt hat oder ob sie später von Hand geändert wurden, war nicht zu erkennen: der Export enthielt nur den Plan von heute, `planBefore` wird nicht exportiert und lebt nur am neuesten Training.
 
 ## Festlegungen (2026-11-27)
 
