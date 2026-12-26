@@ -39,15 +39,15 @@ Simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Vergleich. D
 - **P1 Leichte Übungen mit Wdh.-Bereich stecken fest:** Beispiel 8 kg, 10–12 Wdh., Schritt 2 kg. Selbst 12 Wdh. mit RIR 4 tragen rechnerisch 9,2 kg, nötig sind 10.
 - **P2 Unterstützte Übungen ignorieren RIR:** Auto erhöht nach jedem erfüllten Ziel, auch bei RIR 0. So dokumentiert, aber fraglich.
 
-### Auto-Algorithmus (26.12.2026, mit Tests nachgestellt, alles offen)
+### Auto-Algorithmus (26.12.2026, mit Tests nachgestellt; P3–P7 behoben, P8–P11 offen)
 
 | # | Art | Befund | Beispiel |
 |---|---|---|---|
-| P3 | Fehler | Ein im Training ergänzter Satz gilt als „Gewicht nur für heute“ und hält den Plan (`stageEditorWeights`). Laut [uebungen-im-training.md](uebungen-im-training.md) Q2 soll normal gesteigert werden | 3×5 geplant, 4. Satz mit gleichem Gewicht, RIR 3 → keine Steigerung |
-| P4 | Fehler | Zusätzliche Sätze steuern den Plan mit (`decide`), sobald P3 behoben ist | 3×100 kg + 1×110 kg → Plan 112,5 kg für alle Sätze; leichter Zusatzsatz mit RIR 4 zählt für die schweren |
-| P5 | Fehler | Schritt aus Scheiben ist nur 2 × kleinste Scheibe, ohne Blick auf das aktuelle Gewicht (`loadStepOf`) | 72,5 kg mit 20/10/5 → 82,5 kg, nicht ladbar; mit 25/20/15/10 Schritt 20 statt 10 kg |
-| P6 | Fehler | Gelernter Schritt: ein einzelnes krummes Gewicht im Verlauf zählt für immer; Unterstützung zählt gar nicht | 60 / 62,5 / einmal 61 → 0,5 kg; Unterstützung −30/−25/−20 → 2,5 statt 5 kg |
-| P7 | Fehler | Deload und Rückkehr runden immer auf ganze Schritte nach unten ab statt zum nächsten (`deloadTo`) | „etwa 10 %“ bei 52,5 kg und Schritt 5 = −19 % |
+| P3 | ✅ behoben | Ein im Training ergänzter Satz gilt als „Gewicht nur für heute“ und hält den Plan (`stageEditorWeights`). Laut [uebungen-im-training.md](uebungen-im-training.md) Q2 soll normal gesteigert werden | 3×5 geplant, 4. Satz mit gleichem Gewicht, RIR 3 → keine Steigerung |
+| P4 | ✅ behoben | Zusätzliche Sätze steuern den Plan mit (`decide`), sobald P3 behoben ist | 3×100 kg + 1×110 kg → Plan 112,5 kg für alle Sätze; leichter Zusatzsatz mit RIR 4 zählt für die schweren |
+| P5 | ✅ behoben | Schritt aus Scheiben ist nur 2 × kleinste Scheibe, ohne Blick auf das aktuelle Gewicht (`loadStepOf`) | 72,5 kg mit 20/10/5 → 82,5 kg, nicht ladbar; mit 25/20/15/10 Schritt 20 statt 10 kg |
+| P6 | ✅ behoben | Gelernter Schritt: ein einzelnes krummes Gewicht im Verlauf zählt für immer; Unterstützung zählt gar nicht | 60 / 62,5 / einmal 61 → 0,5 kg; Unterstützung −30/−25/−20 → 2,5 statt 5 kg |
+| P7 | ✅ behoben | Deload und Rückkehr runden immer auf ganze Schritte nach unten ab statt zum nächsten (`deloadTo`) | „etwa 10 %“ bei 52,5 kg und Schritt 5 = −19 % |
 | P8 | Annahme | RIR 0 oder keine Angabe hält immer, auch wenn die Wdh. allein die nächste Stufe tragen | 40 kg, 8–12: 12/12/12 bei RIR 0 trägt 44,2 kg für 8 Wdh., bleibt aber bei 40 |
 | P9 | Annahme | Nach 8 Wochen Pause nur ein leichteres Training, danach sofort volles Gewicht, auch wenn das leichte misslang | 80 kg (5/4/3) → 3 Tage später 100 kg |
 | P10 | Klein | Wird das Gewicht während einer Brücke von Hand erhöht, bleibt das erhöhte Wdh.-Ziel | Ziel bleibt bei 7 statt 5 Wdh., obwohl die Stufe schon genommen ist |
@@ -65,4 +65,5 @@ Simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Vergleich. D
 1. ✅ R1–R3 mit Tests ([model_test.dart](../test/model_test.dart))
 2. ✅ A1–A4 (Trend)
 3. A5–A9
-4. S1–S3, P1–P11
+4. ✅ P3–P7 mit Tests ([auto_test.dart](../test/auto_test.dart), [session_test.dart](../test/session_test.dart))
+5. S1–S3, P1–P2, P8–P11

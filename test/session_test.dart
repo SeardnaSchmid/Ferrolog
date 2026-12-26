@@ -672,6 +672,33 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a set added in the training is extra work: the plan goes up as usual', (tester) async {
+    final w = Workout(name: 'Push', exercises: [Exercise(name: 'Bankdrücken', weight: 60, sets: 3, reps: 5, loadStep: 2.5)]);
+    await store.saveWorkout(w);
+    final s = Session.start(w);
+    await store.saveActive(s);
+    tester.view.physicalSize = const Size(500, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tap(find.byTooltip('Übung bearbeiten'));
+    await tap(find.text('Bearbeiten'));
+    await tap(find.text('Satz').last);
+    await tap(find.text('Übernehmen'));
+    final log = s.exercises.single;
+    expect((log.reps.length, log.weightOverride, log.planWeights), (4, false, null));
+    log.reps.setAll(0, [5, 5, 5, 3]);
+    await tester.pumpWidget(const SizedBox());
+    await store.finishSession(s);
+    expect((w.exercises.single.weight, w.exercises.single.sets), (62.5, 3));
+  });
+
   group('0.12 live logging', () {
     test('12.1: the previous result keeps every set where it was; the targets stay', () {
       final local = Store(prefs)

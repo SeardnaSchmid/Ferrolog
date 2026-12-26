@@ -663,7 +663,7 @@ class L10nEn extends L10n {
 
   @override
   String get platesStepHint =>
-      'If you switch plates off, the suggested weight step follows the smallest one left. A step you set yourself stays.';
+      'If you switch plates off, the suggested weight step leads to the next weight the others can make. A step you set yourself stays.';
 
   @override
   String get platesAllWorkouts => 'Applies to this exercise in every workout.';
@@ -3653,7 +3653,7 @@ class L10nEn extends L10n {
 
   @override
   String nextStepConflict(String step, String plates) {
-    return 'The set step of $step doesn\'t fit your plates ($plates per pair).';
+    return 'The set step of $step doesn\'t fit your plates (next step +$plates).';
   }
 
   @override

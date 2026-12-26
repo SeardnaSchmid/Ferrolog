@@ -663,7 +663,7 @@ class L10nDe extends L10n {
 
   @override
   String get platesStepHint =>
-      'Wählst du Scheiben ab, richtet sich der vorgeschlagene Gewichtsschritt nach der kleinsten übrigen. Ein selbst eingestellter Schritt bleibt.';
+      'Wählst du Scheiben ab, führt der vorgeschlagene Gewichtsschritt zum nächsten Gewicht, das mit den übrigen geht. Ein selbst eingestellter Schritt bleibt.';
 
   @override
   String get platesAllWorkouts => 'Gilt für diese Übung in allen Workouts.';
@@ -3656,7 +3656,7 @@ class L10nDe extends L10n {
 
   @override
   String nextStepConflict(String step, String plates) {
-    return 'Der eingestellte Schritt $step passt nicht zu deinen Scheiben ($plates je Paar).';
+    return 'Der eingestellte Schritt $step passt nicht zu deinen Scheiben (nächste Stufe +$plates).';
   }
 
   @override

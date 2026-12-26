@@ -48,7 +48,7 @@ void main() {
     for (final p in [Progression.miss, Progression.miss, Progression.deload]) {
       expect(e.applyResult(_log(101, [5, 5, 3])), p);
     }
-    expect(e.weight, 86);
+    expect(e.weight, 91);
     expect(deloadTo(92, 5), 82);
     expect(deloadTo(12.5, 10), 2.5);
     expect(deloadTo(10, 10), 10);
@@ -146,6 +146,56 @@ void main() {
     expect(fixed.state, isNull);
   });
 
+  test('deload takes the closest load, plates included', () {
+    expect(deloadTo(52.5, 5), 47.5, reason: '−9.5 %, not −19 %');
+    expect(deloadTo(150, 10), 130, reason: 'equally close: the lighter');
+    expect(deloadTo(100, 2.5), 90);
+    expect(deloadTo(52.5, 5, share: .95), 47.5, reason: 'at least one step');
+    final bar = BarbellSetup(20, const [20, 10, 5]);
+    expect(deloadTo(72.5, 7.5, bar: bar), 70, reason: '65.25 is closest to 70 (25 a side), 65 can\'t be loaded');
+    expect(deloadTo(30, 10, bar: bar), 20, reason: 'down to the bare bar');
+    expect(deloadTo(15, 2.5, bar: bar), 12.5, reason: 'below the bar: another bar, plain steps');
+    final e = _squat(kg: 72.5);
+    for (var i = 0; i < 3; i++) {
+      e.applyResult(_log(72.5, [5, 5, 3]), grid: 7.5, bar: bar);
+    }
+    expect(e.weight, 70);
+  });
+
+  test('the step of the plates leads to the next load they can make', () {
+    BarbellSetup bar(List<double> plates) => BarbellSetup(20, plates);
+    expect(platesStep(bar([20, 10, 5]), [72.5]), 7.5, reason: '80 kg');
+    expect(platesStep(bar([25, 20, 15, 10]), [80]), 10, reason: '35 a side');
+    expect(platesStep(bar([25, 20, 15, 10]), [20]), 20, reason: 'from the bare bar');
+    expect(platesStep(bar([20, 10, 5, 2.5, 1.25]), [100]), 2.5);
+    expect(platesStep(bar([20, 10, 5]), [80, 90, 100]), 10);
+    expect(platesStep(bar([20, 15]), [60, 80]), 20, reason: '+10 fails: no 25 a side');
+    expect(platesStep(bar([20, 10, 5]), [12.5]), 10, reason: 'below the bar');
+    expect(platesStep(bar(const []), [80]), isNull);
+    unit.value = WeightUnit.lb;
+    expect(shown(platesStep(BarbellSetup(45, const [45, 25, 10, 5]), [toKg(225)])!), 10);
+    expect(isLoadable(toKg(225), BarbellSetup(45, const [45])), isTrue);
+  });
+
+  test('sets added in the training are extra work: only the planned ones steer the plan', () {
+    final heavier = _squat();
+    expect(heavier.applyResult(_log(100, [5, 5, 5, 3], rir: 2, weights: [100, 100, 100, 110])), Progression.up);
+    expect(heavier.weight, 102.5);
+
+    final missedExtra = _squat();
+    expect(missedExtra.applyResult(_log(100, [5, 5, 5, 2], rir: 2)), Progression.up);
+    expect((missedExtra.weight, missedExtra.fails), (102.5, 0));
+
+    final easyExtra = _squat();
+    expect(easyExtra.applyResult(_log(100, [5, 5, 5, 5], rir: 4, weights: [100, 100, 100, 60])), isNot(Progression.up),
+        reason: 'the reserve of a light set says nothing about the heavy ones');
+    expect(easyExtra.weight, 100);
+
+    final ramp = Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, setWeights: [90, 95, 100]);
+    ramp.applyResult(_log(100, [5, 5, 5, 5], weights: [90, 95, 100, 60]));
+    expect(ramp.setWeights, [92.5, 97.5, 102.5]);
+  });
+
   group('store', () {
     late Store store;
     late Workout w;
@@ -197,6 +247,35 @@ void main() {
       expect(store.loadStepOf(press), (5.0, LoadSource.set), reason: 'over the plates too');
       expect(Exercise.fromJson(press.toJson()).loadStep, 5);
       expect(Exercise.fromJson((press..auto = false).toJson()).loadStep, 5, reason: 'fixed mode keeps the step too');
+    });
+
+    test('learned step: one odd weight doesn\'t count, a finer step does, help counts too', () {
+      void trained(List<double> kgs) => store.sessions = [
+            for (final (i, kg) in kgs.indexed)
+              Session(workoutId: 'x', workoutName: 'X', date: DateTime(2026, 10, 20 - i), exercises: [
+                ExerciseLog(name: 'Latzug', weight: kg, targetReps: 8, reps: [8]),
+              ]),
+          ];
+      (double, LoadSource) step(double plan) => store.loadStepOf(Exercise(name: 'Latzug', weight: plan));
+      trained([62.5, 61, 60, 60]);
+      expect(step(62.5), (2.5, LoadSource.learned));
+      expect(step(61), (.5, LoadSource.learned), reason: 'planned on purpose');
+      trained([62.5, 61, 61, 60]);
+      expect(step(62.5), (.5, LoadSource.learned), reason: 'used twice');
+      trained([12.5, 11.25, 10, 10]);
+      expect(step(12.5), (1.25, LoadSource.learned), reason: 'half steps are real');
+      trained([-20, -25, -30]);
+      expect(step(-20), (5.0, LoadSource.learned));
+      expect(step(20), (2.5, LoadSource.guess), reason: 'help says nothing about added weight');
+    });
+
+    test('plates: the plan only goes to loads they can make', () async {
+      final squat = w.exercises[0]
+        ..weight = 72.5
+        ..barbellSetups = {WeightUnit.kg: BarbellSetup(20, const [20, 10, 5])};
+      final s = await train(DateTime(2026, 10, 1, 18), [5, 5, 5], rir: 4);
+      expect((squat.weight, s.exercises[0].decision!.step), (80, 7.5));
+      expect(store.comebackWeights(squat, 10), [70, 70, 70]);
     });
 
     test('fixed mode accepts whole multiples of the configured step', () {
@@ -281,7 +360,7 @@ void main() {
 
       final s = await train(DateTime(2026, 10, 20, 18), [5, 5, 5], rir: 2);
       expect(s.exercises[0].backoff, 5);
-      expect(s.exercises[0].weights, [95, 95, 95], reason: 'three 2.5 kg steps below 102.5');
+      expect(s.exercises[0].weights, [97.5, 97.5, 97.5], reason: 'closest to 5 % below 102.5');
       expect(s.exercises[0].targets, [5, 5, 5]);
       expect(s.exercises[0].progression, Progression.lighter);
       expect(s.exercises[1].weights, [62.5, 62.5, 62.5], reason: 'fixed mode starts as planned');

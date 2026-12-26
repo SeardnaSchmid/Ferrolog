@@ -1138,7 +1138,7 @@ abstract class L10n {
   /// No description provided for @platesStepHint.
   ///
   /// In de, this message translates to:
-  /// **'Wählst du Scheiben ab, richtet sich der vorgeschlagene Gewichtsschritt nach der kleinsten übrigen. Ein selbst eingestellter Schritt bleibt.'**
+  /// **'Wählst du Scheiben ab, führt der vorgeschlagene Gewichtsschritt zum nächsten Gewicht, das mit den übrigen geht. Ein selbst eingestellter Schritt bleibt.'**
   String get platesStepHint;
 
   /// No description provided for @platesAllWorkouts.
@@ -5740,7 +5740,7 @@ abstract class L10n {
   /// No description provided for @nextStepConflict.
   ///
   /// In de, this message translates to:
-  /// **'Der eingestellte Schritt {step} passt nicht zu deinen Scheiben ({plates} je Paar).'**
+  /// **'Der eingestellte Schritt {step} passt nicht zu deinen Scheiben (nächste Stufe +{plates}).'**
   String nextStepConflict(String step, String plates);
 
   /// No description provided for @reviewEquipment.

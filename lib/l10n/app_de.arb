@@ -484,7 +484,7 @@
       }
     }
   },
-  "platesStepHint": "Wählst du Scheiben ab, richtet sich der vorgeschlagene Gewichtsschritt nach der kleinsten übrigen. Ein selbst eingestellter Schritt bleibt.",
+  "platesStepHint": "Wählst du Scheiben ab, führt der vorgeschlagene Gewichtsschritt zum nächsten Gewicht, das mit den übrigen geht. Ein selbst eingestellter Schritt bleibt.",
   "platesAllWorkouts": "Gilt für diese Übung in allen Workouts.",
   "aboutMinutes": "≈ {n} Min",
   "@aboutMinutes": {
@@ -3430,7 +3430,7 @@
       }
     }
   },
-  "nextStepConflict": "Der eingestellte Schritt {step} passt nicht zu deinen Scheiben ({plates} je Paar).",
+  "nextStepConflict": "Der eingestellte Schritt {step} passt nicht zu deinen Scheiben (nächste Stufe +{plates}).",
   "@nextStepConflict": {
     "placeholders": {
       "step": {

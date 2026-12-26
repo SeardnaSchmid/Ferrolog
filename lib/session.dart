@@ -809,15 +809,18 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   /// Weights changed in the exercise editor during the training: an edit of the exercise, so staged for this
-  /// workout's plan where it fits, else for today only.
+  /// workout's plan where it fits, else for today only. A set added there is extra work, no other weight: the plan
+  /// goes on as usual.
   void stageEditorWeights(ExerciseLog old, ExerciseLog next) {
     if (next.cardio) return;
+    final base = planWeightsOf(next);
     final changed = {
       for (final (i, r) in next.reps.indexed)
-        if (r == null && (i >= old.weights.length || old.weights[i] != next.weights[i])) i: next.weights[i],
+        if (r == null && (i < old.weights.length ? old.weights[i] : base?[i] ?? next.weights[i]) != next.weights[i])
+          i: next.weights[i],
     };
     if (changed.isEmpty) return;
-    if (planWeightsOf(next) case final base?) {
+    if (base != null) {
       next.planWeights = [for (final (i, w) in base.indexed) changed[i] ?? w];
     } else {
       next.weightOverride = true;
