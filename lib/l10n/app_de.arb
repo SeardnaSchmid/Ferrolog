@@ -2149,6 +2149,7 @@
       }
     }
   },
+  "trendHint": "Trend: geschätztes 1RM im Schnitt aller Sätze, deine letzten bis zu 3 Trainings gegen bis zu 3 von vor 4 Wochen. Ohne Gewicht zählen Wiederholungen oder Sekunden.",
   "trendNew": "neu",
   "trendRising": "steigt",
   "trendDeclining": "sinkt",

@@ -413,7 +413,7 @@ class _StatsPageState extends State<StatsPage> {
     return section(tr.exercises, tr.statusLast4Weeks,
         fold: 'exercises',
         openByDefault: false,
-        summary: [tr.exercisesCount(rows.length), if (stuck > 0) tr.stuckCount(stuck)].join(' · '), () => rows.map((row) {
+        summary: [tr.exercisesCount(rows.length), if (stuck > 0) tr.stuckCount(stuck)].join(' · '), () => rows.map<Widget>((row) {
         final (name, history, logs, trend) = row;
         final last = logs.last;
         final estimates = last.cardio || last.timed || last.weight <= 0 || last.assisted
@@ -456,7 +456,10 @@ class _StatsPageState extends State<StatsPage> {
             ]),
           ),
         );
-    }).toList());
+    }).followedBy([
+        const SizedBox(height: 4),
+        Text(tr.trendHint, style: small),
+      ]).toList());
   }
 
   /// Four tiles: trainings per week against the goal, average duration, volume against the period
@@ -641,7 +644,7 @@ class _StatsPageState extends State<StatsPage> {
       for (final s in sessions)
         if (!s.date.isAfter(now) && now.difference(s.date).inDays < balanceDays) s,
     ];
-    final pairs = balances(recent, weeks: weeksCoveredBy(recent, now));
+    final pairs = balances(recent, weeks: weeksCoveredBy(sessions, now, days: balanceDays));
     if (pairs.isEmpty) return null;
     final off = pairs.where((b) => b.lagging != null).length;
     final period = days == 0 ? sessions.last.date : now.subtract(Duration(days: days));

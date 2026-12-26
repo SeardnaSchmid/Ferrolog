@@ -4126,6 +4126,12 @@ abstract class L10n {
   /// **'{n} · Gesamt {volume}'**
   String lineVolume(Object n, Object volume);
 
+  /// No description provided for @trendHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Trend: geschätztes 1RM im Schnitt aller Sätze, deine letzten bis zu 3 Trainings gegen bis zu 3 von vor 4 Wochen. Ohne Gewicht zählen Wiederholungen oder Sekunden.'**
+  String get trendHint;
+
   /// No description provided for @trendNew.
   ///
   /// In de, this message translates to:

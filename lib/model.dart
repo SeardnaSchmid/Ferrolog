@@ -73,20 +73,24 @@ double epley(double kg, int reps) => kg * (1 + reps / 30);
 double estimated1rm(ExerciseLog log) => bestSetEstimate(log)?.kg ?? 0;
 
 /// Trainings of [history] (oldest first, by index) that went backwards: reps missed although the
-/// weight wasn't new, i.e. a lower 1RM than the previous complete log at the same or a heavier weight, or a weight
-/// managed before. Deloads and restarts after a break are lighter and succeed, so they don't count.
+/// weight wasn't new, i.e. a lower 1RM than the previous complete log at the same or a heavier weight, or fewer reps
+/// than a target managed before at this weight or more. A raised target missed with the reps managed before is no
+/// step back. Deloads and restarts after a break are lighter and succeed, so they don't count.
 Set<int> setbacks(ExerciseHistory history) {
   final result = <int>{};
-  var heaviestSuccess = double.negativeInfinity;
+  final managed = <(double, List<int>)>[]; // weight and targets of the trainings that succeeded
   ExerciseLog? previous;
   for (var i = 0; i < history.length; i++) {
     final log = history[i].$2;
     if (log.incomplete) continue;
     final weight = log.liftedWeight ?? 0;
     if (log.succeeded) {
-      if (weight > heaviestSuccess) heaviestSuccess = weight;
+      managed.add((weight, log.targets));
     } else if (previous != null && !log.cardio && weight > 0) {
-      if (weight <= heaviestSuccess || (weight >= (previous.liftedWeight ?? 0) && estimated1rm(log) < estimated1rm(previous) * .97)) {
+      bool fewerThan(List<int> targets) =>
+          log.reps.indexed.any((entry) => entry.$1 < targets.length && entry.$2! < targets[entry.$1]);
+      if (managed.any((m) => weight <= m.$1 && fewerThan(m.$2)) ||
+          (weight >= (previous.liftedWeight ?? 0) && estimated1rm(log) < estimated1rm(previous) * .97)) {
         result.add(i);
       }
     }
@@ -97,32 +101,63 @@ Set<int> setbacks(ExerciseHistory history) {
 
 enum Trend { up, flat, stuck, down }
 
-/// What a training of an exercise achieved, for its trend: the 1RM; without one (bodyweight, holds) the
-/// reps or seconds of all sets, times the weight if any.
-double progressOf(ExerciseLog log) {
-  final e1rm = estimated1rm(log);
-  if (e1rm > 0 || log.cardio) return e1rm;
-  return log.reps.fold(0, (n, r) => n + (r ?? 0)) * max(1.0, log.weight);
+/// What a training of an exercise achieved per set, for its trend: the mean over all sets of the estimated 1RM;
+/// without load the reps or seconds, holds times their load. A mean, so one set more or less is no progress by
+/// itself, while a rep more in any set counts. With [bodyWeight] the 1RM goes by the whole load moved (body weight
+/// plus the added or minus the assisting weight), for holds load × seconds.
+double progressOf(ExerciseLog log, {double? bodyWeight}) {
+  if (log.cardio || log.reps.isEmpty) return 0;
+  final loaded = bodyWeight != null || log.topLoad > 0;
+  var sum = 0.0;
+  for (final (i, r) in log.reps.indexed) {
+    final reps = r ?? 0;
+    final kg = max(0.0, (bodyWeight ?? 0) + log.weights[i]);
+    sum += reps == 0
+        ? 0
+        : !loaded
+            ? reps
+            : log.timed
+                ? reps * kg
+                : epley(kg, reps);
+  }
+  return sum / log.reps.length;
 }
 
-/// Change over the last [days], excluding incomplete exercises and deliberately lighter comeback sessions. Assisted exercises
-/// compare effective load × reps, using the measured body weight from each comparison session.
+/// How many trainings each side of a trend averages at most, so one good or bad day doesn't make it.
+const trendTrainings = 3;
+
+/// Change over the last [days]: the mean [progressOf] of the latest trainings in them against that of the last
+/// ones before, up to [trendTrainings] each. Without any before, the first against the latest of the trainings
+/// there are, no training on both sides. Excludes incomplete exercises and deliberately lighter comeback sessions;
+/// null without a training in the last [days] or anything to compare. When assistance is involved, or only some of
+/// the compared trainings had a load, the whole load counts, body weight included, and only trainings where that
+/// was measured.
 (Trend, double)? trendOf(List<(DateTime, ExerciseLog)> history, DateTime now,
     {int days = 28, double? Function(ExerciseLog)? bodyWeightOf}) {
   final regular = history.where((entry) => entry.$2.backoff == null && !entry.$2.incomplete).toList();
-  if (regular.length < 2) return null;
-  final assisted = history.any((entry) => !entry.$2.incomplete && entry.$2.assisted);
-  double? score(ExerciseLog log) {
-    if (!assisted || log.timed) return progressOf(log);
-    final kg = bodyWeightOf?.call(log);
-    if (kg == null || kg <= 0) return null;
-    return log.reps.indexed.fold<double>(0, (total, entry) =>
-        total + (entry.$2 ?? 0) * max(0.0, kg + log.weights[entry.$1]));
-  }
   final cutoff = now.subtract(Duration(days: days));
-  final before = score(regular.lastWhere((h) => !h.$1.isAfter(cutoff), orElse: () => regular.first).$2);
-  final after = score(regular.last.$2);
-  if (before == null || after == null) return null;
+  // The trainings compared: (before, now).
+  (List<ExerciseLog>, List<ExerciseLog>)? pick(List<(DateTime, ExerciseLog)> from) {
+    final early = [for (final (d, l) in from) if (!d.isAfter(cutoff)) l];
+    final late = [for (final (d, l) in from) if (d.isAfter(cutoff)) l];
+    if (late.isEmpty || from.length < 2) return null;
+    List<ExerciseLog> latest(List<ExerciseLog> logs, int n) => logs.sublist(max(0, logs.length - n));
+    if (early.isNotEmpty) return (latest(early, trendTrainings), latest(late, trendTrainings));
+    final n = min(trendTrainings, late.length ~/ 2);
+    return (late.sublist(0, n), latest(late, n));
+  }
+
+  double? weightOf(ExerciseLog l) => switch (bodyWeightOf?.call(l)) { final kg? when kg > 0 => kg, _ => null };
+  var picked = pick(regular);
+  if (picked == null) return null;
+  final compared = [...picked.$1, ...picked.$2];
+  final wholeLoad = !compared.last.cardio &&
+      (compared.any((l) => l.assisted) || compared.map((l) => l.topLoad > 0).toSet().length > 1);
+  if (wholeLoad) picked = pick([for (final h in regular) if (weightOf(h.$2) != null) h]);
+  if (picked == null) return null;
+  double level(List<ExerciseLog> logs) =>
+      logs.fold(0.0, (sum, l) => sum + progressOf(l, bodyWeight: wholeLoad ? weightOf(l) : null)) / logs.length;
+  final before = level(picked.$1), after = level(picked.$2);
   final change = before == 0 ? 0.0 : (after / before - 1) * 100;
   final misses = regular.reversed.take(3).where((h) => !h.$2.succeeded).length;
   return (change > 2 ? Trend.up : misses >= 2 ? Trend.stuck : change < -2 ? Trend.down : Trend.flat, change);
@@ -2417,24 +2452,28 @@ String setsLabel(List<int> reps, int? maxReps, {bool seconds = false}) {
   return reps.toSet().length == 1 ? '${reps.length}×${reps.first}$range$unit' : '${reps.join('/')}$range$unit';
 }
 
-/// Time since the earliest of these sessions, with a minimum of one week.
-double weeksCoveredBy(Iterable<Session> sessions, DateTime now) {
+/// The weeks a per-week average over the last [days] (null = all) divides by: the whole period, breaks included, or
+/// the time since the very first training when that's shorter; at least 1. [sessions]: all of them, not only the
+/// period's, else a break at its start would look like a beginning.
+double weeksCoveredBy(Iterable<Session> sessions, DateTime now, {int? days}) {
   DateTime? first;
   for (final session in sessions) {
     if (first == null || session.date.isBefore(first)) first = session.date;
   }
-  return first == null ? 1.0 : max(1.0, now.difference(first).inHours / (24 * 7));
+  if (first == null) return 1.0;
+  final since = now.difference(first).inHours / (24 * 7);
+  return max(1.0, days == null ? since : min(since, days / 7));
 }
 
 /// Key figures for the trainings of the last [days] days (null = all): trainings, trainings per week,
 /// weeks covered, total volume and that of the period before (null for all, or nothing then), average
 /// duration and records: of the [lifts] trained with weight in the period, how many got heavier than
 /// ever before ([recordLifts], not counting their first training), and the latest such record. Weeks count
-/// from the first training if that's later, so a new user isn't averaged down.
+/// from the very first training if that's later, so a new user isn't averaged down ([weeksCoveredBy]).
 PeriodStats periodStats(List<Session> sessions, DateTime now, {int? days}) {
   final from = days == null ? null : now.subtract(Duration(days: days));
   final inPeriod = [for (final s in sessions) if (from == null || s.date.isAfter(from)) s];
-  final weeks = weeksCoveredBy(inPeriod, now);
+  final weeks = weeksCoveredBy(sessions, now, days: days);
   final durations = inPeriod.map((s) => s.duration).nonNulls.where((d) => d > Duration.zero).toList();
   double volumeOf(Iterable<Session> ss) => ss.fold(0.0, (v, s) => v + s.exercises.fold(0.0, (v, e) => v + e.volume));
   final before = from == null

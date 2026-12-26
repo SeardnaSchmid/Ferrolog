@@ -150,7 +150,9 @@ void main() {
 
     final (trend, change) = trendOf(history, now)!;
     expect(trend, Trend.up);
-    expect(change, closeTo((96.25 / (80 * (1 + 5 / 30)) - 1) * 100, .01), reason: 'Oct 1 (last before the window, best set 80 × 5) → now');
+    // Per training the mean of all sets; three before Oct 7 (82.5 × 3/3/3, 75 × 5/5/5, 80 × 5/5/4), two since.
+    const before = (82.5 * 33 / 30 + 75 * 35 / 30 + 80 * (35 + 35 + 34) / 90) / 3, after = (80 + 82.5) / 2 * 35 / 30;
+    expect(change, closeTo((after / before - 1) * 100, .01));
     expect(trendOf([(DateTime(2026, 10, 1), squat(80, [5, 5, 5])), (DateTime(2026, 11, 3), squat(80, [5, 5, 5]))], now)!.$1,
         Trend.flat);
     expect(trendOf(history.take(3).toList(), DateTime(2026, 9, 6))!.$1, Trend.stuck, reason: 'two of the last three missed');
@@ -161,6 +163,49 @@ void main() {
     ExerciseLog pull(List<int?> reps) => ExerciseLog(name: 'Klimmzüge', weight: 0, targetReps: 5, reps: reps);
     final pullUps = [(now.subtract(const Duration(days: 30)), pull([5, 4, 3])), (now, pull([5, 5, 5]))];
     expect(trendOf(pullUps, now)?.$1, Trend.up, reason: 'bodyweight: more reps is progress');
+  });
+
+  test('a raised rep target missed with no fewer reps than managed before is no setback', () {
+    ExerciseLog squat(double kg, int target, List<int> reps) =>
+        ExerciseLog(name: 'Kniebeuge', weight: kg, targetReps: target, reps: reps);
+    ExerciseHistory days(List<ExerciseLog> logs) => [for (final (i, l) in logs.indexed) (DateTime(2026, 12, i + 1), l)];
+    expect(setbacks(days([squat(100, 5, [5, 5, 5]), squat(100, 6, [5, 6, 5])])), isEmpty, reason: 'one rep more, not all of them');
+    expect(setbacks(days([squat(100, 5, [5, 5, 5]), squat(100, 6, [5, 6, 4])])), {1}, reason: 'fewer than managed');
+    expect(setbacks(days([squat(100, 6, [6, 6, 6]), squat(100, 6, [5, 6, 5])])), {1}, reason: '6 were managed');
+    expect(setbacks(days([squat(110, 5, [5, 5, 5]), squat(100, 6, [5, 4, 5])])), {1}, reason: '5 were managed even heavier');
+    expect(setbacks(days([squat(110, 5, [5, 5, 5]), squat(100, 8, [7, 7, 6])])), isEmpty, reason: '8 were never managed');
+  });
+
+  test('trend: several trainings and all sets, one day or one set more does not make it', () {
+    final now = DateTime(2026, 12, 22);
+    ExerciseLog press(double kg, List<int> reps) => ExerciseLog(name: 'Schulterdrücken', weight: kg, targetReps: 5, reps: reps);
+    (Trend, double)? trend(Map<int, ExerciseLog> daysAgo) =>
+        trendOf([for (final MapEntry(:key, :value) in daysAgo.entries) (now.subtract(Duration(days: key)), value)], now);
+    final five = press(50, [5, 5, 5]);
+    expect(trend({30: press(50, [5, 3, 3]), 1: five})!.$1, Trend.up, reason: 'more reps in the later sets count');
+    expect(trend({30: press(50, [5, 5, 5]), 1: press(50, [5, 5, 5, 5])}), (Trend.flat, 0.0), reason: 'a set more is no strength');
+    expect(trend({40: five, 35: five, 30: five, 12: five, 6: five, 1: press(50, [5, 4, 4])})!.$1, Trend.flat, reason: 'one bad day');
+    expect(trend({40: five, 35: five, 30: press(55, [5, 5, 5]), 12: five, 6: five, 1: five})!.$2, closeTo(-3.226, .001),
+        reason: 'one great day weighs a third, not all');
+    expect(trend({90: press(40, [5, 5, 5]), 60: five}), isNull, reason: 'not trained in four weeks');
+    // New: nothing before the window, so the first half against the latest, never a training on both sides.
+    expect(trend({20: press(40, [5, 5, 5]), 10: press(70, [5, 5, 5]), 1: five})!.$2, closeTo(25, .001));
+  });
+
+  test('trend from bodyweight to added weight compares the whole load, not reps with a 1RM', () {
+    final now = DateTime(2026, 11, 24);
+    ExerciseLog pull(double kg, List<int> reps, {bool timed = false}) =>
+        ExerciseLog(name: 'Klimmzüge', weight: kg, targetReps: 5, reps: reps, timed: timed);
+    (Trend, double)? trend(ExerciseLog a, ExerciseLog b, {double? bodyWeight = 80}) => trendOf(
+        [(now.subtract(const Duration(days: 28)), a), (now, b)], now, bodyWeightOf: (_) => bodyWeight);
+    final (up, change) = trend(pull(0, [5, 5, 5]), pull(5, [5, 5, 5]))!;
+    expect(up, Trend.up);
+    expect(change, closeTo(6.25, .001), reason: '85 instead of 80 kg moved');
+    expect(trend(pull(5, [5, 5, 5]), pull(0, [5, 5, 5]))!.$1, Trend.down, reason: 'and the other way round');
+    expect(trend(pull(0, [30, 30], timed: true), pull(5, [30, 30], timed: true))!.$2, closeTo(6.25, .001), reason: 'holds too');
+    expect(trend(pull(0, [5, 5, 5]), pull(5, [5, 5, 5]), bodyWeight: null), isNull, reason: 'not comparable without it');
+    expect(trend(pull(5, [5, 5, 5]), pull(10, [5, 5, 5]), bodyWeight: null)!.$2, closeTo(100, .001), reason: 'both weighted: 1RM as before');
+    expect(trend(pull(0, [5, 5, 4]), pull(0, [5, 5, 5]), bodyWeight: null)!.$1, Trend.up, reason: 'both without: reps as before');
   });
 
   test('partial exercise logs keep volume and do not enter strength comparisons', () {
@@ -188,16 +233,18 @@ void main() {
       workoutId: 'w', workoutName: 'A', date: DateTime(2026, 11, day), bodyWeight: bodyWeight,
       exercises: [ExerciseLog(name: 'Klimmzüge', weight: 0, weights: weights, targetReps: 5, reps: reps, backoff: backoff)],
     );
-    final newest = train(24, 93, [-5, -10, -20], [5, 4, 3]);
-    final baseline = train(10, 91, [0, 0, 0], [5, 4, 3]);
+    final newest = train(24, 82, [-4, -8, -16], [6, 5, 4]);
+    final baseline = train(10, 80, [0, 0, 0], [6, 5, 4]);
     store.sessions = [newest, baseline];
     (Trend, double)? trend() => store.exerciseTrend(store.historyOf('Klimmzüge'), now);
-    expect(trend()!.$2, closeTo((991 / 1092 - 1) * 100, .001));
+    double load(double kg, int reps) => kg * (1 + reps / 30);
+    final start = load(80, 6) + load(80, 5) + load(80, 4);
+    expect(trend()!.$2, closeTo(((load(78, 6) + load(74, 5) + load(66, 4)) / start - 1) * 100, .001));
     expect(newest.exercises.single.assisted, isTrue);
 
-    final earlier = train(22, 92, [0, -15, -20], [5, 4, 4]);
-    store.sessions = [train(24, 93, [-5, -10, -20], [5, 4, 3], backoff: 5), earlier, baseline];
-    expect(trend()!.$2, closeTo((1056 / 1092 - 1) * 100, .001));
+    final earlier = train(22, 81, [0, -12, -16], [6, 5, 5]);
+    store.sessions = [train(24, 82, [-4, -8, -16], [6, 5, 4], backoff: 5), earlier, baseline];
+    expect(trend()!.$2, closeTo(((load(81, 6) + load(69, 5) + load(65, 5)) / start - 1) * 100, .001));
     earlier.bodyWeight = null;
     expect(trend(), isNull);
 
@@ -285,7 +332,9 @@ void main() {
     final sessions = [at(1, 100, minutes: 50), at(8, 90, minutes: 70), at(14, 80), at(120, 70), at(200, 60)];
     final p = periodStats(sessions, now, days: 90);
     expect(p.trainings, 3);
-    expect(p.perWeek, closeTo(3 / 2, .01), reason: '3 trainings, first one 2 weeks ago');
+    expect(p.perWeek, closeTo(3 / (90 / 7), .01), reason: 'trained before the period: a break in it counts');
+    expect(periodStats(sessions.take(3).toList(), now, days: 90).perWeek, closeTo(3 / 2, .01),
+        reason: 'the very first training 2 weeks ago: a new user is not averaged down');
     expect(p.volume, 2700);
     expect(p.volumeBefore, 700, reason: 'the 90 days before: only the training 120 days ago');
     expect((p.lifts, p.recordLifts), (1, 1), reason: '80, 90, 100 each beat everything before');

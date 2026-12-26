@@ -669,6 +669,7 @@
   "lineSetsUpTo": "{n} · {sets} · up to {weight}",
   "lineSetsLast": "{n} · {sets} · last {weight}",
   "lineVolume": "{n} · total {volume}",
+  "trendHint": "Trend: estimated 1RM averaged over all sets, your latest up to 3 workouts against up to 3 from 4 weeks ago. Without weight, reps or seconds count.",
   "trendNew": "new",
   "trendRising": "rising",
   "trendDeclining": "falling",

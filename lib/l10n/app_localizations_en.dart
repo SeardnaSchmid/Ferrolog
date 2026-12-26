@@ -2551,6 +2551,10 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get trendHint =>
+      'Trend: estimated 1RM averaged over all sets, your latest up to 3 workouts against up to 3 from 4 weeks ago. Without weight, reps or seconds count.';
+
+  @override
   String get trendNew => 'new';
 
   @override

@@ -2551,6 +2551,10 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get trendHint =>
+      'Trend: geschätztes 1RM im Schnitt aller Sätze, deine letzten bis zu 3 Trainings gegen bis zu 3 von vor 4 Wochen. Ohne Gewicht zählen Wiederholungen oder Sekunden.';
+
+  @override
   String get trendNew => 'neu';
 
   @override
