@@ -630,15 +630,43 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get platesNotLoadable => 'Mit deinen Scheiben nicht ladbar';
-
-  @override
-  String get platesBarOnly => 'Nur die Stange';
-
-  @override
-  String platesPerSide(Object plates) {
-    return 'Pro Seite: $plates';
+  String platesNotLoadable(String bar) {
+    return 'Stange $bar · mit deinen Scheiben nicht ladbar';
   }
+
+  @override
+  String platesBarOnly(String bar) {
+    return 'Nur die Stange ($bar)';
+  }
+
+  @override
+  String platesPerSide(String bar, String plates) {
+    return 'Stange $bar · pro Seite $plates';
+  }
+
+  @override
+  String get platesTitle => 'Stange und Scheiben';
+
+  @override
+  String get platesBar => 'Stange';
+
+  @override
+  String get platesAvailable => 'Vorhandene Scheiben';
+
+  @override
+  String get platesUsual => 'alle üblichen Scheiben';
+
+  @override
+  String platesSummary(String bar, String plates) {
+    return 'Stange $bar · $plates';
+  }
+
+  @override
+  String get platesStepHint =>
+      'Wählst du Scheiben ab, richtet sich der vorgeschlagene Gewichtsschritt nach der kleinsten übrigen. Ein selbst eingestellter Schritt bleibt.';
+
+  @override
+  String get platesAllWorkouts => 'Gilt für diese Übung in allen Workouts.';
 
   @override
   String aboutMinutes(Object n) {
@@ -1747,6 +1775,13 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get timeLeftTitle => 'Restzeit';
+
+  @override
+  String get timeLeftHint =>
+      'Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.';
+
+  @override
   String untilTime(Object time) {
     return 'bis $time';
   }
@@ -1788,13 +1823,6 @@ class L10nDe extends L10n {
   String holdGoal(Object goal) {
     return 'Ziel $goal s';
   }
-
-  @override
-  String get timeLeftTitle => 'Restzeit';
-
-  @override
-  String get timeLeftHint =>
-      'Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.';
 
   @override
   String get stop => 'Stopp';

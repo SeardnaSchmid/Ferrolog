@@ -442,16 +442,50 @@
       }
     }
   },
-  "platesNotLoadable": "Mit deinen Scheiben nicht ladbar",
-  "platesBarOnly": "Nur die Stange",
-  "platesPerSide": "Pro Seite: {plates}",
-  "@platesPerSide": {
+  "platesNotLoadable": "Stange {bar} · mit deinen Scheiben nicht ladbar",
+  "@platesNotLoadable": {
     "placeholders": {
-      "plates": {
-        "type": "Object"
+      "bar": {
+        "type": "String"
       }
     }
   },
+  "platesBarOnly": "Nur die Stange ({bar})",
+  "@platesBarOnly": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      }
+    }
+  },
+  "platesPerSide": "Stange {bar} · pro Seite {plates}",
+  "@platesPerSide": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      },
+      "plates": {
+        "type": "String"
+      }
+    }
+  },
+  "platesTitle": "Stange und Scheiben",
+  "platesBar": "Stange",
+  "platesAvailable": "Vorhandene Scheiben",
+  "platesUsual": "alle üblichen Scheiben",
+  "platesSummary": "Stange {bar} · {plates}",
+  "@platesSummary": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      },
+      "plates": {
+        "type": "String"
+      }
+    }
+  },
+  "platesStepHint": "Wählst du Scheiben ab, richtet sich der vorgeschlagene Gewichtsschritt nach der kleinsten übrigen. Ein selbst eingestellter Schritt bleibt.",
+  "platesAllWorkouts": "Gilt für diese Übung in allen Workouts.",
   "aboutMinutes": "≈ {n} Min",
   "@aboutMinutes": {
     "placeholders": {
@@ -1400,6 +1434,8 @@
     }
   },
   "doneAround": "fertig gegen {time}",
+  "timeLeftTitle": "Restzeit",
+  "timeLeftHint": "Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.",
   "untilTime": "bis {time}",
   "@untilTime": {
     "placeholders": {
@@ -1434,8 +1470,6 @@
       }
     }
   },
-  "timeLeftTitle": "Restzeit",
-  "timeLeftHint": "Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.",
   "stop": "Stopp",
   "pause": "Anhalten",
   "resumeRest": "Weiter",

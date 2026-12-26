@@ -9,6 +9,7 @@ import 'language.dart';
 import 'live_logging.dart';
 import 'main.dart';
 import 'model.dart';
+import 'plates_sheet.dart';
 import 'pulse_live.dart';
 import 'pulse_rest.dart';
 import 'pulse_sensor.dart';
@@ -949,8 +950,8 @@ class _SessionPageState extends State<SessionPage> {
               style: muted.copyWith(fontSize: 11),
             ),
           ],
-        ),
           ),
+        ),
         actions: [
           if (!simulatedPulseEnabled)
             IconButton(
@@ -1101,7 +1102,6 @@ class _SessionPageState extends State<SessionPage> {
     );
   }
 
-  /// The cardio exercise whose stopwatch runs, null when none.
   /// Where the time left and the finish time come from, behind a tap on them (see [Pace]).
   void explainTimeLeft() => showDialog(
     context: context,
@@ -1112,6 +1112,7 @@ class _SessionPageState extends State<SessionPage> {
     ),
   );
 
+  /// The cardio exercise whose stopwatch runs, null when none.
   ExerciseLog? get runningCardio => s.exercises
       .where((l) => l.cardio && l.startedAt != null && l.reps[0] == null)
       .firstOrNull;
@@ -1490,6 +1491,58 @@ class _SessionPageState extends State<SessionPage> {
     if (kept == true && mounted) setState(() => _next.remove(log));
   }
 
+  /// What goes on the bar for the next open set of a barbell lift, right above its sets; names the set when the
+  /// weights differ. A tap picks the bar and the plates. Null when there's nothing to load.
+  Widget? _platesLine(ExerciseLog log, ColorScheme c) {
+    if (log.cardio || log.timed || !isBarbell(log.name)) return null;
+    final i = log.reps.indexOf(null);
+    if (i < 0 || log.weights[i] <= 0) return null;
+    final label = perSideLabel(log.weights[i], log.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value));
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: Key('plates:${log.name}'),
+        onTap: () => pickPlates(log, log.weights[i]),
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          child: Row(
+            children: [
+              Icon(Icons.fitness_center, size: 16, color: c.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  log.weights.toSet().length > 1 ? tr.lastSet(i + 1, label) : label,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 16, color: c.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Bar and plates of [log]'s exercise: for this training and for every workout with it.
+  Future<void> pickPlates(ExerciseLog log, double kg) async {
+    dropUndo();
+    final setup = await showPlatesSheet(context,
+        name: log.name, setup: log.barbellSetups[unit.value], kg: kg, note: tr.platesAllWorkouts);
+    if (setup == null || !mounted || !s.exercises.contains(log)) return;
+    final setups = withSetup(log.barbellSetups, unit.value, setup);
+    await store.updateExercise(log.name, (e) => e.barbellSetups = setups);
+    if (!mounted || !s.exercises.contains(log)) return;
+    final fresh = ExerciseLog.fromJson({...log.toJson()..remove('barbellSetups'),
+      if (setups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(setups)});
+    setState(() {
+      if (rirAsk == log) rirAsk = fresh;
+      if (touched == log) touched = fresh;
+      replaceLog(log, [fresh]);
+    });
+    await store.saveActive(s);
+  }
+
   /// One exercise as a card; the current one outlined and tinted like the running training on the overview.
   /// A done one folds to its name and result ([folded]); the next one is named.
   Widget _exerciseCard(
@@ -1626,6 +1679,7 @@ class _SessionPageState extends State<SessionPage> {
               ),
             ],
           ),
+          ?_platesLine(log, c),
           const SizedBox(height: 10),
           if (log.cardio)
             _cardioTile(log, c)
@@ -2178,9 +2232,7 @@ Future<WeightChoice?> showWeightSheet(
               if (w != null &&
                   w > 0 &&
                   !log.timed &&
-                  isBarbell(log.name) &&
-                  (log.loadStep == null ||
-                      log.barbellSetups.containsKey(unit.value))) ...[
+                  isBarbell(log.name)) ...[
                 const SizedBox(height: 8),
                 Text(
                   perSideLabel(w, setup),

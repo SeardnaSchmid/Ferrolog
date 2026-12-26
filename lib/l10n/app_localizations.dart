@@ -1090,20 +1090,62 @@ abstract class L10n {
   /// No description provided for @platesNotLoadable.
   ///
   /// In de, this message translates to:
-  /// **'Mit deinen Scheiben nicht ladbar'**
-  String get platesNotLoadable;
+  /// **'Stange {bar} · mit deinen Scheiben nicht ladbar'**
+  String platesNotLoadable(String bar);
 
   /// No description provided for @platesBarOnly.
   ///
   /// In de, this message translates to:
-  /// **'Nur die Stange'**
-  String get platesBarOnly;
+  /// **'Nur die Stange ({bar})'**
+  String platesBarOnly(String bar);
 
   /// No description provided for @platesPerSide.
   ///
   /// In de, this message translates to:
-  /// **'Pro Seite: {plates}'**
-  String platesPerSide(Object plates);
+  /// **'Stange {bar} · pro Seite {plates}'**
+  String platesPerSide(String bar, String plates);
+
+  /// No description provided for @platesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Stange und Scheiben'**
+  String get platesTitle;
+
+  /// No description provided for @platesBar.
+  ///
+  /// In de, this message translates to:
+  /// **'Stange'**
+  String get platesBar;
+
+  /// No description provided for @platesAvailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorhandene Scheiben'**
+  String get platesAvailable;
+
+  /// No description provided for @platesUsual.
+  ///
+  /// In de, this message translates to:
+  /// **'alle üblichen Scheiben'**
+  String get platesUsual;
+
+  /// No description provided for @platesSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Stange {bar} · {plates}'**
+  String platesSummary(String bar, String plates);
+
+  /// No description provided for @platesStepHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wählst du Scheiben ab, richtet sich der vorgeschlagene Gewichtsschritt nach der kleinsten übrigen. Ein selbst eingestellter Schritt bleibt.'**
+  String get platesStepHint;
+
+  /// No description provided for @platesAllWorkouts.
+  ///
+  /// In de, this message translates to:
+  /// **'Gilt für diese Übung in allen Workouts.'**
+  String get platesAllWorkouts;
 
   /// No description provided for @aboutMinutes.
   ///
@@ -2929,6 +2971,18 @@ abstract class L10n {
   /// **'fertig gegen {time}'**
   String doneAround(Object time);
 
+  /// No description provided for @timeLeftTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Restzeit'**
+  String get timeLeftTitle;
+
+  /// No description provided for @timeLeftHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.'**
+  String get timeLeftHint;
+
   /// No description provided for @untilTime.
   ///
   /// In de, this message translates to:
@@ -3006,18 +3060,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Ziel {goal} s'**
   String holdGoal(Object goal);
-
-  /// No description provided for @timeLeftTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Restzeit'**
-  String get timeLeftTitle;
-
-  /// No description provided for @timeLeftHint.
-  ///
-  /// In de, this message translates to:
-  /// **'Geschätzt aus deinem eigenen Tempo: Für jede Übung zählen Aufbau und Zeit von Satz zu Satz aus deinen letzten bis zu 10 Trainings, jeweils der mittlere Wert.\n\nIst eine Übung noch neu, rechnet die App mit deiner eingestellten Pause und typischem Tempo, angepasst daran, wie schnell du sonst trainierst.\n\nLange Unterbrechungen zählen nicht.'**
-  String get timeLeftHint;
 
   /// No description provided for @stop.
   ///

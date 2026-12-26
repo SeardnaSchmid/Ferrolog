@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'language.dart';
+import 'loading.dart';
 import 'main.dart';
 import 'body_map.dart';
 import 'model.dart';
+import 'plates_sheet.dart';
 import 'muscles.dart';
 import 'rest_learning.dart';
 import 'templates.dart';
@@ -437,6 +439,25 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     return e;
   }
 
+  /// Bar and plates of a barbell lift, for the plates per side.
+  Widget platesPicker() {
+    final setup = e.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(tr.platesTitle),
+      subtitle: Text(tr.platesSummary('${plateNum(setup.bar)} $unitLabel',
+          setup.plates.isEmpty ? tr.platesUsual : setup.plates.map(plateNum).join(' · '))),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        final picked =
+            await showPlatesSheet(context, name: e.name, setup: e.barbellSetups[unit.value], kg: ws.reduce(max));
+        if (picked != null && mounted) {
+          setState(() => e.barbellSetups = withSetup(e.barbellSetups, unit.value, picked));
+        }
+      },
+    );
+  }
+
   Widget loadStepPicker(TextStyle muted) {
     final presets = unit.value == WeightUnit.kg
         ? const [0.25, 0.5, 1, 1.25, 2, 2.5, 5, 10]
@@ -851,6 +872,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                     infoButton(tr.autoHelp, e.timed ? tr.autoHintTimed : tr.autoHintReps, autoRules),
                 ]),
                 loadStepPicker(muted),
+                if (!e.timed && isBarbell(e.name)) platesPicker(),
                 ...[
                   const SizedBox(height: 10),
                   SizedBox(

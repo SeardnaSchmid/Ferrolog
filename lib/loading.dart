@@ -14,12 +14,24 @@ const plateChoices = {
 
 class BarbellSetup {
   final double bar;
+
+  /// The plates there are; empty = the usual ones ([plateChoices]). Only a choice made on purpose says something
+  /// about the smallest step (see Store.loadStepOf), so picking just another bar never changes the progression.
   final List<double> plates;
 
   BarbellSetup(this.bar, Iterable<double> plates)
       : plates = List.unmodifiable(plates.where((p) => p.isFinite && p > 0).toSet());
 
-  factory BarbellSetup.defaults(WeightUnit unit) => BarbellSetup(barChoices[unit]!.first, plateChoices[unit]!);
+  /// [plates] as picked: all the usual ones are stored as no choice.
+  factory BarbellSetup.of(double bar, Iterable<double> plates, WeightUnit unit) {
+    final picked = plates.toSet(), usual = plateChoices[unit]!;
+    return BarbellSetup(bar, picked.length == usual.length && picked.containsAll(usual) ? const [] : picked);
+  }
+
+  /// Nothing picked: the usual bar and plates.
+  bool isDefault(WeightUnit unit) => plates.isEmpty && bar == barChoices[unit]!.first;
+
+  factory BarbellSetup.defaults(WeightUnit unit) => BarbellSetup(barChoices[unit]!.first, const []);
 
   Map<String, dynamic> toJson() => {'bar': bar, 'plates': plates};
 
@@ -61,9 +73,17 @@ List<double>? platesPerSide(double total, {double bar = 20, required List<double
 /// A shown weight as typed: "82,5", "2,5", "45".
 String plateNum(double v) => decimal(v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v');
 
-/// "Pro Seite: 25 + 10 + 2,5" for [kg] with this exercise's bar and plates.
-String perSideLabel(double kg, BarbellSetup setup) => switch (platesPerSide(shown(kg), bar: setup.bar, plates: setup.plates)) {
-      null => tr.platesNotLoadable,
-      [] => tr.platesBarOnly,
-      final side => tr.platesPerSide(side.map(plateNum).join(' + ')),
-    };
+/// [setups] with [setup] for [u]; the usual bar and plates need no entry.
+Map<WeightUnit, BarbellSetup> withSetup(Map<WeightUnit, BarbellSetup> setups, WeightUnit u, BarbellSetup setup) =>
+    {...setups, u: setup}..removeWhere((k, v) => k == u && v.isDefault(u));
+
+/// "Stange 20 kg · pro Seite 25 + 10 + 2,5" for [kg] with this exercise's bar and plates.
+String perSideLabel(double kg, BarbellSetup setup) {
+  final plates = setup.plates.isEmpty ? plateChoices[unit.value]! : setup.plates;
+  final bar = '${plateNum(setup.bar)} $unitLabel';
+  return switch (platesPerSide(shown(kg), bar: setup.bar, plates: plates)) {
+    null => tr.platesNotLoadable(bar),
+    [] => tr.platesBarOnly(bar),
+    final side => tr.platesPerSide(bar, side.map(plateNum).join(' + ')),
+  };
+}

@@ -630,15 +630,43 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get platesNotLoadable => 'Can\'t be loaded with your plates';
-
-  @override
-  String get platesBarOnly => 'Just the bar';
-
-  @override
-  String platesPerSide(Object plates) {
-    return 'Per side: $plates';
+  String platesNotLoadable(String bar) {
+    return 'Bar $bar · can\'t be loaded with your plates';
   }
+
+  @override
+  String platesBarOnly(String bar) {
+    return 'Just the bar ($bar)';
+  }
+
+  @override
+  String platesPerSide(String bar, String plates) {
+    return 'Bar $bar · per side $plates';
+  }
+
+  @override
+  String get platesTitle => 'Bar and plates';
+
+  @override
+  String get platesBar => 'Bar';
+
+  @override
+  String get platesAvailable => 'Available plates';
+
+  @override
+  String get platesUsual => 'all usual plates';
+
+  @override
+  String platesSummary(String bar, String plates) {
+    return 'Bar $bar · $plates';
+  }
+
+  @override
+  String get platesStepHint =>
+      'If you switch plates off, the suggested weight step follows the smallest one left. A step you set yourself stays.';
+
+  @override
+  String get platesAllWorkouts => 'Applies to this exercise in every workout.';
 
   @override
   String aboutMinutes(Object n) {
@@ -1746,6 +1774,13 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get timeLeftTitle => 'Time left';
+
+  @override
+  String get timeLeftHint =>
+      'Estimated from your own pace: for each exercise, setup and time from set to set in your latest workouts (up to 10) count, taking the middle value.\n\nFor a new exercise the app uses the rest you set and a typical tempo, adjusted to how fast you usually train.\n\nLong interruptions don\'t count.';
+
+  @override
   String untilTime(Object time) {
     return 'until $time';
   }
@@ -1787,13 +1822,6 @@ class L10nEn extends L10n {
   String holdGoal(Object goal) {
     return 'Goal $goal s';
   }
-
-  @override
-  String get timeLeftTitle => 'Time left';
-
-  @override
-  String get timeLeftHint =>
-      'Estimated from your own pace: for each exercise, setup and time from set to set in your latest workouts (up to 10) count, taking the middle value.\n\nFor a new exercise the app uses the rest you set and a typical tempo, adjusted to how fast you usually train.\n\nLong interruptions don\'t count.';
 
   @override
   String get stop => 'Stop';
