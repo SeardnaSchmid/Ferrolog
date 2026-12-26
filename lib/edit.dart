@@ -319,6 +319,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   late List<double> ws = List.of(e.noWeight ? List.filled(e.sets, 20.0) : e.weights); // kg, one per set
   late List<int> rs = List.of(e.repsPerSet); // reps, one per set
   late bool noWeight = e.noWeight;
+  late final weightsBefore = List.of(e.weights); // a weight raised by hand ends the bridge too
   late final repsBefore = List.of(e.repsPerSet); // reps changed by hand end an auto mode's rep bridge
   late int? maxReps = e.maxReps; // rep range top, null = fixed reps
   late bool byDistance = e.cardio && e.km != null; // cardio goal
@@ -328,6 +329,17 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   Muscles? muscles; // changed in this editor; null = follow the name
   final draft = TextEditingController();
   late final cueField = TextEditingController(text: e.cue ?? '');
+
+  /// Reps changed by hand; a set more or less with the same goal is none.
+  bool get repsChanged => rs.indexed.any((s) => s.$2 != repsBefore[min(s.$1, repsBefore.length - 1)]);
+
+  @override
+  void initState() {
+    super.initState();
+    // Read now: later they'd show what was edited.
+    repsBefore;
+    weightsBefore;
+  }
 
   @override
   void dispose() {
@@ -432,9 +444,9 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         ..down = false;
     }
     e.setRests.removeWhere((set, _) => set >= e.sets); // learned for a set that's gone
-    if (rs.join(',') != repsBefore.join(',') || maxReps != null) {
+    if (repsChanged || maxReps != null) {
       e.state?.bridgeFrom = null;
-    } else if (!e.auto || noWeight) {
+    } else if (!e.auto || noWeight || e.raisedFrom(weightsBefore)) {
       e.endBridge();
     }
     return e;

@@ -37,7 +37,7 @@ Vorher: simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Verg
 ## Progression
 
 - **P1 Leichte Übungen mit Wdh.-Bereich stecken fest:** Beispiel 8 kg, 10–12 Wdh., Schritt 2 kg. Selbst 12 Wdh. mit RIR 4 tragen rechnerisch 9,2 kg, nötig sind 10.
-- **P2 Unterstützte Übungen ignorieren RIR:** Auto erhöht nach jedem erfüllten Ziel, auch bei RIR 0. So dokumentiert, aber fraglich.
+- **P2 Unterstützte Übungen ignorieren RIR:** ✅ behoben: RIR 0 hält die Unterstützung, ohne Angabe geht es weiter eine Stufe.
 
 ### Auto-Algorithmus (26.12.2026, mit Tests nachgestellt; P3–P7 behoben, P8–P11 offen)
 
@@ -50,8 +50,8 @@ Vorher: simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Verg
 | P7 | ✅ behoben | Deload und Rückkehr runden immer auf ganze Schritte nach unten ab statt zum nächsten (`deloadTo`) | „etwa 10 %“ bei 52,5 kg und Schritt 5 = −19 % |
 | P8 | Annahme | RIR 0 oder keine Angabe hält immer, auch wenn die Wdh. allein die nächste Stufe tragen | 40 kg, 8–12: 12/12/12 bei RIR 0 trägt 44,2 kg für 8 Wdh., bleibt aber bei 40 |
 | P9 | Annahme | Nach 8 Wochen Pause nur ein leichteres Training, danach sofort volles Gewicht, auch wenn das leichte misslang | 80 kg (5/4/3) → 3 Tage später 100 kg |
-| P10 | Klein | Wird das Gewicht während einer Brücke von Hand erhöht, bleibt das erhöhte Wdh.-Ziel | Ziel bleibt bei 7 statt 5 Wdh., obwohl die Stufe schon genommen ist |
-| P11 | Klein | Bereich mit gleicher Unter- und Obergrenze sperrt die Wiederholungsbrücke | Bereich 5–5 |
+| P10 | ✅ behoben | Wird das Gewicht während einer Brücke von Hand erhöht, bleibt das erhöhte Wdh.-Ziel | Ziel bleibt bei 7 statt 5 Wdh., obwohl die Stufe schon genommen ist |
+| P11 | ✅ behoben | Bereich mit gleicher Unter- und Obergrenze sperrt die Wiederholungsbrücke | Bereich 5–5 |
 
 ## Geprüft und in Ordnung
 

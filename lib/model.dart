@@ -292,7 +292,14 @@ class Exercise {
     this.restDeclined,
     String? cue,
   })  : setRests = setRests ?? {},
-        _cue = cleanCue(cue);
+        _cue = cleanCue(cue) {
+    _dropEmptyRange();
+  }
+
+  /// A range without room above any set (5–5) is a fixed target, rep bridge included.
+  void _dropEmptyRange() {
+    if (maxReps case final top? when repsPerSet.every((r) => r >= top)) maxReps = null;
+  }
 
   /// A cardio exercise with a distance goal ([km]) or else a duration goal ([minutes]).
   Exercise.cardio({required this.name, required int minutes, this.km})
@@ -332,6 +339,7 @@ class Exercise {
   Progression? decide(ExerciseLog log,
       {bool badDay = false, bool pain = false, double grid = 2.5, BarbellSetup? bar}) {
     if (cardio) return null; // cardio stays as planned
+    _dropEmptyRange();
     final planned = weights;
     final lighter = [
       for (final (i, r) in log.reps.indexed)
@@ -344,8 +352,13 @@ class Exercise {
     final step = configuredStep ?? validLoadStep(grid) ?? 2.5;
     var delta = 0.0;
     Progression? done, why; // done: the auto mode's outcome, which also steers the weight below
-    final plannedReps = repsPerSet;
     final completed = log.reps.indexed.take(sets); // all done, see above
+    // Every set heavier than planned, at the original goal: the step the bridge led up to is taken.
+    if (state?.bridgeFrom case final base? when completed.every((entry) =>
+        log.weights[entry.$1] > planned[entry.$1] && entry.$2! >= repsPerSet[entry.$1] - (reps - base))) {
+      endBridge();
+    }
+    final plannedReps = repsPerSet;
     final succeeded = completed.every((entry) => entry.$2! >= plannedReps[entry.$1]);
     final top = maxReps;
     final reached = top == null ? succeeded : completed.every((entry) => entry.$2! >= top);
@@ -421,7 +434,8 @@ class Exercise {
     if (timed) return _autoTimed(log, grid);
 
     if (log.assisted) {
-      // Assistance does not tell us the total load on the exercise.
+      // Assistance does not tell us the total load on the exercise, but nothing left in reserve means no less help yet.
+      if (log.rir == 0) return (0, Progression.limit);
       return log.weights.take(sets).every((w) => w + grid <= 0) ? (grid, Progression.up) : (0, Progression.limit);
     }
 
@@ -500,7 +514,6 @@ class Exercise {
     return (0, Progression.bridge);
   }
 
-  /// Back to the reps from before a bridge.
   /// What changing [o] during a training carries over to this exercise in every workout: how the weight
   /// moves and the rests. Sets, reps and learned rests per set stay with each workout.
   void takeSettings(Exercise o) {
@@ -521,13 +534,25 @@ class Exercise {
   }
 
   /// A weight corrected during a training: the sets by index take it; when all end up the same, one weight.
+  /// Raised by hand, it ends a rep bridge ([raisedFrom]).
   void setPlanWeights(Map<int, double> bySet) {
     if (cardio || bySet.isEmpty) return;
+    final before = weights;
     final all = [for (var i = 0; i < sets; i++) bySet[i] ?? setWeights?[min(i, setWeights!.length - 1)] ?? weight];
     weight = all.reduce(max);
     setWeights = all.toSet().length == 1 ? null : all;
+    if (raisedFrom(before)) endBridge();
   }
 
+  /// Whether the weights went up from [before] (as many sets, none lighter): the step a rep bridge led up to is taken.
+  bool raisedFrom(List<double> before) {
+    final now = weights;
+    return now.length == before.length &&
+        now.indexed.every((w) => w.$2 >= before[w.$1]) &&
+        now.indexed.any((w) => w.$2 > before[w.$1]);
+  }
+
+  /// Back to the reps from before a bridge.
   void endBridge() {
     final a = state;
     if (a?.bridgeFrom case final base?) {
@@ -1652,7 +1677,8 @@ class Store extends ChangeNotifier {
             'in kg for both modes. A step set in the plan takes precedence. A step set only in the training applies '
             'to that result when the plan has no step. "barbell": true = loaded with a bar and plates, false = not (machine, dumbbells, cable), missing = by the name. Fixed changes must be whole multiples of an explicitly configured step. Auto checks '
             'whether recorded reps and the last set’s repetitions in reserve support the next available weight at the '
-            'original rep goal (the bottom of a rep range). Zero or missing reserve holds the current weight and rep goal. '
+            'original rep goal (the bottom of a rep range). Zero or missing reserve holds the current weight and rep goal; '
+            'with assistance only a reserve of zero holds. A weight raised by hand ends a rep bridge. '
             'If the step is too large, Auto can add one rep per set. With exactly one rep in reserve, each set heavier '
             'or with a higher target than the last must already have exceeded its target. The rep goal can rise '
             'up to three above the original goal (autoState.bridgeFrom); a rep range keeps its bounds. Holding times '

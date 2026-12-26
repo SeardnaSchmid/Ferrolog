@@ -114,6 +114,39 @@ void main() {
     expect((rows.weight, rows.reps, rows.maxReps), (45, 6, 8));
   });
 
+  test('assistance: nothing left in reserve holds the help, no answer or some reserve takes a step', () {
+    for (final (rir, kg, why) in [(0, -20.0, Progression.limit), (1, -17.5, Progression.up), (null, -17.5, Progression.up)]) {
+      final dips = Exercise(name: 'Dips', weight: -20, sets: 3, reps: 8, auto: true);
+      expect(dips.applyResult(_log(-20, [8, 8, 8], target: 8, rir: rir), grid: 2.5), why);
+      expect(dips.weight, kg);
+    }
+  });
+
+  test('a weight raised by hand ends the bridge', () {
+    Exercise bridged() => _squat(kg: 10)
+      ..reps = 7
+      ..state = AutoState(bridgeFrom: 5);
+    final edited = bridged()..setPlanWeights({0: 12.5, 1: 12.5, 2: 12.5});
+    expect((edited.weight, edited.reps, edited.state!.bridgeFrom), (12.5, 5, null));
+    final lowered = bridged()..setPlanWeights({0: 7.5, 1: 7.5, 2: 7.5});
+    expect((lowered.weight, lowered.reps), (7.5, 7), reason: 'less weight is no step taken');
+
+    final lifted = bridged();
+    expect(lifted.applyResult(_log(12.5, [5, 5, 5], target: 7, rir: 1), grid: 2.5), Progression.bridge);
+    expect((lifted.weight, lifted.reps, lifted.state!.bridgeFrom), (12.5, 6, 5), reason: 'a new bridge from the original goal');
+    final missed = bridged();
+    expect(missed.applyResult(_log(12.5, [5, 5, 4], target: 7, rir: 0), grid: 2.5), Progression.miss);
+    expect((missed.weight, missed.reps), (10, 7));
+  });
+
+  test('a range without room is a fixed target', () {
+    final e = Exercise(name: 'Kniebeuge', weight: 10, sets: 3, reps: 5, maxReps: 5, auto: true);
+    expect(e.maxReps, isNull);
+    expect(e.applyResult(_log(10, [5, 5, 5], maxReps: 5, rir: 2), grid: 2.5), Progression.bridge);
+    expect(e.reps, 6);
+    expect(Exercise(name: 'x', sets: 2, reps: 10, setReps: [10, 8], maxReps: 10).maxReps, 10, reason: 'room above one set');
+  });
+
   test('holding times: a small step goes up at once, a larger one first adds seconds', () {
     ExerciseLog held(double kg, List<int> s, {int? maxReps}) =>
         ExerciseLog(name: 'Farmers Walk', weight: kg, targetReps: s.first, maxReps: maxReps, reps: s, timed: true);

@@ -159,8 +159,8 @@ String? holdReason(ProgressionPreview p) {
   if (!sameTarget(d.before, d.after)) return null;
   return switch (d.outcome) {
     Progression.stepTooLarge => tr.nextHoldStep(weightLabel(d.step)),
+    Progression.limit when e.auto && log.rir == 0 && !e.noWeight => tr.nextHoldNoReserve,
     Progression.limit when log.assisted && !e.noWeight => tr.nextHoldAssistance,
-    Progression.limit when e.auto && log.rir == 0 => tr.nextHoldNoReserve,
     Progression.limit when !e.auto && !e.up => tr.nextHoldOff,
     Progression.range => tr.nextHoldRange(d.before.maxReps ?? d.before.reps),
     Progression.miss when e.auto => tr.nextHoldMissCount(d.after.fails, autoFails),
