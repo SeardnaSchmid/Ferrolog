@@ -1,7 +1,7 @@
 name: ferrolog
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.14.0+165
+version: 0.15.0+172
 
 environment:
   sdk: ^3.10.8
