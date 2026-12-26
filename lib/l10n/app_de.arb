@@ -3090,6 +3090,14 @@
       }
     }
   },
+  "undoBackTo": "Zurück auf {reps}",
+  "@undoBackTo": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
   "undoSetCleared": "Satz {n} zurückgesetzt",
   "@undoSetCleared": {
     "placeholders": {

@@ -152,40 +152,56 @@ class _SessionPageState extends State<SessionPage> {
   /// Done exercises opened by hand again; they stay open through ticks and scrolling.
   final openDone = <ExerciseLog>{};
 
-  /// The last tap on a set, to take back (see [LogUndo]); with the question for the reserve as it was before
-  /// and what the bar at the bottom says about it.
-  LogUndo? undo;
-  ExerciseLog? undoRirAsk;
-  String undoText = '';
+  /// What to take back, the newest step last: logging a set, then the taps lowering its reps, together one step
+  /// (5 → 4 → 3 goes back to 5, not to 4). At most those two, always of one set, see [LogUndo].
+  final undoSteps = <UndoStep>[];
+
+  /// When the undo was last offered or used; it expires [undoTime] later.
+  DateTime undoAt = DateTime.now();
+
+  LogUndo? get undo => undoSteps.lastOrNull?.snap;
+  bool get undoExpired => DateTime.now().difference(undoAt) > undoTime;
 
   Duration get undoTime => undoWindow(accessible: MediaQuery.maybeAccessibleNavigationOf(context) ?? false);
 
   /// Another edit, leaving or finishing: the tap can't be taken back any more.
   void dropUndo() {
-    if (undo == null) return;
-    undo = undoRirAsk = null;
+    if (undoSteps.isEmpty) return;
+    undoSteps.clear();
     if (mounted) setState(() {});
   }
 
-  /// Offers to take back the tap captured in [snap], for [undoTime], in a bar at the bottom of the page.
+  /// Offers to take back the tap captured in [snap], for [undoTime], in a bar at the bottom of the page. A tap
+  /// lowering a set just logged or lowered joins what's offered for it; any other tap starts over.
   void offerUndo(LogUndo snap, ExerciseLog? askBefore, String text) {
     setState(() {
-      undo = snap;
-      undoRirAsk = askBefore;
-      undoText = text;
+      final last = undo;
+      final goesOn =
+          last != null && !undoExpired && snap.reps != null && identical(last.log, snap.log) && last.set == snap.set;
+      if (!goesOn) undoSteps.clear();
+      if (goesOn && last.reps != null) {
+        final first = undoSteps.removeLast(); // still back to the reps before the first of these taps
+        undoSteps.add((snap: first.snap, rirAsk: first.rirAsk, text: text));
+      } else {
+        undoSteps.add((snap: snap, rirAsk: askBefore, text: text));
+      }
+      undoAt = DateTime.now();
     });
   }
 
-  /// Puts the set and the rest back as before the tap: the rest runs on by its old clock, no beep is
-  /// repeated, pulse samples stay.
+  /// Puts the set and the rest back as before the step: the rest runs on by its old clock, no beep is
+  /// repeated, pulse samples stay. Lowered reps taken back, the logging itself can still go too.
   void undoLast(LogUndo snap) {
     if (!mounted || undo != snap || store.active != s) return;
-    final expired = DateTime.now().difference(snap.at) > undoTime;
-    final ask = undoRirAsk;
-    undo = undoRirAsk = null;
+    final expired = undoExpired;
+    final ask = undoSteps.removeLast().rirAsk;
     var restored = false;
     setState(() {
-      if (expired || !snap.restore(s)) return;
+      if (expired || !snap.restore(s)) {
+        undoSteps.clear();
+        return;
+      }
+      undoAt = DateTime.now();
       restored = true;
       touched = snap.log;
       rirAsk = ask;
@@ -261,7 +277,7 @@ class _SessionPageState extends State<SessionPage> {
     if (simulatedPulseEnabled) {
       unawaited(store.recordActivePulse(s, currentBpm!, DateTime.now()));
     }
-    if (undo case final u? when DateTime.now().difference(u.at) > undoTime) dropUndo();
+    if (undo != null && undoExpired) dropUndo();
     setState(() {}); // rest timer and elapsed minutes
   });
 
@@ -358,7 +374,7 @@ class _SessionPageState extends State<SessionPage> {
 
   @override
   void dispose() {
-    undo = null; // leaving the page ends the undo
+    undoSteps.clear(); // leaving the page ends the undo
     ticker.cancel();
     pulse.removeListener(pulseChanged);
     keepScreenOn(false);
@@ -719,7 +735,7 @@ class _SessionPageState extends State<SessionPage> {
       store.saveActive(s);
       return;
     }
-    final snap = LogUndo.capture(s, log, i, DateTime.now());
+    final snap = LogUndo.capture(s, log, i);
     final askBefore = rirAsk;
     final r = log.reps[i];
     setState(() {
@@ -969,8 +985,8 @@ class _SessionPageState extends State<SessionPage> {
                     DashedAddButton(tr.exercise, addExercise),
                   ],
                 ),
-                if (undo case final u?)
-                  Positioned(left: 12, right: 12, bottom: 12, child: _undoBar(u, c)),
+                if (undoSteps.lastOrNull case final step?)
+                  Positioned(left: 12, right: 12, bottom: 12, child: _undoBar(step, c)),
               ],
             ),
           ),
@@ -1636,8 +1652,9 @@ class _SessionPageState extends State<SessionPage> {
     ),
   );
 
-  /// The bar offering to take the last tap back, at the bottom within thumb reach; gone after [undoTime].
-  Widget _undoBar(LogUndo u, ColorScheme c) => MediaQuery.withClampedTextScaling(
+  /// The bar offering to take the last step back, at the bottom within thumb reach; gone after [undoTime]. For
+  /// lowered reps the button names the number it goes back to.
+  Widget _undoBar(UndoStep step, ColorScheme c) => MediaQuery.withClampedTextScaling(
     maxScaleFactor: 1.5,
     child: Material(
     key: const Key('undoBar'),
@@ -1651,14 +1668,14 @@ class _SessionPageState extends State<SessionPage> {
           Expanded(
             child: Semantics(
               liveRegion: true,
-              child: Text('${u.log.name} · $undoText', maxLines: 2, overflow: TextOverflow.ellipsis,
+              child: Text('${step.snap.log.name} · ${step.text}', maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: c.onInverseSurface)),
             ),
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: c.inversePrimary, minimumSize: const Size(64, 48)),
-            onPressed: () => undoLast(u),
-            child: Text(tr.undo),
+            onPressed: () => undoLast(step.snap),
+            child: Text(switch (step.snap.reps) { final reps? => tr.undoBackTo(reps), null => tr.undo }),
           ),
         ],
       ),

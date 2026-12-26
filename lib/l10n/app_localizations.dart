@@ -5317,6 +5317,12 @@ abstract class L10n {
   /// **'Satz {n} geändert'**
   String undoSetChanged(int n);
 
+  /// No description provided for @undoBackTo.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück auf {reps}'**
+  String undoBackTo(int reps);
+
   /// No description provided for @undoSetCleared.
   ///
   /// In de, this message translates to:

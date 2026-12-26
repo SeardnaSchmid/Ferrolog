@@ -3372,6 +3372,11 @@ class L10nDe extends L10n {
   }
 
   @override
+  String undoBackTo(int reps) {
+    return 'Zurück auf $reps';
+  }
+
+  @override
   String undoSetCleared(int n) {
     return 'Satz $n zurückgesetzt';
   }

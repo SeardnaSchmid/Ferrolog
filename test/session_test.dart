@@ -711,7 +711,7 @@ void main() {
       s.restStartedAt = t0;
       s.restSeconds = 90;
       // 12:00:20 an accidental set, its rest starts over.
-      final snap = LogUndo.capture(s, log, 1, t0.add(const Duration(seconds: 20)));
+      final snap = LogUndo.capture(s, log, 1);
       log.reps[1] = 5;
       log.doneAt[1] = t0.add(const Duration(seconds: 20));
       s.restStartedAt = t0.add(const Duration(seconds: 20));
@@ -781,7 +781,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('12.3: tapped twice, undone once: back to the first number, its time kept', (tester) async {
+    testWidgets('12.3: reps lowered by several taps go back in one step, then the set itself can go', (tester) async {
       final w = Workout(name: 'Undo2', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5)]);
       await store.saveWorkout(w);
       final s = Session.start(w);
@@ -798,11 +798,41 @@ void main() {
       await tester.tap(find.text('5/5', findRichText: true).first);
       await tester.pump();
       expect(log.reps[0], 4);
+      await tester.tap(find.text('4/5', findRichText: true).first);
+      await tester.pump();
+      expect(log.reps[0], 3);
       expect(find.text('Kniebeuge · Satz 1 geändert'), findsOneWidget);
+      await tester.tap(find.text('Zurück auf 5'));
+      await tester.pump();
+      expect((log.reps[0], log.doneAt[0]), (5, first), reason: 'not to 4');
+      expect(find.text('Kniebeuge · Satz 1 eingetragen'), findsOneWidget);
+
+      // Lowered again after that: once more back to 5, then the logging goes too, with its rest.
+      await tester.tap(find.text('5/5', findRichText: true).first);
+      await tester.pump();
+      await tester.tap(find.text('Zurück auf 5'));
+      await tester.pump();
       await tester.tap(find.text('Rückgängig'));
       await tester.pump();
-      expect((log.reps[0], log.doneAt[0]), (5, first));
-      expect(find.byKey(const Key('undoBar')), findsNothing, reason: 'one undo only');
+      expect((log.reps[0], log.doneAt[0], s.restStartedAt), (null, null, null));
+      expect(find.byKey(const Key('undoBar')), findsNothing);
+
+      // Tapped down to empty: still back to 5. Another set starts over, so set 1 stays as it is.
+      final tile = find.descendant(of: find.byType(SetTile), matching: find.byType(InkWell)).at(0);
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(tile);
+        await tester.pump();
+      }
+      expect(log.reps[0], isNull);
+      await tester.tap(find.text('Zurück auf 5'));
+      await tester.pump();
+      expect(log.reps[0], 5);
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      await tester.tap(find.text('Rückgängig'));
+      await tester.pump();
+      expect(log.reps, [5, null, null]);
+      expect(find.byKey(const Key('undoBar')), findsNothing);
 
       // Another edit ends the offer.
       await tester.tap(find.text('–/5', findRichText: true).first);

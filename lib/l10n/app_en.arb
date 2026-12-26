@@ -937,6 +937,7 @@
   "lastTimeSemantics": "Last time, not a target: {summary}",
   "undoSetLogged": "Set {n} logged",
   "undoSetChanged": "Set {n} changed",
+  "undoBackTo": "Back to {reps}",
   "undoSetCleared": "Set {n} cleared",
   "rirRecoverQuestion": "How many more reps could you have done?",
   "rirRecoverWhy": "Without an answer, auto mode held the weight.",
