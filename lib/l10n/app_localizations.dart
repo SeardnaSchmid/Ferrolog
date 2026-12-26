@@ -4696,7 +4696,7 @@ abstract class L10n {
   /// No description provided for @restRuleShorter.
   ///
   /// In de, this message translates to:
-  /// **'Schaffst du die ganze Übung mehrmals sicher, wird eine Pause eine Stufe kürzer. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.'**
+  /// **'Schaffst du die ganze Übung fünfmal sicher, wird eine Pause eine Stufe kürzer. Klappt es damit zweimal in drei Trainings nicht, gilt wieder dein Startwert. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.'**
   String get restRuleShorter;
 
   /// No description provided for @restRuleLongerTitle.
@@ -4708,7 +4708,7 @@ abstract class L10n {
   /// No description provided for @restRuleLonger.
   ///
   /// In de, this message translates to:
-  /// **'Scheitert ein Satz nach kurzen Pausen öfter als nach langen, wird die Pause davor länger, höchstens 5:00.'**
+  /// **'Scheitert ein Satz nach kurzen Pausen deutlich öfter als nach langen, so dass Zufall unwahrscheinlich ist, wird die Pause davor länger, höchstens 5:00.'**
   String get restRuleLonger;
 
   /// No description provided for @restRuleTestTitle.
@@ -4757,6 +4757,18 @@ abstract class L10n {
     String rest,
     String time,
     String current,
+  );
+
+  /// No description provided for @restSuggestBack.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit {current} vor Satz {set} hast du die Übung in {misses} von {n} Trainings nicht ganz geschafft. Ab jetzt wieder {time}.'**
+  String restSuggestBack(
+    int set,
+    String current,
+    int misses,
+    int n,
+    String time,
   );
 
   /// No description provided for @restSuggestTryShorter.

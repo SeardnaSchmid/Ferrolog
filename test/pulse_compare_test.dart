@@ -69,13 +69,19 @@ void main() {
   });
 
   test('same work, lower peak than 158, 160 and 162: the first comparison', () {
-    final n = pulseNote([entry(1, 80, 158), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 151)])!;
-    expect((n.kind, n.bpm, n.median, n.refs), (PulseNoteKind.lower, 151, 160, 3));
-    final high = pulseNote([entry(1, 80, 158), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 168)])!;
+    final n = pulseNote([entry(1, 80, 158), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 143)])!;
+    expect((n.kind, n.bpm, n.median, n.refs), (PulseNoteKind.lower, 143, 160, 3));
+    final high = pulseNote([entry(1, 80, 158), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 177)])!;
     expect(high.kind, PulseNoteKind.higher);
     expect(pulseNote([entry(1, 80, 158), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 161)])!.kind, PulseNoteKind.similar);
-    expect(pulseNote([entry(1, 80, 158), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 156)]), isNull,
-        reason: 'below the range but only 4 bpm from the median: no pulse sentence');
+    expect(pulseNote([entry(1, 80, 158), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 151)]), isNull,
+        reason: '9 bpm below the median happens on ordinary days: no pulse sentence');
+  });
+
+  test('how far counts as different follows the own ups and downs', () {
+    expect(pulseClearBpm([160, 160, 160, 160, 160, 160, 160, 160]), closeTo(10.2, .1), reason: 'steady: less is enough');
+    expect(pulseClearBpm([158, 160, 162]), closeTo(15.3, .1));
+    expect(pulseClearBpm([140, 150, 160, 170, 180]), greaterThan(24));
   });
 
   test('more load at a similar peak: the second text', () {
@@ -92,7 +98,7 @@ void main() {
         reason: 'the partly measured one is no target; the newest full one has only two before it');
     expect(pulseNote([entry(1, 80, 158), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 151, progression: Progression.deload)]),
         isNull);
-    expect(pulseNote([entry(1, 80, 158), entry(3, 80, null), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 151)])!.refs, 3,
+    expect(pulseNote([entry(1, 80, 158), entry(3, 80, null), entry(5, 80, 160), entry(9, 80, 162), entry(13, 80, 143)])!.refs, 3,
         reason: 'a training without a sensor in between is skipped');
   });
 
@@ -106,11 +112,12 @@ void main() {
     PulseEntry same(int day, {double kg = 80}) => entry(day, kg, 150);
     final refs = [for (final d in [1, 5, 9]) same(d)];
     final peaks = [[140, 150, 160], [142, 151, 161], [144, 152, 159]];
-    expect(setPulseDirs([...refs, same(13)], [...peaks, [131, 151, 170]]), [-1, 0, 1]);
-    expect(setPulseDirs([...refs.skip(1), same(13)], [...peaks.skip(1), [131, 151, 170]]), [0, 0, 0],
+    expect(setPulseDirs([...refs, same(13)], [...peaks, [125, 151, 177]]), [-1, 0, 1]);
+    expect(setPulseDirs([...refs, same(13)], [...peaks, [131, 151, 170]]), [0, 0, 0], reason: 'the usual ups and downs');
+    expect(setPulseDirs([...refs.skip(1), same(13)], [...peaks.skip(1), [125, 151, 177]]), [0, 0, 0],
         reason: 'two earlier trainings are not enough');
-    expect(setPulseDirs([...refs, same(13, kg: 82.5)], [...peaks, [131, 151, 170]]), [0, 0, 0],
+    expect(setPulseDirs([...refs, same(13, kg: 82.5)], [...peaks, [125, 151, 177]]), [0, 0, 0],
         reason: 'more load is other work');
-    expect(setPulseDirs([...refs, same(13)], [...peaks, [null, 151, 170]]), [0, 0, 1]);
+    expect(setPulseDirs([...refs, same(13)], [...peaks, [null, 151, 177]]), [0, 0, 1]);
   });
 }

@@ -1,6 +1,6 @@
 # Statistik: Befunde und Annahmen
 
-Prüfung vom 26.12.2026 (Stand `fa03f15`). Grundlage: Code, Tests und Simulationen. Alle Zahlen sind Beispiele, keine echten Trainingsdaten. R1–R3 und A1–A4 sind behoben, der Rest ist offen. Wird bei jedem Schritt fortgeschrieben.
+Prüfung vom 26.12.2026 (Stand `fa03f15`). Grundlage: Code, Tests und Simulationen. Alle Zahlen sind Beispiele, keine echten Trainingsdaten. R1–R3, A1–A4, P3–P7 und S1–S3 sind behoben, der Rest ist offen. Wird bei jedem Schritt fortgeschrieben.
 
 ## Rechenfehler
 
@@ -26,13 +26,13 @@ Prüfung vom 26.12.2026 (Stand `fa03f15`). Grundlage: Code, Tests und Simulation
 
 ## Kleine Stichproben
 
-Simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Vergleich. Die Streuung des Pulses ist angenommen, nicht gemessen.
+Vorher: simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Vergleich. Jetzt: 20.000 Durchläufe, bei S1 nach jedem Training neu geprüft.
 
-| # | Regel | Fehlalarme |
-|---|---|---|
-| S1 | Längere Satzpause ([rest_learning.dart](../lib/rest_learning.dart)), je 3 Trainings, wird automatisch übernommen | 9 % / 17 % / 30 % bei 80 / 70 / 50 % Erfolgsquote |
-| S2 | Kürzere Satzpause nach 3 von 3 geschafften Trainings | wahre Fehlquote könnte noch bis 63 % betragen (95-%-Obergrenze) |
-| S3 | Puls höher/niedriger ([pulse_compare.dart](../lib/pulse_compare.dart)), Streuung 5 bpm | 33 % bei 3 Vergleichen, 24 % bei 5 |
+| # | Regel | Fehlalarme vorher | Stand |
+|---|---|---|---|
+| S1 | Längere Satzpause ([rest_learning.dart](../lib/rest_learning.dart)), je 3 Trainings, wird automatisch übernommen | 9 % / 17 % / 30 % bei 80 / 70 / 50 % Erfolgsquote | ✅ Unterschied darf höchstens zu 10 % Zufall sein (Fisher-Test, `chanceOfGap`): 0–2 % nach 6, 3–7 % nach 12 Trainings. Preis: ein echter Effekt (40 → 90 %) fällt nach 12 Trainings in 58 statt 95 % der Fälle auf |
+| S2 | Kürzere Satzpause nach 3 von 3 geschafften Trainings | wahre Fehlquote könnte noch bis 63 % betragen (95-%-Obergrenze) | ✅ 5 statt 3 Trainings seit dem letzten Fehlversuch (Obergrenze 45 %), auch für den Versuch ohne Vorbild (vorher 4). Dazu Rücknahme auf den Startwert nach 2 Fehlversuchen in 3 Trainings (`RestChange.back`) |
+| S3 | Puls höher/niedriger ([pulse_compare.dart](../lib/pulse_compare.dart)), Streuung 5 bpm | 33 % bei 3 Vergleichen, 24 % bei 5 | ✅ Abstand mindestens das Doppelte der eigenen Streuung (`pulseClearBpm`, Startwert 8 bpm), bis zu 8 statt 5 Vergleiche. Etwa 5 % an gewöhnlichen Tagen; bei 3 Vergleichen braucht es rund 15 bpm |
 
 ## Progression
 
@@ -62,8 +62,21 @@ Simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Vergleich. D
 
 ## Reihenfolge
 
-1. ✅ R1–R3 mit Tests ([model_test.dart](../test/model_test.dart))
-2. ✅ A1–A4 (Trend)
-3. A5–A9
-4. ✅ P3–P7 mit Tests ([auto_test.dart](../test/auto_test.dart), [session_test.dart](../test/session_test.dart))
-5. S1–S3, P1–P2, P8–P11
+Erledigt: R1–R3, A1–A4, P3–P7, S1–S3, jeweils mit Tests. Offen in dieser Reihenfolge, jedes Paket ein eigener Commit (Vorschlag vom 26.12.2026, noch nicht umgesetzt):
+
+| Paket | Befund | Vorgeschlagene Lösung |
+|---|---|---|
+| 1 Kennzahlen | A7 | Ø Dauer als Median |
+| | A8 | Pro Woche zählen Trainingstage, mehrere Einträge am selben Tag einmal |
+| | A6 | Volumenvergleich nur, wenn der Vorzeitraum ganz nach dem ersten Training liegt und mindestens halb so viele Trainingstage hat |
+| | A5 | Balance-Hinweis erst ab 10 % und mindestens 1 Satz pro Woche unter der Grenze |
+| 2 Kraftverhältnis | A9 | Anfang und Ende gleich messen: Schnitt aus je bis zu 3 Trainings, wie beim Trend |
+| 3 Auto, kleine Regeln | P2 | Unterstützte Übungen: RIR 0 hält |
+| | P10 | Gewicht von Hand erhöht: Brücke endet, Ziel zurück aufs Grundziel |
+| | P11 | Bereich 5–5 gilt als festes Ziel |
+| 4 Auto, neue Regeln | P8 | Bei RIR 0 steigern, wenn die geschafften Wdh. allein die nächste Stufe tragen |
+| | P1 | Oben im Bereich und Schritt zu groß: bis zu 3 Wdh. über den Bereich hinaus, dann steigern |
+| | P9 | Nach 8 Wochen zwei leichtere Trainings (−20 %, −10 %); misslingt eines, bleibt es bei diesem Gewicht |
+| 5 Geräte | – | Ungleichmäßige Stufen: Liste der Gewichte pro Übung, siehe [Hantelscheiben-Rechner.md](todo-ideas/Hantelscheiben-Rechner.md) |
+
+Vor Paket 3 und 4: alte und neue Entscheidungen an einem echten Verlauf vergleichen (nur lokal, nichts davon ins Repo).

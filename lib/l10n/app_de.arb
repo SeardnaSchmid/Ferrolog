@@ -2518,9 +2518,9 @@
   "restRuleMeasureTitle": "Gemessen an deinen Tipps",
   "restRuleMeasure": "Pause = Zeit zwischen zwei Satz-Tipps minus geschätzte Satzdauer. Kein Extra-Tipp nötig. Unterbrechungen, andere Übungen dazwischen und ausgelassene Sätze zählen nicht.",
   "restRuleShorterTitle": "Kürzer",
-  "restRuleShorter": "Schaffst du die ganze Übung mehrmals sicher, wird eine Pause eine Stufe kürzer. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.",
+  "restRuleShorter": "Schaffst du die ganze Übung fünfmal sicher, wird eine Pause eine Stufe kürzer. Klappt es damit zweimal in drei Trainings nicht, gilt wieder dein Startwert. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.",
   "restRuleLongerTitle": "Länger",
-  "restRuleLonger": "Scheitert ein Satz nach kurzen Pausen öfter als nach langen, wird die Pause davor länger, höchstens 5:00.",
+  "restRuleLonger": "Scheitert ein Satz nach kurzen Pausen deutlich öfter als nach langen, so dass Zufall unwahrscheinlich ist, wird die Pause davor länger, höchstens 5:00.",
   "restRuleTestTitle": "Stellt sich selbst nach",
   "restRuleTest": "Jede Änderung gilt sofort, höchstens eine pro Training. Klappt ein Satz danach schlechter, korrigiert die App die Pause mit denselben Regeln wieder. Im Rückblick kannst du jede Änderung rückgängig machen.",
   "restRuleStableTitle": "Neues Gewicht zuerst",
@@ -2543,6 +2543,26 @@
         "type": "String"
       },
       "current": {
+        "type": "String"
+      }
+    }
+  },
+  "restSuggestBack": "Mit {current} vor Satz {set} hast du die Übung in {misses} von {n} Trainings nicht ganz geschafft. Ab jetzt wieder {time}.",
+  "@restSuggestBack": {
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "current": {
+        "type": "String"
+      },
+      "misses": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      },
+      "time": {
         "type": "String"
       }
     }

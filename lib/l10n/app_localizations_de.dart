@@ -2920,14 +2920,14 @@ class L10nDe extends L10n {
 
   @override
   String get restRuleShorter =>
-      'Schaffst du die ganze Übung mehrmals sicher, wird eine Pause eine Stufe kürzer. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.';
+      'Schaffst du die ganze Übung fünfmal sicher, wird eine Pause eine Stufe kürzer. Klappt es damit zweimal in drei Trainings nicht, gilt wieder dein Startwert. Nie unter 2:00 bei schweren Sätzen (bis 5 Wdh.), sonst 1:00.';
 
   @override
   String get restRuleLongerTitle => 'Länger';
 
   @override
   String get restRuleLonger =>
-      'Scheitert ein Satz nach kurzen Pausen öfter als nach langen, wird die Pause davor länger, höchstens 5:00.';
+      'Scheitert ein Satz nach kurzen Pausen deutlich öfter als nach langen, so dass Zufall unwahrscheinlich ist, wird die Pause davor länger, höchstens 5:00.';
 
   @override
   String get restRuleTestTitle => 'Stellt sich selbst nach';
@@ -2959,6 +2959,17 @@ class L10nDe extends L10n {
     String current,
   ) {
     return 'Vor Satz $set hast du $n Mal schon nach $rest weitergemacht und die ganze Übung geschafft. Ab jetzt $time statt $current.';
+  }
+
+  @override
+  String restSuggestBack(
+    int set,
+    String current,
+    int misses,
+    int n,
+    String time,
+  ) {
+    return 'Mit $current vor Satz $set hast du die Übung in $misses von $n Trainings nicht ganz geschafft. Ab jetzt wieder $time.';
   }
 
   @override

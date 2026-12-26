@@ -9,8 +9,12 @@ import 'timing.dart';
 /// on its own: the user confirms a test, and adopts it only after it worked repeatedly. The whole
 /// exercise counts, not only the set after the rest.
 
-/// Pilot thresholds (section 4), to calibrate on real data.
-const restMinDays = 3, restMinMisses = 2, restAdoptAfter = 2, restLongest = 300, restStableDays = 4, restStep = 30;
+/// Pilot thresholds (section 4), to calibrate on real data. Shorter costs sets, so it needs [restSureDays] trainings
+/// without a miss, and goes back after [restBackMisses] of the last [restBackOf]. Longer only costs time, but the gap
+/// must be no accident: at most [restChance] of the time by chance (docs/statistik-befunde.md, S1 and S2).
+const restMinDays = 3, restMinMisses = 2, restAdoptAfter = 2, restLongest = 300, restSureDays = 5, restStep = 30;
+const restBackMisses = 2, restBackOf = 3;
+const restChance = .1;
 
 /// The shortest rest a suggestion goes to: 2:00 for heavy sets (up to 5 reps), else 1:00.
 int restFloor(Exercise e) => e.repsPerSet.reduce(min) <= 5 ? 120 : 60;
@@ -27,12 +31,16 @@ enum RestChange {
 
   /// Shorter by one step: always the same rest, the whole exercise made with reps to spare.
   tryShorter,
+
+  /// Back to the exercise's own rest: with the learned shorter one the exercise failed repeatedly.
+  back,
 }
 
 /// A test to suggest: [seconds] before set [set] (index) instead of [current]. For [RestChange.longer],
 /// after about [before] seconds the set reached its target [beforeMet] of [beforeN] times, after about
 /// the suggested rest [met] of [n]. For [RestChange.shorter], [n] trainings went on after about [before]
-/// seconds and made it; for [RestChange.tryShorter], [n] trainings in a row made it. [stage] is set when
+/// seconds and made it; for [RestChange.tryShorter], [n] trainings in a row made it; for [RestChange.back], [met] of
+/// the last [n] with the learned rest made it. [stage] is set when
 /// only trainings of that preload were compared (others had one too), [by] the exercise most often before.
 typedef RestSuggestion = ({
   RestChange change,
@@ -320,17 +328,77 @@ RestSuggestion? restSuggestion(List<Session> sessions, Exercise e) {
   if (units.isEmpty) return null;
   if (e.restDeclined case final d? when !units.first.session.date.isAfter(d)) return null;
   final regular = regularPreloads(units);
+  final missed = units.where((u) => !u.made).firstOrNull?.session.date;
   final sets = [for (var i = 1; i < e.sets; i++) i];
+  // A learned shorter rest that doesn't hold goes first, without waiting for a comparison.
+  for (final set in sets.reversed) {
+    if (_back(units, e, set) case final g?) return g;
+  }
   // Longer: the latest set first, it carries the most fatigue.
   for (final set in sets.reversed) {
     if (_robust(sessions, e, set, _longer) case final g?) return g;
   }
   for (final set in sets) {
-    if (_robust(sessions, e, set, (obs, halves, e, set) => _shorter(obs, halves, e, set, regular)) case final g?) {
+    if (_robust(sessions, e, set, (obs, halves, e, set) => _shorter(obs, halves, e, set, regular, missed)) case final g?) {
       return g;
     }
   }
   return _tryShorter(units, e);
+}
+
+/// The trainings with the learned rest before [set] of [e], newest first. The rest set back then isn't stored: those
+/// after the latest change of a rest had it for sure, of the others those that really rested closer to it than to the
+/// exercise's rest.
+List<RestUnit> _withLearned(List<RestUnit> units, Exercise e, int set) => [
+  for (final u in units)
+    for (final o in u.obs)
+      if (o.set == set &&
+          o.kind == RestKind.normal &&
+          ((e.restDeclined?.isBefore(u.session.date) ?? false) ||
+              o.rest.inSeconds * 2 < restBefore(e, set) + e.restSeconds))
+        u,
+];
+
+/// Back to the exercise's rest: the learned one before [set] is shorter and failed repeatedly.
+RestSuggestion? _back(List<RestUnit> units, Exercise e, int set) {
+  final current = restBefore(e, set);
+  if (current >= e.restSeconds) return null;
+  final ran = _withLearned(units, e, set).take(restBackOf).toList();
+  final met = ran.where((u) => u.made).length;
+  if (ran.length - met < restBackMisses) return null;
+  return (
+    change: RestChange.back,
+    set: set,
+    seconds: e.restSeconds,
+    current: current,
+    met: met,
+    n: ran.length,
+    before: current,
+    beforeMet: met,
+    beforeN: ran.length,
+    stage: null,
+    by: null,
+  );
+}
+
+/// How likely a gap at least as large as [met] of [n] against [otherMet] of [otherN] is by chance alone, when both are
+/// equally good (Fisher's exact test, one-sided).
+double chanceOfGap(int met, int n, int otherMet, int otherN) {
+  double choose(int n, int k) {
+    if (k < 0 || k > n) return 0;
+    var r = 1.0;
+    for (var i = 1; i <= k; i++) {
+      r = r * (n - k + i) / i;
+    }
+    return r;
+  }
+
+  final all = met + otherMet;
+  var sum = 0.0;
+  for (var k = met; k <= min(n, all); k++) {
+    sum += choose(n, k) * choose(otherN, all - k);
+  }
+  return sum / choose(n + otherN, all);
 }
 
 typedef _Decide = RestSuggestion? Function(List<(RestObservation, RestUnit)>, List<int>, Exercise, int);
@@ -420,7 +488,7 @@ RestSuggestion? _longer(List<(RestObservation, RestUnit)> obs, List<int> halves,
   return best;
 }
 
-/// Longer within one preload: a range longer than now with a better rate of reaching the set than a
+/// Longer within one preload: a range longer than now that reached the set clearly more often ([restChance]) than a
 /// shorter range that missed it repeatedly.
 RestSuggestion? _longerIn(List<(RestObservation, RestUnit)> obs, List<int> halves, Exercise e, int set) {
   final current = restBefore(e, set);
@@ -431,7 +499,7 @@ RestSuggestion? _longerIn(List<(RestObservation, RestUnit)> obs, List<int> halve
     if (l.days < restMinDays) continue;
     for (final short in ranges.reversed.where((h) => h < long)) {
       final s = _count(obs, halves, short, _reached);
-      if (s.days < restMinDays || s.n - s.met < restMinMisses || l.met / l.n <= s.met / s.n) continue;
+      if (s.days < restMinDays || s.n - s.met < restMinMisses || chanceOfGap(l.met, l.n, s.met, s.n) > restChance) continue;
       return (
         change: RestChange.longer,
         set: set,
@@ -451,14 +519,17 @@ RestSuggestion? _longerIn(List<(RestObservation, RestUnit)> obs, List<int> halve
 }
 
 /// Shorter: the shortest range below now, not below the floor, where every training on enough days made
-/// the whole exercise with reps to spare, among them at least one with each preload [e] regularly has.
-RestSuggestion? _shorter(List<(RestObservation, RestUnit)> obs, List<int> halves, Exercise e, int set, Set<Preload> regular) {
+/// the whole exercise with reps to spare, among them at least one with each preload [e] regularly has. The days count
+/// from the last training that [missed] a set on, so a rest just turned back isn't shortened again on old evidence.
+RestSuggestion? _shorter(List<(RestObservation, RestUnit)> obs, List<int> halves, Exercise e, int set, Set<Preload> regular,
+    DateTime? missed) {
   final current = restBefore(e, set);
   final ranges = {...halves}.toList()..sort();
   for (final h in ranges) {
     if (h * 30 >= current || h * 30 < restFloor(e)) continue;
     final c = _count(obs, halves, h, (_, u) => _good(u));
-    if (c.days < restMinDays || c.met < c.n) continue;
+    final since = _count(obs, halves, h, (_, u) => missed == null || u.session.date.isAfter(missed));
+    if (since.met < restSureDays || c.met < c.n) continue;
     final seen = {
       for (final (i, (_, u)) in obs.indexed)
         if (halves[i] == h) u.preload.stage,
@@ -481,12 +552,12 @@ RestSuggestion? _shorter(List<(RestObservation, RestUnit)> obs, List<int> halves
   return null;
 }
 
-/// Always the same rests, and the last [restStableDays] trainings with a known preload made it with reps
+/// Always the same rests, and the last [restSureDays] trainings with a known preload made it with reps
 /// to spare (a reserve of 2 or more where answered): one step shorter before the set with the longest
 /// rest, the earliest of equals, while it stays above the floor.
 RestSuggestion? _tryShorter(List<RestUnit> units, Exercise e) {
-  final recent = units.where(_known).take(restStableDays).toList();
-  if (recent.length < restStableDays) return null;
+  final recent = units.where(_known).take(restSureDays).toList();
+  if (recent.length < restSureDays) return null;
   if (!recent.every((u) => _good(u) && (u.log.rir ?? 2) >= 2)) return null;
   final sets = [for (var i = 1; i < e.sets; i++) i]
     ..sort((a, b) => restBefore(e, b) != restBefore(e, a) ? restBefore(e, b) - restBefore(e, a) : a - b);
@@ -501,11 +572,11 @@ RestSuggestion? _tryShorter(List<RestUnit> units, Exercise e) {
       set: set,
       seconds: seconds,
       current: current,
-      met: restStableDays,
-      n: restStableDays,
+      met: restSureDays,
+      n: restSureDays,
       before: current,
-      beforeMet: restStableDays,
-      beforeN: restStableDays,
+      beforeMet: restSureDays,
+      beforeN: restSureDays,
       stage: null,
       by: null,
     );

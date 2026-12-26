@@ -2919,14 +2919,14 @@ class L10nEn extends L10n {
 
   @override
   String get restRuleShorter =>
-      'If you make the whole exercise several times with reps to spare, a rest gets one step shorter. Never below 2:00 for heavy sets (up to 5 reps), else 1:00.';
+      'If you make the whole exercise five times with reps to spare, a rest gets one step shorter. If that fails in two of three trainings, your start value applies again. Never below 2:00 for heavy sets (up to 5 reps), else 1:00.';
 
   @override
   String get restRuleLongerTitle => 'Longer';
 
   @override
   String get restRuleLonger =>
-      'If a set fails more often after short rests than after long ones, the rest before it gets longer, at most 5:00.';
+      'If a set fails clearly more often after short rests than after long ones, so that chance is unlikely, the rest before it gets longer, at most 5:00.';
 
   @override
   String get restRuleTestTitle => 'Adjusts itself';
@@ -2958,6 +2958,17 @@ class L10nEn extends L10n {
     String current,
   ) {
     return 'Before set $set you went on after $rest $n times and made the whole exercise. $time instead of $current from now on.';
+  }
+
+  @override
+  String restSuggestBack(
+    int set,
+    String current,
+    int misses,
+    int n,
+    String time,
+  ) {
+    return 'With $current before set $set, $misses of $n trainings missed part of the exercise. Back to $time from now on.';
   }
 
   @override
