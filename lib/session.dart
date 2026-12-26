@@ -659,6 +659,11 @@ class _SessionPageState extends State<SessionPage> {
     resetPulseRest();
   }
 
+  /// A rest follows a set: with the last logged set of the training cleared again, there is none to rest from.
+  void stopRestWithoutSets() {
+    if (s.setsDone == 0) lastSetAt = pausedAt = null;
+  }
+
   void tapSet(ExerciseLog log, int i) {
     reveal(log);
     if (log.timed || log.cardio) dropUndo();
@@ -670,6 +675,7 @@ class _SessionPageState extends State<SessionPage> {
           endHold();
         } else if (log.reps[i] != null) {
           log.reps[i] = log.doneAt[i] = null;
+          stopRestWithoutSets();
         } else {
           if (hold != null) endHold();
           final start = DateTime.now().add(Duration(seconds: leadIn));
@@ -737,6 +743,7 @@ class _SessionPageState extends State<SessionPage> {
       if (log.setsDone < log.reps.length) {
         log.rir = null; // the last set undone takes the answer along
       }
+      stopRestWithoutSets();
     });
     store.saveActive(s);
     offerUndo(

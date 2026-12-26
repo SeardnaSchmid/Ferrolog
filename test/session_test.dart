@@ -168,6 +168,39 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('clearing the only logged set stops the rest; with another set logged it runs on', (tester) async {
+    final w = Workout(name: 'Push A', exercises: [Exercise(name: 'Bankdrücken', weight: 60, sets: 2, reps: 2)]);
+    await store.saveWorkout(w);
+    final s = Session.start(w);
+    await store.saveActive(s);
+    tester.view.physicalSize = const Size(500, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    await tester.pump();
+    final sets = find.descendant(of: find.byType(SetTile), matching: find.byType(InkWell));
+
+    // Set 1: 2, 1, empty again; the rest goes with it.
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(sets.at(0));
+      await tester.pump();
+    }
+    expect(s.setsDone, 0);
+    expect(s.restStartedAt, isNull);
+    expect(find.textContaining('von '), findsNothing, reason: 'no rest bar without a set');
+
+    // Set 2 logged, set 1 logged and cleared again: set 2 is still logged, so the rest runs on.
+    await tester.tap(sets.at(2));
+    await tester.pump();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(sets.at(0));
+      await tester.pump();
+    }
+    expect(s.setsDone, 1);
+    expect(s.restStartedAt, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a set logs its time; the page estimates what is left', (tester) async {
     // The store from the tests above; their trainings have no timestamps.
     final w = Workout(name: 'Push A', exercises: [
