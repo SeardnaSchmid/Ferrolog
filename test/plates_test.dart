@@ -108,6 +108,51 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a machine: no plates on the card, in every workout, no step from them; undone in the editor', (tester) async {
+    big(tester);
+    Exercise press() => Exercise(name: 'Schulterdrücken', weight: 40, sets: 3, reps: 8, barbellSetups: {
+          WeightUnit.kg: BarbellSetup(20, const [20, 10, 5]),
+        });
+    final a = Workout(name: 'A', exercises: [press()]), b = Workout(name: 'B', exercises: [press()]);
+    await store.saveWorkout(a);
+    await store.saveWorkout(b);
+    expect(store.loadStepOf(a.exercises.single), (10.0, LoadSource.plates));
+    final s = Session.start(a);
+    await store.saveActive(s);
+    await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tester.pump();
+    await tap(find.byKey(const Key('plates:Schulterdrücken')));
+    await tap(find.widgetWithText(ChoiceChip, 'Gerät, Kabel oder Kurzhantel'));
+    expect(find.text('Vorhandene Scheiben'), findsNothing);
+    await tap(find.text('Speichern'));
+    expect(find.byKey(const Key('plates:Schulterdrücken')), findsNothing);
+    for (final w in store.workouts) {
+      final e = Exercise.fromJson(jsonDecode(jsonEncode(w.exercises.single.toJson())));
+      expect((e.barbell, e.usesPlates, store.loadStepOf(e)), (false, false, (2.5, LoadSource.guess)));
+    }
+    final log = ExerciseLog.fromJson(jsonDecode(jsonEncode(store.active!.exercises.single.toJson())));
+    expect((log.usesPlates, log.reshaped(a.exercises.single).usesPlates), (false, false));
+
+    // Back again from the editor, where it can be found without the line on the card.
+    await tap(find.byTooltip('Übung bearbeiten'));
+    await tap(find.text('Bearbeiten'));
+    await tester.ensureVisible(find.text('Keine · Gerät, Kabel oder Kurzhantel'));
+    await tap(find.text('Keine · Gerät, Kabel oder Kurzhantel'));
+    await tap(find.widgetWithText(ChoiceChip, 'Mit Scheiben'));
+    await tap(find.text('Speichern').last);
+    await tap(find.text('Übernehmen'));
+    expect(find.byKey(const Key('plates:Schulterdrücken')), findsOneWidget);
+    expect(a.exercises.single.barbell, isNull);
+    expect(a.exercises.single.barbellSetups[WeightUnit.kg]!.plates, [20, 10, 5], reason: 'the plates picked before stay');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('fits a narrow phone with large text', (tester) async {
     big(tester, const Size(320, 1200));
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;

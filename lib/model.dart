@@ -224,6 +224,12 @@ class Exercise {
   /// Bar and available plates for this exercise, in each unit's own denominations.
   Map<WeightUnit, BarbellSetup> barbellSetups;
 
+  /// Loaded with a bar and plates (true) or not (false: a machine, dumbbells, a cable); null = by the name.
+  bool? barbell;
+
+  /// Plates per side and their step make sense: chosen for the exercise, else a barbell lift by its name.
+  bool get usesPlates => !cardio && !timed && (barbell ?? isBarbell(name));
+
   /// Smart rests (rest_learning.dart): the rests are starting values, the recap suggests tests of shorter
   /// or longer rests before each set, and confirmed ones apply. Off: the fixed rests apply as set.
   bool learnRest;
@@ -270,6 +276,7 @@ class Exercise {
     this.state,
     this.loadStep,
     this.barbellSetups = const {},
+    this.barbell,
     this.learnRest = false,
     this.restPulse = true,
     Map<int, int>? setRests,
@@ -497,6 +504,7 @@ class Exercise {
     failsToDeload = o.failsToDeload;
     loadStep = o.loadStep;
     barbellSetups = o.barbellSetups;
+    barbell = o.barbell;
     restSeconds = o.restSeconds;
     failRestSeconds = o.failRestSeconds;
     learnRest = o.learnRest;
@@ -560,6 +568,7 @@ class Exercise {
         if (auto && state != null) 'autoState': state!.toJson(),
         'loadStep': ?validLoadStep(loadStep),
         if (barbellSetups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(barbellSetups),
+        'barbell': ?barbell,
         if (learnRest) 'learnRest': true,
         if (!restPulse) 'restPulse': false,
         if (setRests.isNotEmpty) 'setRests': {for (final MapEntry(:key, :value) in setRests.entries) '$key': value},
@@ -592,6 +601,7 @@ class Exercise {
         state: j['autoState'] == null ? null : AutoState.fromJson(j['autoState']),
         loadStep: validLoadStep((j['loadStep'] as num?)?.toDouble()),
         barbellSetups: barbellSetupsFromJson(j['barbellSetups']),
+        barbell: j['barbell'] is bool ? j['barbell'] : null,
         learnRest: j['learnRest'] == true,
         restPulse: j['restPulse'] != false,
         setRests: {
@@ -851,6 +861,10 @@ class ExerciseLog {
   /// The setup this exercise started with, including any edits made during the session.
   final Map<WeightUnit, BarbellSetup> barbellSetups;
 
+  /// As [Exercise.barbell].
+  final bool? barbell;
+  bool get usesPlates => !cardio && !timed && (barbell ?? isBarbell(name));
+
   /// Changed during the training: the planned exercise this one stood in for, or added on top of
   /// the plan. Only for the export, the logic doesn't read them.
   final String? replaces;
@@ -901,6 +915,7 @@ class ExerciseLog {
     this.increment,
     this.loadStep,
     this.barbellSetups = const {},
+    this.barbell,
     this.replaces,
     this.added = false,
     this.rir,
@@ -932,6 +947,7 @@ class ExerciseLog {
         increment: e.increment,
         loadStep: e.loadStep,
         barbellSetups: Map.unmodifiable(e.barbellSetups),
+        barbell: e.barbell,
         replaces: replaces,
         added: added,
         backoff: backoff,
@@ -964,6 +980,7 @@ class ExerciseLog {
       increment: e.increment,
       loadStep: e.loadStep,
       barbellSetups: Map.unmodifiable(e.barbellSetups),
+        barbell: e.barbell,
       replaces: replaces,
       added: added,
       rir: n == done.length ? rir : null, // asked after the last set: open sets again, the answer goes
@@ -1001,6 +1018,7 @@ class ExerciseLog {
         increment: increment,
         loadStep: loadStep,
         barbellSetups: barbellSetups,
+        barbell: barbell,
         replaces: replaces,
         added: added,
         rir: reps.every((r) => r != null) ? rir : null, // asked after the last set
@@ -1075,6 +1093,7 @@ class ExerciseLog {
         if (weightOverride) 'weightOverride': true,
         'planWeights': ?planWeights,
         if (barbellSetups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(barbellSetups),
+        'barbell': ?barbell,
         // A planned exercise has these in the plan; one from outside it keeps them for the running training.
         if (replaces != null || added) ...{
           if (restSeconds != null) 'restSeconds': restSeconds,
@@ -1103,6 +1122,7 @@ class ExerciseLog {
         increment: (j['increment'] as num?)?.toDouble(),
         loadStep: validLoadStep((j['loadStep'] as num?)?.toDouble()),
         barbellSetups: barbellSetupsFromJson(j['barbellSetups']),
+        barbell: j['barbell'] is bool ? j['barbell'] : null,
         replaces: j['replaces'],
         added: j['added'] == true,
         rir: j['rir'],
@@ -1622,7 +1642,7 @@ class Store extends ChangeNotifier {
             'planned holds the weight (no increase, no miss), an exercise skipped entirely changes nothing, sets done on top of the planned ones don\'t count for it. "auto": true = auto mode '
             'instead of increment/up/down/failsToDeload. "loadStep" is the smallest available change in total weight '
             'in kg for both modes. A step set in the plan takes precedence. A step set only in the training applies '
-            'to that result when the plan has no step. Fixed changes must be whole multiples of an explicitly configured step. Auto checks '
+            'to that result when the plan has no step. "barbell": true = loaded with a bar and plates, false = not (machine, dumbbells, cable), missing = by the name. Fixed changes must be whole multiples of an explicitly configured step. Auto checks '
             'whether recorded reps and the last set’s repetitions in reserve support the next available weight at the '
             'original rep goal (the bottom of a rep range). Zero or missing reserve holds the current weight and rep goal. '
             'If the step is too large, Auto can add one rep per set. With exactly one rep in reserve, each set heavier '
@@ -1835,7 +1855,7 @@ class Store extends ChangeNotifier {
   (double, LoadSource) loadStepOf(Exercise e, {Iterable<double>? from}) {
     final lb = unit.value == WeightUnit.lb;
     if (validLoadStep(e.loadStep) case final step?) return (step, LoadSource.set);
-    if (!e.cardio && !e.timed && isBarbell(e.name)) {
+    if (e.usesPlates) {
       if (platesStep(e.barbellSetups[unit.value], from ?? e.weights) case final step?) return (step, LoadSource.plates);
     }
     final dumbbell = const ['kurzhantel', 'dumbbell'].any(searchKey(e.name).contains);

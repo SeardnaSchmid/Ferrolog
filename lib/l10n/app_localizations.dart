@@ -1111,6 +1111,30 @@ abstract class L10n {
   /// **'Stange und Scheiben'**
   String get platesTitle;
 
+  /// No description provided for @platesWith.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Scheiben'**
+  String get platesWith;
+
+  /// No description provided for @platesWithout.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerät, Kabel oder Kurzhantel'**
+  String get platesWithout;
+
+  /// No description provided for @platesNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine · Gerät, Kabel oder Kurzhantel'**
+  String get platesNone;
+
+  /// No description provided for @platesNoneHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein.'**
+  String platesNoneHint(String setting);
+
   /// No description provided for @platesBar.
   ///
   /// In de, this message translates to:

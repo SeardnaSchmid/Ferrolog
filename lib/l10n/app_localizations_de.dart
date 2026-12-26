@@ -648,6 +648,20 @@ class L10nDe extends L10n {
   String get platesTitle => 'Stange und Scheiben';
 
   @override
+  String get platesWith => 'Mit Scheiben';
+
+  @override
+  String get platesWithout => 'Gerät, Kabel oder Kurzhantel';
+
+  @override
+  String get platesNone => 'Keine · Gerät, Kabel oder Kurzhantel';
+
+  @override
+  String platesNoneHint(String setting) {
+    return 'Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „$setting“ ein.';
+  }
+
+  @override
   String get platesBar => 'Stange';
 
   @override

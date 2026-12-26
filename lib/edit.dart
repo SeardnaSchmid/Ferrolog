@@ -371,6 +371,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         ..auto = planned ? x.auto : widget.initial == null || e.auto
         ..loadStep = x.loadStep
         ..barbellSetups = x.barbellSetups
+        ..barbell = x.barbell
         ..restSeconds = x.restSeconds;
       noWeight = x.noWeight;
       final weights = x.weights;
@@ -439,20 +440,24 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     return e;
   }
 
-  /// Bar and plates of a barbell lift, for the plates per side.
+  /// Bar and plates for the plates per side, or that there are none (a machine, dumbbells).
   Widget platesPicker() {
     final setup = e.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(tr.platesTitle),
-      subtitle: Text(tr.platesSummary('${plateNum(setup.bar)} $unitLabel',
-          setup.plates.isEmpty ? tr.platesUsual : setup.plates.map(plateNum).join(' · '))),
+      subtitle: Text(!e.usesPlates
+          ? tr.platesNone
+          : tr.platesSummary('${plateNum(setup.bar)} $unitLabel',
+              setup.plates.isEmpty ? tr.platesUsual : setup.plates.map(plateNum).join(' · '))),
       trailing: const Icon(Icons.chevron_right),
       onTap: () async {
-        final picked =
-            await showPlatesSheet(context, name: e.name, setup: e.barbellSetups[unit.value], kg: ws.reduce(max));
+        final picked = await showPlatesSheet(context,
+            name: e.name, setup: e.barbellSetups[unit.value], barbell: e.usesPlates, kg: ws.reduce(max));
         if (picked != null && mounted) {
-          setState(() => e.barbellSetups = withSetup(e.barbellSetups, unit.value, picked));
+          setState(() => e
+            ..barbellSetups = withSetup(e.barbellSetups, unit.value, picked.setup)
+            ..barbell = barbellChoice(e.name, picked.barbell));
         }
       },
     );
@@ -872,7 +877,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                     infoButton(tr.autoHelp, e.timed ? tr.autoHintTimed : tr.autoHintReps, autoRules),
                 ]),
                 loadStepPicker(muted),
-                if (!e.timed && isBarbell(e.name)) platesPicker(),
+                if (!e.timed) platesPicker(),
                 ...[
                   const SizedBox(height: 10),
                   SizedBox(

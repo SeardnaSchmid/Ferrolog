@@ -470,6 +470,17 @@
     }
   },
   "platesTitle": "Stange und Scheiben",
+  "platesWith": "Mit Scheiben",
+  "platesWithout": "Gerät, Kabel oder Kurzhantel",
+  "platesNone": "Keine · Gerät, Kabel oder Kurzhantel",
+  "platesNoneHint": "Das Training zeigt dann keine Scheiben an. Die Stufen des Geräts, z. B. 5 kg, trägst du beim Bearbeiten der Übung unter „{setting}“ ein.",
+  "@platesNoneHint": {
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
   "platesBar": "Stange",
   "platesAvailable": "Vorhandene Scheiben",
   "platesUsual": "alle üblichen Scheiben",

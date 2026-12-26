@@ -648,6 +648,20 @@ class L10nEn extends L10n {
   String get platesTitle => 'Bar and plates';
 
   @override
+  String get platesWith => 'With plates';
+
+  @override
+  String get platesWithout => 'Machine, cable or dumbbells';
+
+  @override
+  String get platesNone => 'None · machine, cable or dumbbells';
+
+  @override
+  String platesNoneHint(String setting) {
+    return 'The workout then shows no plates. Enter the machine\'s steps, e.g. 5 kg, under “$setting” when editing the exercise.';
+  }
+
+  @override
   String get platesBar => 'Bar';
 
   @override

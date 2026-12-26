@@ -19,8 +19,13 @@ Im Training muss man im Kopf rechnen, ob das richtige Gewicht auf der Stange lie
 2. ✅ Auch bei eigenem Gewichtsschritt (Karte und Gewichts-Sheet).
 3. ✅ Tippen auf die Zeile öffnet „Stange und Scheiben“ ([lib/plates_sheet.dart](../../lib/plates_sheet.dart)): Stange 20 / 15 / 10 kg, vorhandene Scheiben an- und abwählen, mit Vorschau. Auch im Übungseditor.
 4. Nicht gezeigt bei Cardio, Haltezeiten, Übungen ohne Langhantel, ohne Gewicht oder mit Unterstützung.
+5. ✅ „Mit Scheiben“ oder „Gerät, Kabel oder Kurzhantel“ pro Übung (`Exercise.barbell`), im selben Blatt und im Übungseditor. Ohne Auswahl entscheidet der Name (`isBarbell`), daher bekam z. B. Schulterdrücken am Gerät Scheiben vorgeschlagen. Am Gerät: keine Scheiben, kein Schritt aus Scheiben; die Stufe steht unter „Kleinster Gewichtsschritt“.
 
 ## Entscheidungen
 
 - Stange und Scheiben gelten pro Übung, in allen Workouts. Eine Einstellung für das ganze Studio gibt es nicht.
 - Nur abgewählte Scheiben bestimmen den vorgeschlagenen Gewichtsschritt (`Store.loadStepOf`). Eine andere Stange allein ändert ihn nicht, ein selbst eingestellter Schritt bleibt immer.
+
+## Offen
+
+- Geräte mit ungleichmäßigen Stufen (z. B. erst 5, dann 7 kg): bisher nur ein fester Schritt pro Übung.

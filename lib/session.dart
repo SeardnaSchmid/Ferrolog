@@ -448,6 +448,7 @@ class _SessionPageState extends State<SessionPage> {
     return plan
       ..loadStep = log.loadStep ?? plan.loadStep
       ..barbellSetups = log.barbellSetups
+      ..barbell = log.barbell
       ..failRestSeconds = plan.failRestSeconds ?? log.failRestSeconds
       ..cardio = log.cardio
       ..timed = log.timed
@@ -1497,7 +1498,7 @@ class _SessionPageState extends State<SessionPage> {
   /// What goes on the bar for the next open set of a barbell lift, right above its sets; names the set when the
   /// weights differ. A tap picks the bar and the plates. Null when there's nothing to load.
   Widget? _platesLine(ExerciseLog log, ColorScheme c) {
-    if (log.cardio || log.timed || !isBarbell(log.name)) return null;
+    if (!log.usesPlates) return null;
     final i = log.reps.indexOf(null);
     if (i < 0 || log.weights[i] <= 0) return null;
     final label = perSideLabel(log.weights[i], log.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value));
@@ -1527,16 +1528,20 @@ class _SessionPageState extends State<SessionPage> {
     );
   }
 
-  /// Bar and plates of [log]'s exercise: for this training and for every workout with it.
+  /// Bar and plates of [log]'s exercise, or that it has none: for this training and for every workout with it.
   Future<void> pickPlates(ExerciseLog log, double kg) async {
     dropUndo();
-    final setup = await showPlatesSheet(context,
-        name: log.name, setup: log.barbellSetups[unit.value], kg: kg, note: tr.platesAllWorkouts);
-    if (setup == null || !mounted || !s.exercises.contains(log)) return;
-    final setups = withSetup(log.barbellSetups, unit.value, setup);
-    await store.updateExercise(log.name, (e) => e.barbellSetups = setups);
+    final picked = await showPlatesSheet(context,
+        name: log.name, setup: log.barbellSetups[unit.value], barbell: log.usesPlates, kg: kg, note: tr.platesAllWorkouts);
+    if (picked == null || !mounted || !s.exercises.contains(log)) return;
+    final setups = withSetup(log.barbellSetups, unit.value, picked.setup);
+    final barbell = barbellChoice(log.name, picked.barbell);
+    await store.updateExercise(log.name, (e) => e
+      ..barbellSetups = setups
+      ..barbell = barbell);
     if (!mounted || !s.exercises.contains(log)) return;
-    final fresh = ExerciseLog.fromJson({...log.toJson()..remove('barbellSetups'),
+    final fresh = ExerciseLog.fromJson({...log.toJson()..remove('barbellSetups')..remove('barbell'),
+      'barbell': ?barbell,
       if (setups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(setups)});
     setState(() {
       if (rirAsk == log) rirAsk = fresh;
@@ -2234,8 +2239,7 @@ Future<WeightChoice?> showWeightSheet(
               ),
               if (w != null &&
                   w > 0 &&
-                  !log.timed &&
-                  isBarbell(log.name)) ...[
+                  log.usesPlates) ...[
                 const SizedBox(height: 8),
                 Text(
                   perSideLabel(w, setup),

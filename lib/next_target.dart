@@ -68,7 +68,7 @@ const stepHintDays = 28;
 
 /// The step of the plates saved for [e] from its planned weight, in kg; null without a barbell setup.
 double? platesStepOf(Exercise e) =>
-    e.cardio || e.timed || !isBarbell(e.name) ? null : platesStep(e.barbellSetups[unit.value], e.weights);
+    e.usesPlates ? platesStep(e.barbellSetups[unit.value], e.weights) : null;
 
 /// Whether the plates of [e] can't load the weight one [step] up; from a weight they can't load either, any step
 /// that isn't a whole number of theirs counts.
