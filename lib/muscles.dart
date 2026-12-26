@@ -349,6 +349,10 @@ Future<void> setBalanceGuide(Pair? p, [double? low, double? high]) {
   );
 }
 
+/// How far below its guide a side must be to count as falling behind: this share of the sets it needs, and this many
+/// sets a week.
+const balanceSlack = .1, balanceSlackSets = 1.0;
+
 /// One pair over a stretch of time: sets per week on each side against the guide values.
 class Balance {
   final Pair pair;
@@ -363,12 +367,14 @@ class Balance {
 
   double get ratio => aValue == 0 ? double.infinity : bValue / aValue;
 
-  /// The side that falls behind (0 = a, 1 = b), or null when balanced.
-  int? get laggingSide => ratio < low
-      ? 1
-      : ratio > high
-      ? 0
-      : null;
+  /// The side that falls behind (0 = a, 1 = b), or null when balanced: clearly below the guide only, by a tenth and by
+  /// a set a week at least, so 19 sets against 20 in four weeks are balanced.
+  int? get laggingSide {
+    bool short(double sets, double needed) =>
+        sets < needed * (1 - balanceSlack) - 1e-9 && needed - sets >= balanceSlackSets - 1e-9;
+    if (short(bValue, aValue * low)) return 1;
+    return high.isFinite && short(aValue, bValue / high) ? 0 : null;
+  }
 
   /// The muscle group that falls behind, or null when balanced.
   String? get lagging => switch (laggingSide) { 0 => aGroup, 1 => bGroup, _ => null };

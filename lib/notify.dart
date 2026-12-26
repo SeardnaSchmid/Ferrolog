@@ -231,7 +231,7 @@ List<Reminder> reminders(
         thisMonday.day + 7 * w,
       );
       final done = w == 0
-          ? sessions.where((s) => !s.date.isBefore(monday)).length
+          ? trainingDays([for (final s in sessions) if (!s.date.isBefore(monday)) s.date]).length
           : 0;
       final needed = perWeek - done;
       if (needed <= 0 || needed > 7) continue;

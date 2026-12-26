@@ -18,10 +18,10 @@ Prüfung vom 26.12.2026 (Stand `fa03f15`). Grundlage: Code, Tests und Simulation
 | A2 | 1RM = nur der beste Satz | 5/3/3 → 5/5/5 ergibt 0 %; 60 kg × 5/4/3 → 57,5 kg × 5/5/5 ergibt −4,2 % | ✅ im Trend zählt der Schnitt aller Sätze; Diagramm und „1RM“ zeigen weiter den besten Satz |
 | A3 | Trends aller Übungen sind vergleichbar | Ohne 1RM (Halten, Körpergewicht, Unterstützung) zählt die Gesamtarbeit; ein vierter Satz = +33 % | ✅ pro Satz gerechnet; Unterstützung über das 1RM mit Körpergewicht. Reine Wdh. und Haltezeiten bleiben eigene Maße |
 | A4 | Lange nicht trainierte Übung | Letztes Training vor 60 Tagen → „stabil 0 %“ | ✅ kein Trend ohne Training in den letzten 4 Wochen |
-| A5 | Balance: Untergrenze 100 % ohne Toleranz | 19 gegen 20 Sätze in 4 Wochen → Seite mit 19 gilt als „zu wenig“ | Toleranz oder Mindestabstand in Sätzen |
-| A6 | Volumen zum Vorzeitraum | Enthält der Vorzeitraum nur 2 statt 8 Trainings, steht dort rund +300 % | nur bei voll abgedecktem Vorzeitraum |
-| A7 | Ø Dauer als Mittelwert | 60, 60, 60 und ein Teil-Eintrag mit 4 Min → 46 Min, Median 60 | Median |
-| A8 | Trainings zählen als Einträge | Ein Training in 3 Teil-Einträgen am selben Tag zählt dreimal | Trainingstage auch in der Statistik nutzen (Verlauf unterscheidet sie seit 0.11) |
+| A5 | Balance: Untergrenze 100 % ohne Toleranz | 19 gegen 20 Sätze in 4 Wochen → Seite mit 19 gilt als „zu wenig“ | ✅ zu wenig erst ab 10 % und mindestens 1 Satz pro Woche unter der Grenze (`balanceSlack`) |
+| A6 | Volumen zum Vorzeitraum | Enthält der Vorzeitraum nur 2 statt 8 Trainings, steht dort rund +300 % | ✅ nur, wenn der Vorzeitraum ganz nach dem ersten Training liegt und mindestens halb so viele Trainingstage hat |
+| A7 | Ø Dauer als Mittelwert | 60, 60, 60 und ein Teil-Eintrag mit 4 Min → 46 Min, Median 60 | ✅ Median, auch je Woche und Monat im Verlauf |
+| A8 | Trainings zählen als Einträge | Ein Training in 3 Teil-Einträgen am selben Tag zählt dreimal | ✅ pro Woche, Wochenziel, Serie und Erinnerungen zählen Trainingstage (`trainingDays`) |
 | A9 | Kraftverhältnis: erstes Training gegen das beste der letzten vier | Bei 3 % Streuung ca. 3 % Scheinzuwachs je Übung; hebt sich im Verhältnis teils auf | beide Seiten gleich messen |
 
 ## Kleine Stichproben

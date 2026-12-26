@@ -3334,7 +3334,7 @@ abstract class L10n {
   /// No description provided for @balanceScaleHint.
   ///
   /// In de, this message translates to:
-  /// **'Im markierten Bereich ist das Paar ausgewogen. Tippe auf ein Paar für Verlauf und Details.'**
+  /// **'Im markierten Bereich ist das Paar ausgewogen. Zu kurz kommt eine Seite erst, wenn ihr mindestens 10 % und ein Satz pro Woche fehlen. Tippe auf ein Paar für Verlauf und Details.'**
   String get balanceScaleHint;
 
   /// No description provided for @balanceHistory.
@@ -3913,7 +3913,7 @@ abstract class L10n {
   /// No description provided for @avgDuration.
   ///
   /// In de, this message translates to:
-  /// **'Ø Dauer'**
+  /// **'Übliche Dauer'**
   String get avgDuration;
 
   /// No description provided for @volumeVsBefore.
@@ -3955,7 +3955,7 @@ abstract class L10n {
   /// No description provided for @trainingsPerWeek.
   ///
   /// In de, this message translates to:
-  /// **'Trainings pro Woche'**
+  /// **'Trainingstage pro Woche'**
   String get trainingsPerWeek;
 
   /// No description provided for @lineGoalWeek.
@@ -3973,7 +3973,7 @@ abstract class L10n {
   /// No description provided for @minutesPerTrainingAvg.
   ///
   /// In de, this message translates to:
-  /// **'Minuten pro Training, Schnitt je {per} · Linie: Schnitt im Zeitraum'**
+  /// **'Minuten pro Training, Median je {per} · Linie: Median im Zeitraum'**
   String minutesPerTrainingAvg(Object per);
 
   /// No description provided for @tonnesPer.

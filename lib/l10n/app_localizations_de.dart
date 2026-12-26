@@ -1999,7 +1999,7 @@ class L10nDe extends L10n {
 
   @override
   String get balanceScaleHint =>
-      'Im markierten Bereich ist das Paar ausgewogen. Tippe auf ein Paar für Verlauf und Details.';
+      'Im markierten Bereich ist das Paar ausgewogen. Zu kurz kommt eine Seite erst, wenn ihr mindestens 10 % und ein Satz pro Woche fehlen. Tippe auf ein Paar für Verlauf und Details.';
 
   @override
   String get balanceHistory => 'Balanceverlauf';
@@ -2390,7 +2390,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get avgDuration => 'Ø Dauer';
+  String get avgDuration => 'Übliche Dauer';
 
   @override
   String volumeVsBefore(Object delta) {
@@ -2415,7 +2415,7 @@ class L10nDe extends L10n {
   String get month => 'Monat';
 
   @override
-  String get trainingsPerWeek => 'Trainings pro Woche';
+  String get trainingsPerWeek => 'Trainingstage pro Woche';
 
   @override
   String lineGoalWeek(Object goal) {
@@ -2429,7 +2429,7 @@ class L10nDe extends L10n {
 
   @override
   String minutesPerTrainingAvg(Object per) {
-    return 'Minuten pro Training, Schnitt je $per · Linie: Schnitt im Zeitraum';
+    return 'Minuten pro Training, Median je $per · Linie: Median im Zeitraum';
   }
 
   @override

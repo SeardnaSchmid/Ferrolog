@@ -1465,7 +1465,7 @@ class _HistoryListState extends State<HistoryList> {
     final goal = weeklyGoal.value;
     final streak = streakWeeks(store.sessions.map((s) => s.date), today, perWeek: goal);
     final monday = mondayOf(today);
-    final thisWeek = store.sessions.where((s) => mondayOf(s.date) == monday).length;
+    final thisWeek = trainingDays([for (final s in store.sessions) if (mondayOf(s.date) == monday) s.date]).length;
 
     Widget cell(DateTime d) {
       // Days of the neighbouring months show their trainings too (dimmed), so a streak week

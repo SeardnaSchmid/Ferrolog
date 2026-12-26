@@ -129,7 +129,7 @@ String _date(DateTime d) => DateFormat.Md(appLocale.languageCode).format(d);
 /// Not in the week of the very first training, and today counts no more once trained.
 Finding? _weekGoal(List<Session> sessions, DateTime now, int perWeek) {
   final monday = mondayOf(now);
-  final done = sessions.where((s) => !s.date.isBefore(monday)).length;
+  final done = trainingDays([for (final s in sessions) if (!s.date.isBefore(monday)) s.date]).length;
   final needed = perWeek - done;
   final trainedToday = sessions.any((s) => !s.date.isBefore(DateTime(now.year, now.month, now.day)));
   final daysLeft = 8 - now.weekday - (trainedToday ? 1 : 0);

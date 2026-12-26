@@ -16,6 +16,7 @@ import 'muscles.dart';
 import 'pulse_compare.dart';
 import 'rest_learning.dart' show preloadOf;
 import 'stats_colors.dart';
+import 'timing.dart' show median;
 import 'units.dart';
 
 /// Series colors, fixed order (a colorblind-safe categorical palette); an exercise keeps its color
@@ -462,7 +463,7 @@ class _StatsPageState extends State<StatsPage> {
       ]).toList());
   }
 
-  /// Four tiles: trainings per week against the goal, average duration, volume against the period
+  /// Four tiles: trainings per week against the goal, typical duration, volume against the period
   /// before, records (how many lifts set one, and the latest; a count of records would only grow with
   /// linear progression). A tap on a tile opens its course over the period below them.
   Widget figures(List<Session> sessions, DateTime now, PeriodStats p, ColorScheme c, TextStyle small) {
@@ -511,7 +512,7 @@ class _StatsPageState extends State<StatsPage> {
       Row(children: [
         tile(_Kpi.perWeek, Icons.calendar_view_week, tr.perWeek, num1(p.perWeek),
             tr.goalWeeksHit(goal, hit, weeks.length), p.perWeek >= goal ? c.primary : null),
-        tile(_Kpi.duration, Icons.timer_outlined, tr.avgDuration, switch (p.avgDuration) { final d? => durationLabel(d), null => '–' },
+        tile(_Kpi.duration, Icons.timer_outlined, tr.avgDuration, switch (p.typicalDuration) { final d? => durationLabel(d), null => '–' },
             tr.trainingsCount(p.trainings)),
       ]),
       Row(children: [
@@ -554,6 +555,7 @@ class _StatsPageState extends State<StatsPage> {
           for (final s in sessions)
             if (!s.date.isBefore(b.$1) && s.date.isBefore(b.$2) && (from == null || s.date.isAfter(from))) s,
         ];
+    int daysIn((DateTime, DateTime, String) b) => trainingDays(inSlot(b).map((s) => s.date)).length;
     // Records: a heavier weight than ever before, counted where it happened.
     final records = <DateTime>[];
     if (k == _Kpi.records) {
@@ -574,8 +576,8 @@ class _StatsPageState extends State<StatsPage> {
           [
             for (final b in slots)
               byWeek
-                  ? inSlot(b).length.toDouble()
-                  : inSlot(b).length / (min(b.$2.difference(b.$1).inDays, now.difference(b.$1).inDays + 1) / 7).clamp(1 / 7, 5),
+                  ? daysIn(b).toDouble()
+                  : daysIn(b) / (min(b.$2.difference(b.$1).inDays, now.difference(b.$1).inDays + 1) / 7).clamp(1 / 7, 5),
           ],
           goal,
           true,
@@ -586,11 +588,11 @@ class _StatsPageState extends State<StatsPage> {
           [
             for (final b in slots)
               switch ([for (final s in inSlot(b)) ?s.duration].where((d) => d > Duration.zero).toList()) {
-                final ds when ds.isNotEmpty => (ds.fold(0, (n, d) => n + d.inMinutes) / ds.length).roundToDouble(),
+                final ds when ds.isNotEmpty => median([for (final d in ds) d.inMinutes.toDouble()]).roundToDouble(),
                 _ => 0.0,
               },
           ],
-          p.avgDuration?.inMinutes.toDouble(),
+          p.typicalDuration?.inMinutes.toDouble(),
           false,
           tr.minutesPerTrainingAvg(per),
         ),

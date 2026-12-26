@@ -1632,7 +1632,7 @@
     }
   },
   "allPairsBalanced": "Alle Muskelpaare ausgewogen",
-  "balanceScaleHint": "Im markierten Bereich ist das Paar ausgewogen. Tippe auf ein Paar für Verlauf und Details.",
+  "balanceScaleHint": "Im markierten Bereich ist das Paar ausgewogen. Zu kurz kommt eine Seite erst, wenn ihr mindestens 10 % und ein Satz pro Woche fehlen. Tippe auf ein Paar für Verlauf und Details.",
   "balanceHistory": "Balanceverlauf",
   "balanceHistoryGuide": "Zielbereich · {range}",
   "balanceHistoryHint": "Jeder Wochenpunkt umfasst die letzten {days} Tage. Tippe auf einen Punkt für das Verhältnis.",
@@ -1970,7 +1970,7 @@
       }
     }
   },
-  "avgDuration": "Ø Dauer",
+  "avgDuration": "Übliche Dauer",
   "volumeVsBefore": "{delta} % zum Zeitraum davor",
   "@volumeVsBefore": {
     "placeholders": {
@@ -1994,7 +1994,7 @@
   "noNewBest": "kein neues Höchstgewicht",
   "week": "Woche",
   "month": "Monat",
-  "trainingsPerWeek": "Trainings pro Woche",
+  "trainingsPerWeek": "Trainingstage pro Woche",
   "lineGoalWeek": "Linie: Ziel {goal}× pro Woche",
   "@lineGoalWeek": {
     "placeholders": {
@@ -2011,7 +2011,7 @@
       }
     }
   },
-  "minutesPerTrainingAvg": "Minuten pro Training, Schnitt je {per} · Linie: Schnitt im Zeitraum",
+  "minutesPerTrainingAvg": "Minuten pro Training, Median je {per} · Linie: Median im Zeitraum",
   "@minutesPerTrainingAvg": {
     "placeholders": {
       "per": {

@@ -1999,7 +1999,7 @@ class L10nEn extends L10n {
 
   @override
   String get balanceScaleHint =>
-      'In the shaded area the pair is balanced. Tap a pair for its history and details.';
+      'In the shaded area the pair is balanced. A side only falls short once it lacks at least 10% and one set a week. Tap a pair for its history and details.';
 
   @override
   String get balanceHistory => 'Balance history';
@@ -2390,7 +2390,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get avgDuration => 'Ø duration';
+  String get avgDuration => 'Usual duration';
 
   @override
   String volumeVsBefore(Object delta) {
@@ -2415,7 +2415,7 @@ class L10nEn extends L10n {
   String get month => 'month';
 
   @override
-  String get trainingsPerWeek => 'Workouts per week';
+  String get trainingsPerWeek => 'Workout days per week';
 
   @override
   String lineGoalWeek(Object goal) {
@@ -2429,7 +2429,7 @@ class L10nEn extends L10n {
 
   @override
   String minutesPerTrainingAvg(Object per) {
-    return 'Minutes per workout, average per $per · line: average in the period';
+    return 'Minutes per workout, median per $per · line: median in the period';
   }
 
   @override

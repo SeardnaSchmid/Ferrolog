@@ -8,17 +8,22 @@ import 'language.dart';
 import 'loading.dart' show BarbellSetup, barbellSetupsFromJson, barbellSetupsToJson, loadableTotals, platesStep;
 import 'pulse_rest.dart';
 import 'rest_learning.dart';
+import 'timing.dart' show median;
 import 'units.dart';
 
 
 DateTime mondayOf(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
 
+/// The days trained on: a training saved in several parts, or two on one day, count once wherever trainings are
+/// counted per week (goal, streak, per-week average).
+Set<DateTime> trainingDays(Iterable<DateTime> dates) => {for (final d in dates) DateTime(d.year, d.month, d.day)};
+
 /// The Mondays of the current streak, newest first: weeks in a row (Monday to Sunday) with at least
-/// [perWeek] trainings. A week that falls short only breaks the streak once it's over, so the current
+/// [perWeek] training days ([trainingDays]). A week that falls short only breaks the streak once it's over, so the current
 /// week may still be below the goal.
 List<DateTime> streakWeeks(Iterable<DateTime> dates, DateTime now, {int perWeek = 1}) {
   final counts = <DateTime, int>{};
-  for (final d in dates) {
+  for (final d in trainingDays(dates)) {
     counts.update(mondayOf(d), (n) => n + 1, ifAbsent: () => 1);
   }
   bool hit(DateTime week) => (counts[week] ?? 0) >= perWeek;
@@ -32,7 +37,7 @@ List<DateTime> streakWeeks(Iterable<DateTime> dates, DateTime now, {int perWeek 
   return streak;
 }
 
-/// The last [weeks] calendar weeks, oldest first: (Monday, trainings, cardio minutes).
+/// The last [weeks] calendar weeks, oldest first: (Monday, training days, cardio minutes).
 List<(DateTime, int, int)> weeklySummary(List<Session> sessions, DateTime now, {int weeks = 10}) {
   if (weeks <= 0) return [];
   final thisWeek = mondayOf(now);
@@ -40,11 +45,14 @@ List<(DateTime, int, int)> weeklySummary(List<Session> sessions, DateTime now, {
     for (var i = weeks - 1; i >= 0; i--)
       DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7 * i): (0, 0),
   };
+  final days = <DateTime>{};
   for (final session in sessions) {
     final week = mondayOf(session.date);
     if (totals[week] case (final count, final minutes)) {
+      final d = session.date;
+      final newDay = days.add(DateTime(d.year, d.month, d.day));
       final cardio = session.exercises.where((e) => e.cardio).fold(0, (n, e) => n + (e.reps.first ?? 0));
-      totals[week] = (count + 1, minutes + cardio);
+      totals[week] = (count + (newDay ? 1 : 0), minutes + cardio);
     }
   }
   return [
@@ -2565,9 +2573,10 @@ double weeksCoveredBy(Iterable<Session> sessions, DateTime now, {int? days}) {
   return max(1.0, days == null ? since : min(since, days / 7));
 }
 
-/// Key figures for the trainings of the last [days] days (null = all): trainings, trainings per week,
-/// weeks covered, total volume and that of the period before (null for all, or nothing then), average
-/// duration and records: of the [lifts] trained with weight in the period, how many got heavier than
+/// Key figures for the trainings of the last [days] days (null = all): trainings, training days per week,
+/// weeks covered, total volume and that of the period before (null for all, or when that one can't be compared: it
+/// began before the very first training or has fewer than half as many training days), the median duration (so one
+/// training saved in parts or left running doesn't move it) and records: of the [lifts] trained with weight in the period, how many got heavier than
 /// ever before ([recordLifts], not counting their first training), and the latest such record. Weeks count
 /// from the very first training if that's later, so a new user isn't averaged down ([weeksCoveredBy]).
 PeriodStats periodStats(List<Session> sessions, DateTime now, {int? days}) {
@@ -2579,6 +2588,10 @@ PeriodStats periodStats(List<Session> sessions, DateTime now, {int? days}) {
   final before = from == null
       ? const <Session>[]
       : [for (final s in sessions) if (!s.date.isAfter(from) && s.date.isAfter(from.subtract(Duration(days: days!)))) s];
+  int daysIn(Iterable<Session> ss) => trainingDays(ss.map((s) => s.date)).length;
+  final comparable = before.isNotEmpty &&
+      sessions.any((s) => !s.date.isAfter(from!.subtract(Duration(days: days!)))) &&
+      daysIn(before) * 2 >= daysIn(inPeriod);
   final best = <String, double>{};
   final lifts = <String>{}, recordLifts = <String>{};
   (String, double, DateTime)? lastRecord;
@@ -2598,13 +2611,13 @@ PeriodStats periodStats(List<Session> sessions, DateTime now, {int? days}) {
   }
   return (
     trainings: inPeriod.length,
-    perWeek: inPeriod.length / weeks,
+    perWeek: daysIn(inPeriod) / weeks,
     weeks: weeks,
     volume: volumeOf(inPeriod),
-    volumeBefore: before.isEmpty ? null : volumeOf(before),
-    avgDuration: durations.isEmpty
+    volumeBefore: comparable ? volumeOf(before) : null,
+    typicalDuration: durations.isEmpty
         ? null
-        : Duration(seconds: durations.fold(0, (n, d) => n + d.inSeconds) ~/ durations.length),
+        : Duration(seconds: median([for (final d in durations) d.inSeconds.toDouble()]).round()),
     lifts: lifts.length,
     recordLifts: recordLifts.length,
     lastRecord: lastRecord,
@@ -2617,7 +2630,7 @@ typedef PeriodStats = ({
   double weeks,
   double volume,
   double? volumeBefore,
-  Duration? avgDuration,
+  Duration? typicalDuration,
   int lifts,
   int recordLifts,
   (String, double, DateTime)? lastRecord,

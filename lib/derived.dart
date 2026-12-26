@@ -9,7 +9,8 @@ import 'timing.dart';
 /// What [derivedStats] contains, for the AI reading the export.
 const derivedFormat = 'derived = statistics FerroLog computed from workouts and sessions at exportedAt; read-only, '
     'recomputed on every export and sync, weights in kg. periods: key figures for the last 30/90/365 days and all '
-    '(perWeek = trainings per week, volume = kg × reps of sets done, volumeBefore = the same span before, recordLifts = lifts '
+    '(perWeek = training days per week, several trainings on one day count once, medianMinutes = median training time, volume = kg × reps of sets done, volumeBefore = the same span before, '
+    'missing unless the whole span lies after the very first training and has at least half as many training days, recordLifts = lifts '
     'whose heaviest set actually done beat every earlier one, an exercise\'s first training sets no record, a tie none, '
     'a skipped heavier set none). lastWeight / bestWeight = heaviest set actually done. Per week everywhere (perWeek, '
     'setsPerMuscleWeek, balance) divides by the weeks of the period (breaks included), or since the very first training '
@@ -31,7 +32,7 @@ const derivedFormat = 'derived = statistics FerroLog computed from workouts and 
     'next = planned weight for next time. setsPerMuscleWeek: done sets per muscle and week, '
     'helpers counting half (10–20 is a common guide for muscle growth). balance: opposing sides, b against a, '
     'by done sets per week (helpers half), with the guide range (training practice, not a medical limit, the user '
-    'can change it) and the side that lags, over the last 28 days (balance28d); strength90d: rows to bench press and '
+    'can change it) and the side that lags (at least 10 % and one set a week below the guide), over the last 28 days (balance28d); strength90d: rows to bench press and '
     'deadlift to squat by 1RM in percent, earliest training of each lift family in the window vs. best of the latest '
     'four trainings per lift, with the strongest estimate counting. findings: what the app shows the user on the home '
     'card "Dein Training" right now, as switched on in the settings (kind action = something to act on, at most one '
@@ -43,7 +44,7 @@ const derivedFormat = 'derived = statistics FerroLog computed from workouts and 
     'work), source = where the statistics show it (view balance with pair, exercise with the dates marked, weeks, history). minutesTypical / secondsSetToSet: median time an exercise took (setup '
     'included, from the set logged before it to its last set) and from one of its sets to the next (rest plus the set), '
     'from per-set timestamps (sessions[].exercises[].doneAt), latest 10 trainings. workoutMinutesEstimated: the app estimate '
-    'per workout. weeks: trainings per calendar week (Monday) against goalPerWeek. rirLast / rirLastDate: the latest '
+    'per workout. weeks: training days per calendar week (Monday) against goalPerWeek. rirLast / rirLastDate: the latest '
     'reps in reserve answered for an exercise (sessions[].exercises[].rir) and when; missing = no recorded answer.';
 
 /// Statistics for the export: the numbers behind the statistics page, balance and the findings,
@@ -60,7 +61,7 @@ Map<String, dynamic> derivedStats(DateTime now) {
       'perWeek': r1(p.perWeek),
       'volume': p.volume.round(),
       if (p.volumeBefore != null) 'volumeBefore': p.volumeBefore!.round(),
-      if (p.avgDuration != null) 'avgMinutes': p.avgDuration!.inMinutes,
+      if (p.typicalDuration != null) 'medianMinutes': p.typicalDuration!.inMinutes,
       'lifts': p.lifts,
       'recordLifts': p.recordLifts,
       if (p.lastRecord case (final name, final kg, final d)?) 'lastRecord': {'exercise': name, 'kg': kg, 'date': day(d)},

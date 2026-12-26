@@ -81,8 +81,8 @@ void main() {
     final b = {for (final x in balances(sessions)) x.pair: x};
     final flat = b[Pair.pushPullFlat]!;
     expect((flat.aValue, flat.bValue, flat.lagging), (9, 3, 'Oberer Rücken'), reason: 'every chest press, rows pull');
-    expect((b[Pair.rearDelts]!.aValue, b[Pair.rearDelts]!.bValue, b[Pair.rearDelts]!.lagging), (4.5, 1.5, 'Hintere Schulter'),
-        reason: 'presses and rows count half for the delts');
+    expect((b[Pair.rearDelts]!.aValue, b[Pair.rearDelts]!.bValue, b[Pair.rearDelts]!.lagging), (4.5, 1.5, null),
+        reason: 'presses and rows count half for the delts; less than a set a week short of 50 %');
     expect((b[Pair.quadsHamstrings]!.aValue, b[Pair.quadsHamstrings]!.bValue), (3.5, 2.5),
         reason: 'helpers count half: squat and deadlift each help the other side');
     expect(b[Pair.quadsHamstrings]!.lagging, isNull, reason: '71 % is above 60 %');
@@ -130,6 +130,17 @@ void main() {
     expect((short.single.$2.round(), short.single.$3.round()), (56, 55));
   });
 
+  test('balance: a side falls behind only a tenth and a set a week below the guide', () {
+    int? lag(double a, double b) => Balance(Pair.pushPullFlat, a, b).laggingSide; // 100–150 %
+    expect(lag(5, 4.75), isNull, reason: '20 against 19 sets in four weeks');
+    expect(lag(5, 4.1), isNull, reason: 'less than a set a week short');
+    expect(lag(5, 4), 1);
+    expect(lag(15, 13.6), isNull, reason: 'more than a set, less than a tenth');
+    expect(lag(15, 13), 1);
+    expect(lag(10, 16), isNull);
+    expect(lag(10, 17), 0);
+  });
+
   test('balance guides have two inclusive limits and upgrade older minimum-only guides', () async {
     expect(Pair.values.every((pair) => pair.high.isFinite && pair.low < pair.high), isTrue);
     final pair = Pair.rotators;
@@ -164,7 +175,7 @@ void main() {
       balanceHistory(Pair.pushPullFlat, sessions, ago(70), now).map((point) => MapEntry(point.$1, point.$2)),
     );
     expect(history.keys, [for (var days = 70; days >= 0; days -= 7) ago(days)]);
-    expect(history[ago(70)]!.laggingSide, 0, reason: 'only upper back trained');
+    expect(history[ago(70)]!.laggingSide, isNull, reason: 'only upper back, but three sets in four weeks are too few');
     expect(history[ago(42)], isNull, reason: 'exactly 28 days back is outside the window');
     expect(history[ago(14)]!.ratio, 1);
     expect(history[ago(14)]!.laggingSide, isNull);
@@ -209,7 +220,7 @@ void main() {
       balanceHistory(Pair.pushPullFlat, sessions, ago(70), now).map((point) => MapEntry(point.$1, point.$2)),
     );
     expect(history.keys, [for (var days = 70; days >= 0; days -= 7) ago(days)]);
-    expect(history[ago(70)]!.laggingSide, 0, reason: 'only upper back trained');
+    expect(history[ago(70)]!.laggingSide, isNull, reason: 'only upper back, but three sets in four weeks are too few');
     expect(history[ago(42)], isNull, reason: 'exactly 28 days back is outside the window');
     expect(history[ago(14)]!.ratio, 1);
     expect(history[ago(14)]!.laggingSide, isNull);
