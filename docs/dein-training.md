@@ -25,10 +25,10 @@ eine Empfehlung geben und zeigen, woher sie es weiß.
 | Q8 | Positive Befunde | Gelten bis zum nächsten Training. |
 | Q9 | Nichts gefunden | Eine Zeile „Alles im Lot · Statistik ansehen“. |
 | Q10 | Tippen | Handlungsbedarf öffnet das Sheet, Positives springt direkt in die Statistik. |
-| Q11 | Knöpfe je Typ | Balance: Vorziehen / −1 Satz. Ausgelassen: Vorziehen. Plateau: kein Knopf (Erklärung, Deload-Status, Link in den Editor). Wochenziel: kein Knopf. |
+| Q11 | Knöpfe je Typ | Balance: −1 Satz. Ausgelassen: Vorziehen, nur wenn sie in genau einem Workout mindestens 2× fehlte und dort hinter Zusatzübungen steht. Hauptübungen rücken hinter die Hauptübungen davor, Zusatzübungen hinter alle. Plateau: kein Knopf (Erklärung, Deload-Status, Link in den Editor). Wochenziel: kein Knopf. |
 | Q12 | Linkziele | Balance → Balance-Karte mit Paar. Plateau, Rekord, Fortschritt, Ausgelassen → Übungsdetail mit markierten Trainings. Wochenziel → Wochengrafik. Meilenstein, Rekordmonat → Verlauf. |
-| Q13 | Ausgelassen ab wann | Mindestens 2× komplett ausgelassen in 4 Wochen. |
-| Q14 | Ausgelassen + Balance | Nur „Ausgelassen“ (Ursache schlägt Folge); das Sheet nennt die Folge und verlinkt die Balance. |
+| Q13 | Ausgelassen ab wann | Mindestens 2× in 4 Wochen keine Sätze geloggt, neutral so formuliert ([Issue 16](https://github.com/SeardnaSchmid/Ferrolog/issues/16)). Nicht gezählt: Einträge ganz ohne Kraftsätze; und wenn ein anderer Eintrag desselben Workouts am selben Tag die Übung hat, kurze Einträge (weniger als die Hälfte der Übungen) und solche, die keine geloggte Übung mit ihm teilen (ein Training auf zwei Einträge verteilt). |
+| Q14 | Ausgelassen + Balance | Getrennte Befunde, „keine Sätze geloggt“ geht vor. Das Sheet behauptet keine Folge für die Balance und verlinkt den Verlauf der Übung. |
 | Q15 | Rangfolge Handlungsbedarf | Wochenziel > Ausgelassen > Balance > Plateau; innerhalb eines Typs der stärkste Ausschlag. |
 | Q16 | Wochenpause gilt für | Ausgelassen, Balance, Plateau gemeinsam; Wochenziel und Positives ausgenommen. |
 | Q17 | Einstellungen | Zwei Schalter: „Hinweise zum Training“ (`home.tasks`) und „Erfolge“ (`home.insights`). |
@@ -38,7 +38,6 @@ eine Empfehlung geben und zeigen, woher sie es weiß.
 Spätere Präzisierungen beim Bauen:
 
 - Ein Plateau braucht einen verfehlten oder leichter gemachten Satz; ohne eingeschaltete Steigerung kein Plateau. Gezählt werden nur Wiederholungen mit vollem Gewicht.
-- Erklärt ein Auslassen eine Balance-Lücke, führt der Link zur Balance-Karte, sonst zum Übungsdetail.
 - Balance-Beleg: Prozent zuerst, dann die Muskelgruppen („60 % · Schultern 7,5 : Latissimus 4,5 Sätze/Woche“); die Übungsnamen stehen im „Warum“.
 - Die Balance im Befund rechnet über dieselben 30 Tage und Wochen wie die Statistik, damit die Zahlen dort übereinstimmen. „Ausgelassen“ bleibt bei 4 Wochen.
 
@@ -57,7 +56,7 @@ Spätere Präzisierungen beim Bauen:
 
 - `statsFocus` in `stats.dart`: Ziel für den nächsten Aufruf des Statistik-Tabs, wird einmal verbraucht.
 - Statistik-Tab: Zeitraum 30 Tage (ohne die gespeicherte Wahl zu ändern), scrollt seitenweise, bis die Karte gebaut ist, dann `ensureVisible`; Karte 4 s umrandet, Balance-Paar getönt.
-- `ExerciseStats(name, marked: …)`: markierte Trainings getönt; Trainings ohne Satz der Übung als „Ausgelassen am …“ oben; Zeitraum weit genug für alle markierten.
+- `ExerciseStats(name, marked: …)`: markierte Trainings getönt; Trainings ohne Satz der Übung als „Keine Sätze geloggt am …“ oben; Zeitraum weit genug für alle markierten.
 - Verlauf (Meilenstein, Rekordmonat): öffnet nur den Tab, ohne Markierung.
 - Gefunden beim Testen: Die Statistik-Liste baut Karten außerhalb des Bildschirms nicht; ohne das schrittweise Scrollen sprang der Link ins Leere.
 
