@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ferrolog/live_logging.dart';
+import 'package:ferrolog/loading.dart';
 import 'package:ferrolog/main.dart';
 import 'package:ferrolog/model.dart';
 import 'package:ferrolog/session.dart';
@@ -843,6 +844,48 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('a hold completing automatically closes Undo before starting its own rest', (tester) async {
+      int? originalLeadIn;
+      try {
+        originalLeadIn = prefs.getInt('timed.leadIn');
+      } on Error {
+        SharedPreferences.setMockInitialValues({});
+        prefs = await SharedPreferences.getInstance();
+        unit.value = WeightUnit.kg;
+        store = await Store.open();
+      }
+      addTearDown(() => originalLeadIn == null
+          ? prefs.remove('timed.leadIn')
+          : prefs.setInt('timed.leadIn', originalLeadIn));
+      await prefs.setInt('timed.leadIn', 0);
+      final w = Workout(name: 'Undo during a hold', exercises: [
+        Exercise(name: 'Farmers Walk', weight: 24, sets: 2, reps: 1, restSeconds: 45, timed: true),
+        Exercise(name: 'Bankdrücken', weight: 60, sets: 2, reps: 5, restSeconds: 90),
+      ]);
+      await store.saveWorkout(w);
+      final s = Session.start(w);
+      final [hold, bench] = s.exercises;
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+
+      await tester.tap(find.text('–/1 s', findRichText: true).first);
+      await tester.pump();
+      await tester.tap(find.text('–/5', findRichText: true).first);
+      await tester.pump();
+      expect(find.byKey(const Key('undoBar')), findsOneWidget);
+      expect((hold.reps.first, bench.reps.first, s.restSeconds), (null, 5, 90));
+
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 1100)));
+      await tester.pump(const Duration(seconds: 1));
+      expect((hold.reps.first, bench.reps.first, s.restSeconds), (1, 5, 45));
+      expect(s.restStartedAt, isNotNull);
+      expect(find.byKey(const Key('undoBar')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('the previous result shows on the card, opens to its sets, and is built once, not per tick', (tester) async {
       final w = Workout(name: 'Last', exercises: [Exercise(name: 'Schulterdrücken', weight: 40, sets: 3, reps: 5)]);
       await store.saveWorkout(w);
@@ -907,6 +950,40 @@ void main() {
       expect((jsonEncode(w.toJson()), jsonEncode(s.toJson())), (plan, active), reason: 'trying a reserve writes nothing');
       expect(s.exercises.single.rir, isNull);
       await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('keeping the equipment plan removes the cached hint immediately', (tester) async {
+      final w = Workout(name: 'Equipment hint', exercises: [
+        Exercise(
+          name: 'Kniebeuge', weight: 80, sets: 3, reps: 5, loadStep: 3,
+          barbellSetups: {WeightUnit.kg: BarbellSetup(20, [1.25])},
+        ),
+      ]);
+      await store.saveWorkout(w);
+      final s = Session.start(w);
+      await store.saveActive(s);
+      tester.view.physicalSize = const Size(500, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
+      final line = find.byKey(const Key('next:Kniebeuge'));
+      final marker = find.descendant(of: line, matching: find.byIcon(Icons.fitness_center));
+      expect(marker, findsOneWidget);
+      await tester.tap(line);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ausrüstung prüfen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Schritt 2,5 kg nutzen'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Andere Workouts nutzen ihren eigenen Scheiben-Schritt'), findsOneWidget);
+      await tester.tap(find.text('Abbrechen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Plan so lassen'));
+      await tester.pumpAndSettle();
+      expect(marker, findsNothing);
+      expect(w.exercises.single.loadStep, 3, reason: 'dismissal never changes the plan');
+      await tester.pumpWidget(const SizedBox());
+      await prefs.remove('stepHint.kept');
     });
   });
 }

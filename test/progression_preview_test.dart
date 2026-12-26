@@ -90,6 +90,19 @@ void main() {
     });
   });
 
+  test('estimated load compares the limiting set with its own next weight and reps', () async {
+    final w = await open([
+      Exercise(name: 'Bankdrücken', weight: 80, sets: 2, reps: 5, setWeights: [80, 40],
+          setReps: [5, 8], auto: true, loadStep: 2.5),
+    ]);
+    final s = running(w, [[7, 10]], rir: [2]);
+    final p = st.previewProgression(s, s.exercises.single)!;
+    expect(p.decision.outcome, Progression.up);
+    expect(estimateLabel(p), 'Geschätzte Last für 8 Wdh.: 44,21 kg · 42,5 kg passt');
+    await st.finishSession(s);
+    expect(w.exercises.single.weights, [82.5, 42.5]);
+  });
+
   test('13.4 a third miss previewed 100 times changes nothing; finishing deloads once', () async {
     final w = await open([Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, auto: true, fails: 2, loadStep: 2.5)
       ..state = AutoState(bridgeFrom: 5)]);

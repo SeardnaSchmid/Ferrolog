@@ -187,9 +187,13 @@ String? estimateLabel(ProgressionPreview p) {
   if (!e.auto || e.timed || rir == null || rir == 0 || log.assisted || log.incomplete) return null;
   if (d.outcome != Progression.up && d.outcome != Progression.stepTooLarge && d.outcome != Progression.bridge) return null;
   if (!log.weights.every((w) => w > 0)) return null;
-  final est = e.supportedLoads(log, rir).reduce(min);
-  final goal = e.state?.bridgeFrom ?? e.reps;
-  final next = log.weights.reduce(max) + d.step;
+  final estimates = e.supportedLoads(log, rir);
+  double nextLoad(int i) => log.weights[i] + d.step;
+  double headroom(int i) => min(1000, estimates[i]) - nextLoad(i);
+  final limiting = estimates.indexed.map((entry) => entry.$1).reduce((a, b) => headroom(a) <= headroom(b) ? a : b);
+  final est = min(1000.0, estimates[limiting]);
+  final goal = e.repsPerSet[limiting] - (e.reps - (e.state?.bridgeFrom ?? e.reps));
+  final next = nextLoad(limiting);
   final rounded = (est * 100).round() / 100;
   return next <= est + 1e-8
       ? tr.nextEstimateFits(goal, weightLabel(rounded), weightLabel(next))

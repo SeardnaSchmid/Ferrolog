@@ -661,6 +661,9 @@ class _SessionPageState extends State<SessionPage> {
   /// Ends the hold: the seconds held (up to the top of the range) are the set's result, then the rest
   /// runs. During the lead-in nothing is logged.
   void endHold() {
+    // When this earns a rest (automatically or manually), an older Undo must
+    // not overwrite it. Callers already wrap ending the hold in setState.
+    undoSteps.clear();
     final h = hold!;
     hold = null;
     h.log.startedAt = null;
@@ -1458,13 +1461,16 @@ class _SessionPageState extends State<SessionPage> {
         ),
       );
 
-  void openNext(ExerciseLog log, NextTarget n) => showNextTargetSheet(
-        context,
-        session: s,
-        log: log,
-        next: n,
-        onUsePlatesStep: () => usePlatesStep(log),
-      );
+  Future<void> openNext(ExerciseLog log, NextTarget n) async {
+    final kept = await showNextTargetSheet(
+      context,
+      session: s,
+      log: log,
+      next: n,
+      onUsePlatesStep: () => usePlatesStep(log),
+    );
+    if (kept == true && mounted) setState(() => _next.remove(log));
+  }
 
   /// One exercise as a card; the current one outlined and tinted like the running training on the overview.
   /// A done one folds to its name and result ([folded]); the next one is named.

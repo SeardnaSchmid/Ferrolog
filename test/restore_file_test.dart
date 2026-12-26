@@ -113,6 +113,23 @@ void main() {
       expect(sync.conflict.value, isFalse);
     });
 
+    testWidgets('a parsed backup with mismatched set lengths cannot replace data', (tester) async {
+      await setUpData(tester);
+      final before = prefs.getString('ferrolog');
+      for (final field in ['weights', 'targets', 'doneAt']) {
+        final candidate = jsonDecode(backup()) as Map<String, dynamic>;
+        final sessions = candidate['sessions'] as List<dynamic>;
+        final first = sessions.first as Map<String, dynamic>;
+        final exercises = first['exercises'] as List<dynamic>;
+        (exercises.first as Map<String, dynamic>)[field] = [];
+        await restore(tester, jsonEncode(candidate));
+        expect(find.byType(RestoreDialog), findsNothing, reason: field);
+        expect(prefs.getString('ferrolog'), before);
+        expect(store.sessions.single.id, 'mine');
+      }
+      expect(puts, isEmpty);
+    });
+
     testWidgets('not while a training runs', (tester) async {
       await setUpData(tester);
       await store.saveActive(Session.start(store.workouts.first));

@@ -53,7 +53,9 @@ class GitHubSync {
   /// After a restore from a file: pushes wait, also across restarts, until the user picks which side
   /// counts (restore from GitHub or overwrite it).
   Future<void> hold() async {
-    await _prefs.setBool('sync.hold', true);
+    if (!await _prefs.setBool('sync.hold', true)) {
+      throw StateError('Storage did not save the sync hold');
+    }
     conflict.value = true;
   }
 

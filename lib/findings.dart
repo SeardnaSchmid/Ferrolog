@@ -359,7 +359,11 @@ List<Finding> _plateaus(List<Session> sessions, List<Workout> workouts) {
           ? tr.plateauDeloadAfter(e.failsToDeload, e.fails)
           : tr.plateauDeloadOff;
       final outcomes = [for (final (_, l) in stuck.take(3)) l.decision?.outcome ?? l.progression];
-      final step = [for (final (_, l) in stuck.take(3)) if (l.decision?.outcome == Progression.stepTooLarge) l.decision!.step];
+      final heldByStep = outcomes.where((o) => o == Progression.stepTooLarge).length;
+      final steps = [
+        for (final (_, l) in stuck.take(3))
+          if (l.decision?.outcome == Progression.stepTooLarge) l.decision!.step,
+      ];
       final missed = stuck.take(3).where((x) => !x.$2.succeeded || x.$2.weights.any((kg) => kg < at)).length;
       result.add(Finding('plateau:${e.name}', FindingType.plateau,
           cause == PlateauCause.increaseOff ? tr.plateauTitleOff(e.name, weightLabel(at)) : tr.plateauTitle(e.name, weightLabel(at)),
@@ -367,7 +371,9 @@ List<Finding> _plateaus(List<Session> sessions, List<Workout> workouts) {
           why: [
             for (final (d, l) in last3) '${_date(d)}: ${sets(l)}',
             switch (cause) {
-              PlateauCause.loadStep => tr.plateauCauseStep(step.length, weightLabel(step.first)),
+              PlateauCause.loadStep => steps.length == heldByStep && steps.toSet().length == 1
+                  ? tr.plateauCauseStep(heldByStep, weightLabel(steps.first))
+                  : tr.plateauCauseStepUnknown(heldByStep),
               PlateauCause.reserveMissing =>
                 tr.plateauCauseReserve(outcomes.where((o) => o == Progression.reserveNeeded).length),
               PlateauCause.increaseOff => tr.plateauCauseOff,

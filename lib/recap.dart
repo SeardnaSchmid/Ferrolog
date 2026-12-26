@@ -44,7 +44,7 @@ class _RecapPageState extends State<RecapPage> {
   final expanded = <String>{};
 
   /// Exercises whose missing reserve was left unanswered here.
-  final rirLeftOpen = <String>{};
+  final rirLeftOpen = <int>{};
 
   @override
   void initState() {
@@ -490,17 +490,17 @@ class _RecapPageState extends State<RecapPage> {
             actions: const [],
           ),
           // The auto mode held for want of a reserve: it can be given here, never guessed.
-          for (final l in s.exercises)
+          for (final (i, l) in s.exercises.indexed)
             if (l.rir == null &&
                 rirEligible(l) &&
                 (l.decision?.outcome ?? l.progression) == Progression.reserveNeeded &&
-                !rirLeftOpen.contains(l.name)) ...[
+                !rirLeftOpen.contains(i)) ...[
               const SizedBox(height: 5),
               _RirRecovery(
-                key: ValueKey('rir:${s.id}:${l.name}'),
+                key: ValueKey('rir:${s.id}:$i'),
                 session: s,
-                name: l.name,
-                onLeaveOpen: () => setState(() => rirLeftOpen.add(l.name)),
+                index: i,
+                onLeaveOpen: () => setState(() => rirLeftOpen.add(i)),
                 onSaved: () => setState(() => s = store.sessions.where((x) => x.id == s.id).firstOrNull ?? s),
               ),
             ],
@@ -614,16 +614,18 @@ class _RecapPageState extends State<RecapPage> {
   }
 }
 
-/// Asks after the fact how many reps were left after [name]'s last set, where the auto mode held for want of
+/// Asks after the fact how many reps were left after the exercise's last set, where the auto mode held for want of
 /// an answer: 0 to 4+, or left open. A choice is staged with what it would make of the plan, and saved only
 /// on "Apply". For the newest training of its workout, whose plan of this exercise is still as it left it, that
 /// exercise's progression is redone once from the plan before it, nothing else ([Store.replanExercise]); else only
 /// the history changes, and it says so.
 class _RirRecovery extends StatefulWidget {
   final Session session;
-  final String name;
+  final int index;
   final VoidCallback onLeaveOpen, onSaved;
-  const _RirRecovery({super.key, required this.session, required this.name, required this.onLeaveOpen, required this.onSaved});
+  const _RirRecovery({super.key, required this.session, required this.index, required this.onLeaveOpen, required this.onSaved});
+
+  String get name => session.exercises[index].name;
 
   @override
   State<_RirRecovery> createState() => _RirRecoveryState();
@@ -648,12 +650,12 @@ class _RirRecoveryState extends State<_RirRecovery> {
 
   void choose(int? n) {
     final s = stored;
-    if (n == null || s == null) {
+    if (n == null || s == null || s.exercises.elementAtOrNull(widget.index)?.name != widget.name) {
       setState(clear);
       return;
     }
     final edited = s.copy();
-    edited.exercises.firstWhere((l) => l.name == widget.name).rir = n;
+    edited.exercises[widget.index].rir = n;
     final replan = store.planAsLeftBy(s, only: widget.name);
     setState(() {
       choice = n;
@@ -666,7 +668,7 @@ class _RirRecoveryState extends State<_RirRecovery> {
     final d = draft, s = stored;
     if (busy || d == null) return;
     // Taps twice, a retry or a view behind the stored training: only once, and only on what was previewed.
-    if (s == null || jsonEncode(s.toJson()) != base || s.exercises.firstWhere((l) => l.name == widget.name).rir != null) {
+    if (s == null || jsonEncode(s.toJson()) != base || s.exercises[widget.index].rir != null) {
       setState(clear);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.rirRecoverStale)));
       return;
@@ -684,7 +686,7 @@ class _RirRecoveryState extends State<_RirRecovery> {
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final small = TextStyle(fontSize: 12, color: c.onSurfaceVariant);
-    final log = widget.session.exercises.firstWhere((l) => l.name == widget.name);
+    final log = widget.session.exercises[widget.index];
     final d = draft;
     final before = log.decision?.after;
     return Card(

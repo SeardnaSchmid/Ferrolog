@@ -207,6 +207,17 @@ void main() {
       expect(f.why, isNot(contains('Deload')), reason: 'nothing about deloads or fatigue');
     });
 
+    test('old load-step outcomes without a decision do not invent the step or crash', () {
+      final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, auto: true)]);
+      final old = held(w, null);
+      for (final s in old) {
+        s.exercises.single.progression = Progression.stepTooLarge;
+      }
+      final f = plateau(old, w)!;
+      expect(f.why, contains('3 von 3 Mal gehalten, weil der nächste Schritt größer war'));
+      expect(f.advice, startsWith('Prüfe Schritt und Scheiben'));
+    });
+
     test('the reserve left open in the auto mode', () {
       final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, auto: true)]);
       final f = plateau(held(w, Progression.reserveNeeded), w)!;
