@@ -4,6 +4,7 @@ import 'language.dart';
 import 'main.dart' show dateLabel;
 import 'model.dart';
 import 'pulse_chart.dart' show pulseGap;
+import 'pulse_quality.dart';
 import 'rest_learning.dart' show Preload, preloadOf;
 import 'timing.dart';
 import 'units.dart';
@@ -78,7 +79,7 @@ Map<ExerciseLog, List<int?>> setPulses(Session s) {
   ];
   // Samples per window, dropped where windows of two exercises overlap.
   final inWindow = [for (final _ in spans) <(int, int)>[]];
-  for (final p in s.pulse) {
+  for (final p in surePulse(s.pulse)) {
     final t = p.$1.toDouble();
     final hits = [for (final (i, w) in spans.indexed) if (t >= w.start && t <= w.end) i];
     if (hits.map((i) => spans[i].log).toSet().length != 1) continue;

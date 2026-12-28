@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'language.dart';
 import 'loading.dart' 
     show BarbellSetup, barbellSetupsFromJson, barbellSetupsToJson, cleanLoads, lighterLoad, loadableTotals, nextLoad, platesStep;
+import 'pulse_quality.dart';
 import 'pulse_rest.dart';
 import 'rest_learning.dart';
 import 'timing.dart' show median;
@@ -1403,6 +1404,10 @@ class Session {
   /// [pulseSampleSeconds]. Gaps where the sensor had no signal stay gaps. Empty without a sensor.
   List<(int, int)> pulse;
 
+  /// The sensors [pulse] came from, each with the second it took over: its name (empty if it sent none)
+  /// and the end of its Bluetooth address, enough to tell two of the same kind apart.
+  List<({int at, String name, String id})> pulseSensors;
+
   /// The plan of each exercise just before this training's progression, by name, so editing or deleting
   /// the training can undo and redo it. Only on the newest training of a workout (an older one's plan has
   /// moved on since); null on trainings from before this was recorded. Stored, not exported.
@@ -1425,9 +1430,11 @@ class Session {
     this.restPausedAt,
     this.planBefore,
     List<(int, int)>? pulse,
+    List<({int at, String name, String id})>? pulseSensors,
   })  : id = id ?? newId(),
         tags = tags ?? [],
         pulse = pulse ?? [],
+        pulseSensors = pulseSensors ?? [],
         date = date ?? DateTime.now();
 
   int get setsDone => exercises.fold(0, (n, e) => n + e.setsDone);
@@ -1490,6 +1497,7 @@ class Session {
               key: {'weight': value.weight, 'setWeights': ?value.setWeights, 'fails': value.fails, 'auto': ?value.auto, 'learned': ?value.rests},
           },
         if (pulse.isNotEmpty) 'pulse': [for (final (t, bpm) in pulse) [t, bpm]],
+        if (pulseSensors.isNotEmpty) 'pulseSensors': [for (final p in pulseSensors) {'at': p.at, 'name': p.name, 'id': p.id}],
         'exercises': exercises.map((e) => e.toJson()).toList(),
       };
 
@@ -1500,6 +1508,15 @@ class Session {
     if (t < 0 || (pulse.isNotEmpty && t - pulse.last.$1 < pulseSampleSeconds)) return false;
     pulse.add((t, bpm));
     return true;
+  }
+
+  /// Notes that the readings from [now] on come from the sensor [deviceId], unless they already do.
+  void recordPulseSensor(String name, String deviceId, DateTime now) {
+    final id = deviceId.length > 5 ? deviceId.substring(deviceId.length - 5) : deviceId;
+    final t = now.difference(date).inSeconds;
+    final last = pulseSensors.lastOrNull;
+    if (t < 0 || (last != null && last.id == id && last.name == name)) return;
+    pulseSensors.add((at: t, name: name, id: id));
   }
 
   factory Session.fromJson(Map<String, dynamic> j) => Session(
@@ -1530,6 +1547,10 @@ class Session {
           _ => null,
         },
         pulse: [for (final p in j['pulse'] ?? const []) ((p[0] as num).toInt(), (p[1] as num).toInt())],
+        pulseSensors: [
+          for (final p in j['pulseSensors'] ?? const [])
+            (at: (p['at'] as num).toInt(), name: p['name'] as String? ?? '', id: p['id'] as String? ?? ''),
+        ],
         exercises: [for (final e in j['exercises']) ExerciseLog.fromJson(e)],
       );
 }
@@ -1786,6 +1807,9 @@ class Store extends ChangeNotifier {
             'exercises[].doneAt = when each set was logged (null = not done or not recorded); date = start of the training. '
             'pulse = heart rate from a Bluetooth sensor while training, [seconds since date, bpm] about every '
             '$pulseSampleSeconds s, gaps = no signal; absent without a sensor. '
+            'pulseUnsure = stretches of pulse [first second, last second] that look like a measuring error (a sudden '
+            'fall no heart makes), leave them out. pulseSensors = the sensors it came from: "at" = second it took over, '
+            '"name", "id" = end of its Bluetooth address. '
             'exercises[].weightOverride = a weight was changed in the training for today only: the plan was held '
             '(outcome "override", no step, misses, fails and rep bridges unchanged). exercises[].planWeights = the plan\'s set '
             'weights as the user changed them on purpose in the training, applied to this workout only when it was finished '
@@ -1809,8 +1833,10 @@ class Store extends ChangeNotifier {
   /// first instead of finding them after hundreds of sessions.
   String exportJson() {
     final data = toJson();
-    for (final s in data['sessions']) {
+    for (final (i, s) in (data['sessions'] as List).indexed) {
       s.remove('planBefore'); // undo state of the app, not training data
+      final unsure = unsurePulseRanges(sessions[i].pulse);
+      if (unsure.isNotEmpty) s['pulseUnsure'] = [for (final (from, to) in unsure) [from, to]];
     }
     final j = {for (final k in const ['app', 'version', 'exportedAt', 'units']) k: data.remove(k)};
     if (exportExtras case final extras?) {

@@ -319,18 +319,23 @@ void main() {
     expect(find.byType(EditWorkout), findsOneWidget);
     sensor.available = false;
     sensor.loseLink();
-    await wait(29);
-    expect(sensor.connectionAttempts, 1, reason: 'retry is throttled');
+    expect(sensor.connectionAttempts, 1);
     await wait(1);
     expect(sensor.connectionAttempts, 2, reason: 'first retry fails');
     expect(sensor.device, isNull);
+    await wait(1);
+    expect(sensor.connectionAttempts, 2, reason: 'retries back off');
 
     sensor.available = true;
-    await wait(30);
+    await wait(1);
     expect(sensor.connectionAttempts, 3);
+    await wait(2);
     expect(sensor.device, same(strap));
     sensor.emit(112);
     expect(session.pulse.map((sample) => sample.$2), [120, 112]);
+    expect(session.pulseSensors, [
+      (at: 0, name: 'Test strap', id: 'strap'),
+    ], reason: 'the same sensor after a reconnect is noted once');
 
     final picker = recorder.beginSensorPick(session)!;
     sensor.loseLink();
@@ -360,5 +365,48 @@ void main() {
     await store.saveActive(null);
     await wait(30);
     expect(sensor.connectionAttempts, 6, reason: 'session ended before retry');
+  });
+
+  testWidgets('retries get rarer without a reading and start over after one', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final session = Session.start(Workout(name: 'Pull'));
+    await store.saveActive(session);
+    final sensor = FakePulseMonitor()..available = false;
+    final strap = BleDevice(deviceId: 'test-strap', name: 'Test strap');
+    var now = session.date;
+    final recorder = TrainingPulse(
+      store,
+      monitor: sensor,
+      now: () => now,
+      lastSensor: () => strap,
+    );
+    addTearDown(sensor.dispose);
+    Future<void> wait(int seconds) async {
+      now = now.add(Duration(seconds: seconds));
+      await tester.pump(Duration(seconds: seconds));
+    }
+
+    recorder.follow(session);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(sensor.connectionAttempts, 1, reason: 'at once');
+    var attempts = 1;
+    for (final delay in [2, 4, 8, 15, 15]) {
+      await wait(delay - 1);
+      expect(sensor.connectionAttempts, attempts, reason: 'not before $delay s');
+      await wait(1);
+      expect(sensor.connectionAttempts, ++attempts);
+    }
+
+    sensor.available = true;
+    await wait(15);
+    expect(sensor.device, same(strap));
+    sensor.emit(120);
+    await wait(60);
+    sensor.loseLink();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(sensor.connectionAttempts, attempts + 2, reason: 'at once again');
+    await store.saveActive(null);
   });
 }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'model.dart';
 import 'pulse_chart.dart' show pulseGap;
 import 'pulse_compare.dart' show pulseTail;
+import 'pulse_quality.dart';
 import 'timing.dart' show median, setWorkSeconds;
 
 /// Time is in seconds relative to the session. A missing stamp still leaves a completed set row.
@@ -245,7 +246,7 @@ bool _covered(List<(int, int)> samples, double from, double through) {
 /// timestamps in older imports as ambiguous rather than counting them as independent measurements.
 List<(int, int)> pulseReactionSamples(Session session) {
   final samples = [
-    for (final p in session.pulse)
+    for (final p in surePulse(session.pulse))
       if (p.$1 >= 0 && p.$2 > 0) p,
   ]..sort((a, b) => a.$1.compareTo(b.$1));
   return [

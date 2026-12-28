@@ -1520,6 +1520,9 @@
   "pulseScanFailed": "Bluetooth-Suche fehlgeschlagen. Prüfe Bluetooth und die App-Berechtigungen.",
   "pulseConnectFailed": "Verbindung zum Pulssensor fehlgeschlagen.",
   "pulseNoSignal": "Puls: kein Signal",
+  "pulseUnnamed": "Unbenannter Sensor",
+  "pulseLastUsed": "Zuletzt verbunden",
+  "pulseUnsure": "unsicher · Sitz prüfen",
   "livePulse": "{bpm} bpm",
   "@livePulse": {
     "placeholders": {
@@ -2448,6 +2451,15 @@
       },
       "bpm": {
         "type": "int"
+      }
+    }
+  },
+  "recapPulseUnsure": "Grau: Plötzlicher Abfall, vermutlich ein Messfehler. Zählt nicht mit.",
+  "recapPulseSensor": "Sensor: {sensors}",
+  "@recapPulseSensor": {
+    "placeholders": {
+      "sensors": {
+        "type": "String"
       }
     }
   },

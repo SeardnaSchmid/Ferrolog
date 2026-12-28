@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -24,7 +25,10 @@ class TrainingPulse {
   Object? _picker;
   Future<bool>? _connectionAttempt;
   bool _autoConnect = true;
-  DateTime? _lastAttempt;
+  DateTime? _attemptEnded;
+
+  /// Attempts since the last reading.
+  int _attempts = 0;
 
   TrainingPulse(
     this.store, {
@@ -47,7 +51,8 @@ class TrainingPulse {
     if (_session != null) _stop();
     _session = session;
     _autoConnect = true;
-    _lastAttempt = null;
+    _attemptEnded = null;
+    _attempts = 0;
     store.addListener(_activeChanged);
     monitor.addListener(_readingChanged);
     _lifecycle = AppLifecycleListener(onResume: _resumeBackgroundPulse);
@@ -79,12 +84,18 @@ class TrainingPulse {
   void _readingChanged() {
     final session = _session;
     if (session == null || store.active != session) return;
+    if (monitor.bpm != null) _attempts = 0;
     _scheduleReconnect();
     _refreshBackgroundPulse();
     if (_simulated()) return;
     final bpm = monitor.bpm;
     final now = _now();
-    if (bpm != null) unawaited(store.recordActivePulse(session, bpm, now));
+    if (bpm != null) {
+      if (monitor.device case final device?) {
+        session.recordPulseSensor(device.name ?? '', device.deviceId, now);
+      }
+      unawaited(store.recordActivePulse(session, bpm, now));
+    }
     refreshRecovery(session, now: now, bpm: bpm);
   }
 
@@ -109,7 +120,9 @@ class TrainingPulse {
     _scheduleReconnect();
   }
 
-  static const _retryInterval = Duration(seconds: 30);
+  /// Seconds between two attempts, by how many went without a reading: a lost strap is often back at
+  /// once, one out of range or switched off shouldn't cost the battery.
+  static const _retryDelays = [1, 2, 4, 8, 15];
 
   void _cancelRetry() {
     _retry?.cancel();
@@ -134,12 +147,14 @@ class TrainingPulse {
       return;
     }
     if (_retry != null || _lastSensor() == null) return;
-    final elapsed = _lastAttempt == null
-        ? _retryInterval
-        : _now().difference(_lastAttempt!);
-    final delay = elapsed < _retryInterval
-        ? _retryInterval - elapsed
-        : Duration.zero;
+    final pause = Duration(
+      seconds: _retryDelays[min(_attempts, _retryDelays.length - 1)],
+    );
+    final elapsed = switch (_attemptEnded) {
+      final ended? => _now().difference(ended),
+      null => pause,
+    };
+    final delay = elapsed < pause ? pause - elapsed : Duration.zero;
     _retry = Timer(delay, () {
       _retry = null;
       if (!_canReconnect) return;
@@ -153,7 +168,6 @@ class TrainingPulse {
       }
       final sensor = _lastSensor();
       if (sensor == null) return;
-      _lastAttempt = _now();
       unawaited(_connect(sensor, background: true));
     });
   }
@@ -164,12 +178,14 @@ class TrainingPulse {
     // Request Android's service before waiting for BLE discovery and
     // subscription. The Activity can move to the background during those calls.
     _setBackgroundPulse(true);
+    _attempts++;
     final attempt = monitor.connect(sensor, background: background);
     _connectionAttempt = attempt;
     try {
       return await attempt;
     } finally {
       _connectionAttempt = null;
+      if (_session == session) _attemptEnded = _now();
       if (_session == session && !alreadyRequested && monitor.device == null) {
         _setBackgroundPulse(false);
       }

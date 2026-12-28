@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'language.dart';
 import 'edit.dart' show clock;
 import 'pulse_chart.dart' show pulseGap;
+import 'pulse_quality.dart';
 import 'stats_colors.dart';
 
 /// The running rest on the live chart, all in seconds since the training started: the set before it
@@ -104,6 +105,9 @@ class PulsePanel extends StatelessWidget {
   /// Under the heart rate: e.g. waiting for the pulse to come down.
   final String? hint;
 
+  /// The connected sensor's name, under the heart rate while there's nothing more important to say.
+  final String? sensor;
+
   /// Heart rate so far, [seconds since the training started, bpm].
   final List<(int, int)> samples;
   final int now;
@@ -126,6 +130,7 @@ class PulsePanel extends StatelessWidget {
     this.onTimeTap,
     required this.buttons,
     this.hint,
+    this.sensor,
     required this.samples,
     required this.now,
     required this.bpm,
@@ -162,7 +167,9 @@ class PulsePanel extends StatelessWidget {
     };
     final label = shown == null ? '–' : bpmLabel(shown);
     final number = shown == null ? '–' : '$shown';
-    final below = lost ? trendText : hint;
+    final unsure = !lost && samples.isNotEmpty && unsurePulse(samples).last;
+    final notice = lost ? trendText : unsure ? tr.pulseUnsure : hint;
+    final below = notice ?? sensor;
 
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
@@ -255,7 +262,7 @@ class PulsePanel extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: lost ? c.onSurface : c.pulseColor)),
+                            color: notice == null ? c.onSurfaceVariant : lost ? c.onSurface : c.pulseColor)),
                   ],
                 ]),
               ),

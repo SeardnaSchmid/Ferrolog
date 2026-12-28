@@ -1901,6 +1901,15 @@ class L10nEn extends L10n {
   String get pulseNoSignal => 'Heart rate: no signal';
 
   @override
+  String get pulseUnnamed => 'Unnamed sensor';
+
+  @override
+  String get pulseLastUsed => 'Last connected';
+
+  @override
+  String get pulseUnsure => 'unsure · check the fit';
+
+  @override
   String livePulse(int bpm) {
     return '$bpm bpm';
   }
@@ -2876,6 +2885,15 @@ class L10nEn extends L10n {
   @override
   String recapPulseAbove(int minutes, int bpm) {
     return '$minutes min above $bpm bpm';
+  }
+
+  @override
+  String get recapPulseUnsure =>
+      'Grey: a sudden fall, probably a measuring error. Not counted.';
+
+  @override
+  String recapPulseSensor(String sensors) {
+    return 'Sensor: $sensors';
   }
 
   @override
