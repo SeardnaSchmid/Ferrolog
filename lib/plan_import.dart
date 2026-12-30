@@ -47,7 +47,8 @@ final capabilities = {
     'Periodisation over weeks (waves, deload weeks, blocks): only the automatic steps above; a planned change '
         'has to be made by hand when it is due.',
     'A schedule (which workout on which day) or optional exercises: an exercise in the plan is planned every time.',
-    'More reps or seconds automatically, except the auto mode\'s rep bridges toward the next weight.',
+    'More reps or seconds automatically, except in auto mode: rep bridges toward the next weight, and without weight '
+        'a rep per set (or $timedBridgeSeconds s) more up to $maxBodyweightReps reps ($maxBodyweightSeconds s); a range keeps its top.',
     'Distance or steps for carries: only seconds.',
   ],
 };

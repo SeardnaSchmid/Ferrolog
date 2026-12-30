@@ -3348,6 +3348,38 @@ class L10nDe extends L10n {
   String get progPlanEdited => 'Plan im Training geändert';
 
   @override
+  String get progMoreReps => 'Ziel erreicht, Ziel pro Satz erhöht';
+
+  @override
+  String get progAddWeight => 'oben angekommen: Zusatzgewicht probieren';
+
+  @override
+  String get nextHoldAddWeight => 'oben angekommen, probiere Zusatzgewicht';
+
+  @override
+  String get autoRepsTitle => 'Wiederholungen automatisch steigern';
+
+  @override
+  String get autoSecondsTitle => 'Zeit automatisch steigern';
+
+  @override
+  String get autoRepsOff => 'Aus: Das Ziel bleibt, wie du es einstellst.';
+
+  @override
+  String get autoRepsRange =>
+      'Die Spanne bleibt. Schaffst du überall das obere Ende, schlägt Auto Zusatzgewicht vor.';
+
+  @override
+  String autoRepsOn(int top) {
+    return 'Alles geschafft und noch etwas in Reserve: eine Wiederholung mehr pro Satz, bis $top. Danach schlägt Auto Zusatzgewicht vor.';
+  }
+
+  @override
+  String autoSecondsOn(int add, int top) {
+    return 'Alles geschafft: $add s mehr pro Satz, bis $top s. Danach schlägt Auto Zusatzgewicht vor.';
+  }
+
+  @override
   String get weightTodayOnly => 'Nur heute';
 
   @override

@@ -592,4 +592,41 @@ void main() {
           contains('exercises[].progression')));
     });
   });
+
+  group('without weight', () {
+    Exercise pullUps({int reps = 8, int? top, bool timed = false}) =>
+        Exercise(name: 'Klimmzüge', weight: 0, sets: 3, reps: reps, maxReps: top, auto: true, timed: timed);
+    ExerciseLog done(Exercise e, {int? rir, double kg = 0}) => ExerciseLog(
+        name: e.name, weight: kg, targetReps: e.reps, reps: List.filled(3, e.maxReps ?? e.reps), rir: rir, maxReps: e.maxReps, timed: e.timed);
+
+    test('a rep more per set with something in reserve, up to the limit', () {
+      final e = pullUps();
+      expect(e.applyResult(done(e)), Progression.reserveNeeded);
+      expect(e.applyResult(done(e, rir: 0)), Progression.limit);
+      expect(e.reps, 8);
+      expect(e.applyResult(done(e, rir: 1)), Progression.moreReps);
+      expect((e.reps, e.weight, e.state!.bridgeFrom), (9, 0, null));
+      e.setReps = [10, 9, 8];
+      e.reps = 10;
+      expect(e.applyResult(ExerciseLog(name: e.name, weight: 0, targetReps: 10, reps: [10, 9, 8], rir: 2)), Progression.moreReps);
+      expect(e.setReps, [11, 10, 9]);
+      final top = pullUps(reps: maxBodyweightReps);
+      expect((top.applyResult(done(top, rir: 4)), top.reps), (Progression.addWeight, maxBodyweightReps));
+    });
+
+    test('a range stays and suggests weight at its top; weight added on the day becomes the plan', () {
+      final e = pullUps(top: 11);
+      expect(e.applyResult(done(e, rir: 4)), Progression.addWeight);
+      expect((e.reps, e.maxReps, e.weight), (8, 11, 0));
+      e.applyResult(done(e, rir: 2, kg: 5));
+      expect(e.weight, 5);
+    });
+
+    test('holding times grow by seconds without a reserve', () {
+      final e = pullUps(reps: 30, timed: true);
+      expect((e.applyResult(done(e)), e.reps), (Progression.moreReps, 35));
+      final top = pullUps(reps: maxBodyweightSeconds, timed: true);
+      expect((top.applyResult(done(top)), top.reps), (Progression.addWeight, maxBodyweightSeconds));
+    });
+  });
 }

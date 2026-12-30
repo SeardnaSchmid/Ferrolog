@@ -149,7 +149,7 @@ _Resolved? _resolve(Store store, Session s, ExerciseLog log, List<int?>? reps) {
   if (p.decision.outcome != Progression.reserveNeeded) return (p: p, assumed: null);
   for (var r = 0; r <= 4; r++) {
     final q = store.previewProgression(s, log, reps: reps, rir: r, setRir: true);
-    if (q != null && q.decision.outcome == Progression.up) return (p: q, assumed: r);
+    if (q != null && {Progression.up, Progression.moreReps}.contains(q.decision.outcome)) return (p: q, assumed: r);
   }
   return (p: store.previewProgression(s, log, reps: reps, rir: 4, setRir: true) ?? p, assumed: 4);
 }
@@ -160,7 +160,7 @@ String? holdReason(ProgressionPreview p) {
   if (!sameTarget(d.before, d.after)) return null;
   return switch (d.outcome) {
     Progression.stepTooLarge => tr.nextHoldStep(weightLabel(d.step)),
-    Progression.limit when e.auto && log.rir == 0 && !e.noWeight => tr.nextHoldNoReserve,
+    Progression.limit when e.auto && log.rir == 0 => tr.nextHoldNoReserve,
     Progression.limit when log.assisted && !e.noWeight => tr.nextHoldAssistance,
     Progression.limit when !e.auto && !e.up => tr.nextHoldOff,
     Progression.range => tr.nextHoldRange(d.before.maxReps ?? d.before.reps),
@@ -173,6 +173,7 @@ String? holdReason(ProgressionPreview p) {
     Progression.fewer => tr.nextHoldFewer,
     Progression.reserveNeeded => tr.nextHoldReserve,
     Progression.override => tr.nextHoldToday,
+    Progression.addWeight => tr.nextHoldAddWeight,
     _ => tr.nextHoldLimit,
   };
 }
@@ -258,7 +259,7 @@ NextTarget? nextTargetOf(Store store, Session s, ExerciseLog log, {DateTime? now
   final reserveOpen = complete && main.assumed != null;
   if (reserveOpen) {
     // Done, the reserve not answered: the plan holds until it is; say what an answer would do, never pick one.
-    final raises = main.p.decision.outcome == Progression.up;
+    final raises = holdReason(main.p) == null;
     final target = planTargetLabel(main.p.decision.after, timed: timed, from: main.p.decision.before);
     line = raises ? tr.nextReserveOpen(target, rirLabel(main.assumed!, timed: timed)) : tr.nextHold(tr.nextHoldReserve);
     short = raises ? tr.nextReserveOpenShort(target, tr.rirTimedLeft(main.assumed! >= 4 ? '4+' : '${main.assumed}')) : line;

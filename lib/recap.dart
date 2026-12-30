@@ -308,7 +308,10 @@ class _RecapPageState extends State<RecapPage> {
       final d = log?.decision;
       // What the progression decided, as recorded when it ran; for older trainings the plan now (latest only).
       final (String? after, List<double>? plannedWeights, Exercise? planNow) = switch ((d, next)) {
-        (final d?, _) when !_noWeight(d.before) || !_noWeight(d.after) =>
+        (final d?, _)
+            when !_noWeight(d.before) ||
+                !_noWeight(d.after) ||
+                const {Progression.moreReps, Progression.addWeight}.contains(d.outcome) =>
           (_targetLabel(d.after, timed: log!.timed), d.before.setWeights ?? List.filled(d.before.sets, d.before.weight), null),
         (null, (final l, final e)) => (
             weightLabel(e.weight),

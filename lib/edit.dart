@@ -1034,6 +1034,20 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
               ]),
             ),
           ],
+          if (noWeight)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(e.timed ? tr.autoSecondsTitle : tr.autoRepsTitle),
+              subtitle: Text(!e.auto
+                  ? tr.autoRepsOff
+                  : maxReps != null
+                      ? tr.autoRepsRange
+                      : e.timed
+                          ? tr.autoSecondsOn(timedBridgeSeconds, maxBodyweightSeconds)
+                          : tr.autoRepsOn(maxBodyweightReps)),
+              value: e.auto,
+              onChanged: (on) => setState(() => e.auto = on),
+            ),
           ...[
             const SizedBox(height: 18),
             Container(

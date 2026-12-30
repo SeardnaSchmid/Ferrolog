@@ -34,6 +34,10 @@ List<bool> unsurePulse(List<(int, int)> pulse) {
   return out;
 }
 
+/// Whether [bpm] at second [t], after the recorded [pulse], is implausible as in [unsurePulse].
+bool unsureReading(List<(int, int)> pulse, int t, int bpm) =>
+    unsurePulse([...pulse.where((p) => p.$1 < t), (t, bpm)]).last;
+
 /// [pulse] without the implausible samples (see [unsurePulse]); they become gaps.
 List<(int, int)> surePulse(List<(int, int)> pulse) {
   final unsure = unsurePulse(pulse);

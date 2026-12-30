@@ -83,7 +83,7 @@ double median(List<double> v) {
 /// values scaled by how the user's measured exercises compare with them.
 class Pace {
   final Map<String, List<Duration>> _first = {}, _gaps = {};
-  final List<double> _paceKm = []; // cardio minutes per km
+  final Map<String, List<double>> _paceKm = {}; // cardio minutes per km, per exercise
 
   /// The user's tempo against the typical values (1 = as estimated), from their measured exercises.
   double factor = 1;
@@ -95,7 +95,10 @@ class Pace {
     for (final s in sessions) {
       for (final log in s.exercises) {
         if (log.cardio) {
-          if ((log.reps.first, log.km) case (final m?, final km?) when km > 0) _paceKm.add(m / km);
+          if ((log.reps.first, log.km) case (final m?, final km?) when km > 0) {
+            final own = _paceKm.putIfAbsent(log.name, () => []);
+            if (own.length < 10) own.add(m / km);
+          }
           continue;
         }
         final m = measured(s, log);
@@ -138,10 +141,15 @@ class Pace {
     );
   }
 
+  double _minutesPerKm(String name) => switch (_paceKm[name]) {
+        final own? => median(own),
+        null => cardioPace[catalogueName(name)] ?? 6,
+      };
+
   /// How long an exercise takes, setup included.
   Duration of(Shape e) {
     if (e.cardio) {
-      final minutes = e.km == null ? e.minutes.toDouble() : e.km! * (_paceKm.isEmpty ? 6 : median(_paceKm));
+      final minutes = e.km == null ? e.minutes.toDouble() : e.km! * _minutesPerKm(e.name);
       return Duration(seconds: (minutes * 60).round() + 60);
     }
     if (e.sets == 0) return Duration.zero;
