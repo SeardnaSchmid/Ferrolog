@@ -1,3 +1,4 @@
+import 'package:ferrolog/pulse_quality.dart';
 import 'package:ferrolog/pulse_rest.dart';
 import 'package:ferrolog/pulse_sensor.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,5 +52,13 @@ void main() {
     lateLoss.update(elapsed: 35, minimum: 30, bpm: null);
     expect(lateLoss.pending, isFalse);
     expect(lateLoss.endAfter(30), 35);
+  });
+
+  test('a slipped sensor is told from a recovery', () {
+    final pulse = [for (var t = 0; t <= 30; t += 5) (t, 150)];
+    expect(unsureReading(pulse, 32, 75), isTrue, reason: 'between two samples');
+    expect(unsureReading([...pulse, (35, 75)], 40, 76), isTrue, reason: 'still down');
+    expect(unsureReading(pulse, 35, 130), isFalse);
+    expect(unsureReading([for (var t = 0; t <= 60; t += 5) (t, 150 - t)], 65, 88), isFalse, reason: 'a real way down');
   });
 }

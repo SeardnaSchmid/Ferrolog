@@ -465,7 +465,7 @@ class Exercise {
     }
 
     fails = a.excused = 0;
-    if (noWeight) return (0, Progression.limit);
+    if (noWeight) return (0, _autoBodyweight(log));
     if (timed) return _autoTimed(log, grid);
 
     if (log.assisted) {
@@ -516,6 +516,26 @@ class Exercise {
     reps++;
     if (setReps case final perSet?) setReps = [for (final target in perSet) target + 1];
     return (0, Progression.bridge);
+  }
+
+  /// Without weight only the goal can grow: a rep more per set (seconds for holding times) with something in reserve.
+  /// A range's top is the limit, else [maxBodyweightReps] or [maxBodyweightSeconds]; there added weight is
+  /// suggested, never planned: not everyone has a belt. With weight added on the day the plan takes that weight.
+  Progression _autoBodyweight(ExerciseLog log) {
+    if (log.weights.take(sets).any((w) => w != 0)) return Progression.limit;
+    if (!timed) {
+      if (log.rir == null) return Progression.reserveNeeded;
+      if (log.rir == 0) return Progression.limit;
+    }
+    if (maxReps != null || repsPerSet.reduce(max) >= (timed ? maxBodyweightSeconds : maxBodyweightReps)) {
+      return Progression.addWeight;
+    }
+    // The goal itself moves, there is nothing to go back to as after a bridge.
+    state?.bridgeFrom = null;
+    final add = timed ? timedBridgeSeconds : 1;
+    reps += add;
+    if (setReps case final perSet?) setReps = [for (final target in perSet) target + add];
+    return Progression.moreReps;
   }
 
   /// [kg] one step up: by [step], or the next of the machine's weights ([loads]), [kg] itself after the last.
@@ -787,6 +807,9 @@ const rangeSlackReps = 1;
 /// How much a holding time's bridge adds per step, in seconds.
 const timedBridgeSeconds = 5;
 
+/// Up to where the auto mode raises an exercise without weight and without a range.
+const maxBodyweightReps = 20, maxBodyweightSeconds = 120;
+
 double? validLoadStep(double? kg) => kg != null && kg.isFinite && kg > 0 && kg <= 1000 ? kg : null;
 
 bool fitsLoadStep(double delta, double step) {
@@ -848,6 +871,12 @@ enum Progression {
 
   /// The plan was changed on purpose in the training ([ExerciseLog.planWeights]): that change instead of a step.
   planEdited,
+
+  /// Without weight: the goal went up by a rep per set, or by seconds.
+  moreReps,
+
+  /// Without weight, at the top: the plan holds, added weight would be next.
+  addWeight,
 }
 
 /// "Rep bridge: goal 7, original goal 5 reps", in seconds for a holding time.
@@ -880,6 +909,8 @@ String progressionLabel(Progression p, [Exercise? e, PlanTarget? after]) => swit
       Progression.fewer => tr.progFewer,
       Progression.override => tr.progOverride,
       Progression.planEdited => tr.progPlanEdited,
+      Progression.moreReps => tr.progMoreReps,
+      Progression.addWeight => tr.progAddWeight,
     };
 
 /// Tags after a training that excuse a miss in the auto mode (twice in a row at most). The mood doesn't:
@@ -2522,6 +2553,9 @@ const cardioCatalogue = <String, (int, double?)>{
   'Seilspringen': (10, null),
   'Treppensteiger': (15, null),
 };
+
+/// Typical minutes per km, for a distance goal without own trainings yet; anything else counts as running.
+const cardioPace = <String, double>{'Laufen': 6, 'Laufband': 6, 'Radfahren': 3, 'Ergometer-Rudern': 5, 'Crosstrainer': 7};
 
 /// Other names a catalogue exercise is found by: English and common spellings.
 const exerciseAliases = <String, List<String>>{

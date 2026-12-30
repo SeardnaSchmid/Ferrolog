@@ -409,4 +409,30 @@ void main() {
     expect(sensor.connectionAttempts, attempts + 2, reason: 'at once again');
     await store.saveActive(null);
   });
+
+  test('a slipped sensor does not end the recovery hint, a real recovery does', () async {
+    for (final (bpm, waiting) in [(75, true), (108, false)]) {
+      final start = DateTime.now().subtract(const Duration(minutes: 5));
+      final session = Session(workoutId: 'x', workoutName: 'X', date: start, exercises: []);
+      await store.saveActive(session);
+      final sensor = FakePulseMonitor();
+      var now = start;
+      final recorder = TrainingPulse(store, monitor: sensor, now: () => now)..follow(session);
+      session
+        ..restStartedAt = start.add(const Duration(seconds: 30))
+        ..restSeconds = 30;
+      for (var t = 30; t <= 60; t += 5) {
+        now = start.add(Duration(seconds: t));
+        sensor.emit(150);
+      }
+      expect(session.pulseRest?.pending, isTrue);
+      now = start.add(const Duration(seconds: 65));
+      sensor.emit(bpm);
+      expect(session.pulseRest?.pending, waiting, reason: '$bpm');
+      now = start.add(const Duration(seconds: 91));
+      recorder.refreshRecovery(session);
+      expect(session.pulseRest?.pending, isFalse, reason: 'twice the rest at most');
+      await store.saveActive(null);
+    }
+  });
 }

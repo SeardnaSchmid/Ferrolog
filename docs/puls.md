@@ -16,6 +16,7 @@ sie auch mit simulierten Werten testbar.
    „Puls noch hoch“. Der Hinweis verschwindet unterhalb der Schwelle, bei
    Signalverlust oder nach der doppelten geplanten Pausenzeit, ohne weiteres
    Signal. Der nächste Satz kann wie gewohnt jederzeit begonnen werden.
+   Ein unplausibler Absturz (Sensor verrutscht, `unsureReading`) gilt nicht als Erholung.
 
 Für echte Messwerte im Browser die Web-Demo ohne `?pulse` in einem Browser
 mit Web Bluetooth öffnen. Der Android-Testbuild verwendet die native

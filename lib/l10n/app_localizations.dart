@@ -5311,6 +5311,60 @@ abstract class L10n {
   /// **'Plan im Training geändert'**
   String get progPlanEdited;
 
+  /// No description provided for @progMoreReps.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel erreicht, Ziel pro Satz erhöht'**
+  String get progMoreReps;
+
+  /// No description provided for @progAddWeight.
+  ///
+  /// In de, this message translates to:
+  /// **'oben angekommen: Zusatzgewicht probieren'**
+  String get progAddWeight;
+
+  /// No description provided for @nextHoldAddWeight.
+  ///
+  /// In de, this message translates to:
+  /// **'oben angekommen, probiere Zusatzgewicht'**
+  String get nextHoldAddWeight;
+
+  /// No description provided for @autoRepsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederholungen automatisch steigern'**
+  String get autoRepsTitle;
+
+  /// No description provided for @autoSecondsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeit automatisch steigern'**
+  String get autoSecondsTitle;
+
+  /// No description provided for @autoRepsOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus: Das Ziel bleibt, wie du es einstellst.'**
+  String get autoRepsOff;
+
+  /// No description provided for @autoRepsRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Spanne bleibt. Schaffst du überall das obere Ende, schlägt Auto Zusatzgewicht vor.'**
+  String get autoRepsRange;
+
+  /// No description provided for @autoRepsOn.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles geschafft und noch etwas in Reserve: eine Wiederholung mehr pro Satz, bis {top}. Danach schlägt Auto Zusatzgewicht vor.'**
+  String autoRepsOn(int top);
+
+  /// No description provided for @autoSecondsOn.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles geschafft: {add} s mehr pro Satz, bis {top} s. Danach schlägt Auto Zusatzgewicht vor.'**
+  String autoSecondsOn(int add, int top);
+
   /// No description provided for @weightTodayOnly.
   ///
   /// In de, this message translates to:

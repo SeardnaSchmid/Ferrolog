@@ -347,5 +347,22 @@ void main() {
     await tester.pumpAndSettle();
     expect((result?.reps, result?.weight, result?.sets), (8, 120.5, 3));
   });
-}
 
+  testWidgets('without weight: a switch raises the reps by itself or leaves the goal alone', (tester) async {
+    tester.view.physicalSize = const Size(500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+        home: ExerciseEditor(Exercise(name: 'Klimmzüge', weight: 0, sets: 3, reps: 8, auto: true))));
+    await tester.pumpAndSettle();
+    final row = find.widgetWithText(SwitchListTile, 'Wiederholungen automatisch steigern');
+    expect(tester.widget<SwitchListTile>(row).value, isTrue);
+    expect(find.textContaining('bis 20'), findsOneWidget);
+    await tester.tap(row);
+    await tester.pump();
+    expect(find.text('Aus: Das Ziel bleibt, wie du es einstellst.'), findsOneWidget);
+    await tester.tap(find.text('Mit Gewicht'));
+    await tester.pump();
+    expect(row, findsNothing);
+  });
+}

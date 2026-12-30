@@ -30,6 +30,7 @@ Version 1 (2026-11-13) hatte einen einstellbaren Grundschritt. Version 2 (2026-1
 | Q12 | Export | loadStep (in kg) ist für Auto und Fest verfügbar. autoState speichert bridgeFrom und excused. Im Trainingslog stehen backoff und progression. |
 | Q13 | Demodaten | Bizepscurls und Rumänisches Kreuzheben stehen auf Automatisch, ihr Verlauf stammt noch aus festen Schritten. |
 | Q14 | Haltezeit | Ohne Reserve. Ein Schritt bis 2,5 % des Gewichts geht sofort hoch. Ein größerer Schritt muss durch Mehrzeit über dem Grundziel gedeckt sein (35 s statt 30 s decken knapp 17 %). Reicht sie nicht, verlängert eine Zeitbrücke das Ziel um 5 s, höchstens auf das Anderthalbfache; beim Wechsel geht es zurück aufs Grundziel. Ein Sekundenbereich (z. B. 30–45 s) bleibt erhalten, sein oberes Ende zählt als Mehrzeit. Vorher galt nur die 2,5-%-Regel, ein Schritt über 2,5 % des Gewichts, etwa 2 kg bei 40 kg, kam nie (2026-12-06). |
+| Q15 | Ohne Gewicht | Alle Sätze geschafft und mindestens eine Wdh. in Reserve: eine Wdh. mehr pro Satz bis 20, Haltezeiten ohne Reserveabfrage 5 s bis 120 s. Eine Spanne bleibt, wie sie ist. Oben angekommen wird Zusatzgewicht nur vorgeschlagen (`addWeight`), nicht geplant: Nicht jeder hat einen Gürtel. Der Schalter steht im Übungseditor. Vorher blieb der Plan bei Körpergewicht für immer stehen. |
 
 ## Phasen
 

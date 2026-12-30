@@ -7,6 +7,7 @@ import 'package:universal_ble/universal_ble.dart';
 
 import 'model.dart';
 import 'notify.dart' show setBackgroundPulse;
+import 'pulse_quality.dart';
 import 'pulse_rest.dart';
 import 'pulse_sensor.dart';
 
@@ -238,7 +239,12 @@ class TrainingPulse {
     if (left == null) return;
     final minimum = session.restSeconds ?? 0;
     final elapsed = minimum - left;
-    final reading = bpm ?? monitor.bpm;
+    var reading = bpm ?? monitor.bpm;
+    // A sensor that slipped is no recovery: the hint waits on, at most twice the rest as always.
+    if (reading != null && reading < pulseRestThreshold &&
+        unsureReading(session.pulse, (now ?? _now()).difference(session.date).inSeconds, reading)) {
+      reading = pulseRestThreshold;
+    }
     if (!_restUsesPulse(session)) {
       session.pulseRest = null;
       return;

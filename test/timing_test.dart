@@ -149,5 +149,18 @@ void main() {
           ['rund ½ Min', 'rund 1½ Min', 'rund 2 Min', 'rund 2½ Min', 'rund 3 Min', 'rund 3½ Min']);
     });
   });
-}
 
+  test('a distance takes the pace of the same exercise, never of another sport', () {
+    Shape distance(String name, double km) =>
+        (name: name, sets: 1, reps: 0, kg: 0, rest: 0, cardio: true, minutes: 0, km: km, timed: false);
+    Session ride(int i, String name, int minutes, double km) => Session(
+        workoutId: 'w', workoutName: 'A', date: start.subtract(Duration(days: i)),
+        exercises: [ExerciseLog(name: name, weight: 0, targetReps: minutes, reps: [minutes], cardio: true, km: km)]);
+    final bikes = [for (var i = 0; i < 5; i++) ride(i, 'Radfahren', 50, 20)];
+    expect(Pace(bikes).of(distance('Laufen', 5)), const Duration(minutes: 31), reason: 'typical running');
+    expect(Pace(bikes).of(distance('Radfahren', 20)), const Duration(minutes: 51));
+    expect(Pace([]).of(distance('Radfahren', 20)), const Duration(minutes: 61));
+    final runs = [for (var i = 0; i < 12; i++) ride(i, 'Laufen', i < 10 ? 25 : 60, 5)];
+    expect(Pace([...bikes, ...runs]).of(distance('Laufen', 5)), const Duration(minutes: 26), reason: 'the last ten');
+  });
+}

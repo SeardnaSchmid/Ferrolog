@@ -3348,6 +3348,38 @@ class L10nEn extends L10n {
   String get progPlanEdited => 'Plan changed during the workout';
 
   @override
+  String get progMoreReps => 'goal reached, goal per set raised';
+
+  @override
+  String get progAddWeight => 'at the top: try added weight';
+
+  @override
+  String get nextHoldAddWeight => 'at the top, try added weight';
+
+  @override
+  String get autoRepsTitle => 'Increase reps automatically';
+
+  @override
+  String get autoSecondsTitle => 'Increase time automatically';
+
+  @override
+  String get autoRepsOff => 'Off: the goal stays as you set it.';
+
+  @override
+  String get autoRepsRange =>
+      'The range stays. Once every set reaches its top, Auto suggests added weight.';
+
+  @override
+  String autoRepsOn(int top) {
+    return 'Every set done with something in reserve: one more rep per set, up to $top. After that Auto suggests added weight.';
+  }
+
+  @override
+  String autoSecondsOn(int add, int top) {
+    return 'Every set done: $add s more per set, up to $top s. After that Auto suggests added weight.';
+  }
+
+  @override
   String get weightTodayOnly => 'Today only';
 
   @override
