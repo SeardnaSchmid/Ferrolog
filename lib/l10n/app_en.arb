@@ -82,6 +82,8 @@
   "syncDialogLocal": "On this device: {count}",
   "syncDialogRestoreAll": "Restoring gets workouts and plans from GitHub.",
   "syncDialogRestoreKeep": "Restoring gets workouts and plans from GitHub and keeps the workouts that are only here.",
+  "syncDialogPlansHere": "Trained here more recently, this plan stays: {names}",
+  "syncDialogPlansThere": "Plan comes from GitHub: {names}",
   "syncOverwrite": "Overwrite GitHub",
   "languageName": "English",
   "dateFormat": "M/d/yyyy",

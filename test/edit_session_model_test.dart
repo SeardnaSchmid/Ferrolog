@@ -143,4 +143,45 @@ void main() {
     squat().weight = 97.5; // changed by hand since
     expect(store.planAsLeftBy(store.sessions.first), isFalse);
   });
+
+  test('a tag redoes only plans untouched since the training', () async {
+    w.exercises.addAll([
+      Exercise(name: 'Rudern', weight: 50, sets: 3, reps: 5, auto: true),
+      Exercise(name: 'Curls', weight: 20, sets: 3, reps: 5, auto: true),
+    ]);
+    final s = Session.start(w)..date = DateTime(2026, 11, 2);
+    for (final l in s.exercises) {
+      l.reps.setAll(0, l.name == 'Kniebeuge' ? [5, 5, 5] : [5, 5, 3]);
+    }
+    await store.finishSession(s);
+    expect([for (final e in w.exercises) e.fails], [0, 1, 1]);
+    squat().weight = 90; // by hand
+    w.exercises[2].weight = 15;
+    s.tags = ['Krank'];
+    await store.updateSession(s, replan: true);
+    final [a, b, c] = store.workouts.single.exercises;
+    expect(a.weight, 90, reason: 'fixed, by hand');
+    expect((b.weight, b.fails), (50, 0), reason: 'the miss is excused');
+    expect(s.exercises[1].progression, Progression.badDay);
+    expect((c.weight, c.fails), (15, 1), reason: 'auto, by hand');
+    expect(circumstancesOf(['Koffein']), circumstancesOf([]));
+  });
+
+  test('the running training is only dropped once the history holds it', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final s = Session.start(w);
+    s.exercises.first.reps.setAll(0, [5, 5, 5]);
+    await store.saveActive(s);
+    final running = prefs.getString('ferrolog.active')!;
+    bool? kept;
+    store.onSaved = () => kept = prefs.containsKey('ferrolog.active') && prefs.getString('ferrolog')!.contains(s.id);
+    await store.finishSession(s);
+    expect(kept, isTrue);
+    expect(prefs.containsKey('ferrolog.active'), isFalse);
+
+    await prefs.setString('ferrolog.active', running); // killed in between
+    final reopened = Store(prefs);
+    expect(reopened.active, isNull);
+    expect(reopened.sessions, hasLength(1));
+  });
 }

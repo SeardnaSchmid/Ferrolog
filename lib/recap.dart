@@ -68,14 +68,15 @@ class _RecapPageState extends State<RecapPage> {
   void dispose() {
     final text = note.text.trim();
     final tagList = [for (final t in noteTags.keys) if (tags.contains(t)) t];
-    // The tags steer the auto mode (a bad day, pain), the mood doesn't.
     final tagsChanged = tagList.join('|') != s.tags.join('|');
+    // Only a bad day and pain steer the auto mode, not the other tags nor the mood.
+    final replan = circumstancesOf(tagList) != circumstancesOf(s.tags);
     if (bodyWeight != s.bodyWeight || (text.isEmpty ? null : text) != s.note || mood != s.mood || tagsChanged) {
       s.bodyWeight = bodyWeight;
       s.note = text.isEmpty ? null : text;
       s.mood = mood;
       s.tags = tagList;
-      store.updateSession(s, replan: tagsChanged);
+      store.updateSession(s, replan: replan);
     }
     note.dispose();
     super.dispose();

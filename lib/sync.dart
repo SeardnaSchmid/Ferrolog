@@ -82,9 +82,12 @@ class GitHubSync {
 
   /// Takes the file with [sha] as ours: the next push overwrites it (after a restore, or "GitHub überschreiben").
   Future<void> adopt(String sha) async {
-    await _prefs.setString('sync.lastSha', sha);
+    await _remember(sha);
     await release();
   }
+
+  /// Notes our own write without ending a [hold] set while it ran.
+  Future<void> _remember(String sha) => _prefs.setString('sync.lastSha', sha);
 
   Future<void> _forget() async {
     await _prefs.remove('sync.lastSha');
@@ -162,16 +165,24 @@ class GitHubSync {
 
   /// "owner/name" of every repo the app is installed on and the user can access.
   Future<List<String>> repos() async {
-    Future<Map<String, dynamic>> get(String path) async {
-      final res = await _client.get(Uri.https('api.github.com', path), headers: _headers);
-      if (res.statusCode != 200) throw _error(res);
-      return jsonDecode(res.body);
+    const perPage = 100; // GitHub's maximum
+    Future<List<dynamic>> all(String path, String key) async {
+      final out = <dynamic>[];
+      for (var page = 1;; page++) {
+        final res = await _client.get(
+          Uri.https('api.github.com', path, {'per_page': '$perPage', 'page': '$page'}),
+          headers: _headers,
+        );
+        if (res.statusCode != 200) throw _error(res);
+        final items = jsonDecode(res.body)[key] as List;
+        out.addAll(items);
+        if (items.length < perPage) return out;
+      }
     }
 
-    final installs = await get('/user/installations');
     return [
-      for (final i in installs['installations'])
-        for (final r in (await get('/user/installations/${i['id']}/repositories'))['repositories'])
+      for (final i in await all('/user/installations', 'installations'))
+        for (final r in await all('/user/installations/${i['id']}/repositories', 'repositories'))
           r['full_name'] as String,
     ];
   }
@@ -203,7 +214,7 @@ class GitHubSync {
       } catch (e) {
         _setStatus(tr.syncError(_time(DateTime.now()), e));
       }
-      next = _queued;
+      next = conflict.value ? null : _queued; // held meanwhile: the user picks a side first
     }
     _running = null;
   }
@@ -247,7 +258,7 @@ class GitHubSync {
       }),
     );
     if (res.statusCode != 200 && res.statusCode != 201) throw _error(res);
-    if (jsonDecode(res.body)['content']?['sha'] case final String written) await adopt(written);
+    if (jsonDecode(res.body)['content']?['sha'] case final String written) await _remember(written);
   }
 
   static String _error(http.Response r) => switch (r.statusCode) {

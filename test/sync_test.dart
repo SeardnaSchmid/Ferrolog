@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:ferrolog/sync.dart';
@@ -206,5 +207,38 @@ void main() {
     expect(puts, hasLength(1));
     expect(GitHubSync(prefs, client).conflict.value, isFalse);
   });
-}
 
+  test('a push already running does not end a hold set meanwhile', () async {
+    SharedPreferences.setMockInitialValues({'sync.token': 't0k', 'sync.repo': 'me/data', 'sync.lastSha': 'x'});
+    final gate = Completer<void>();
+    final puts = <String>[];
+    final prefs = await SharedPreferences.getInstance();
+    final sync = GitHubSync(prefs, MockClient((req) async {
+      if (req.method == 'GET') return http.Response(jsonEncode({'sha': 'x'}), 200);
+      puts.add(req.body);
+      await gate.future;
+      return http.Response(jsonEncode({'content': {'sha': 'y'}}), 200);
+    }));
+    final running = sync.push('{"before":1}');
+    await pumpEventQueue();
+    unawaited(sync.push('{"queued":1}'));
+    await sync.hold();
+    gate.complete();
+    await running;
+    expect(sync.conflict.value, isTrue);
+    expect(sync.lastSha, 'y', reason: 'our own write is known');
+    expect(puts, hasLength(1), reason: 'the queued one waits too');
+    expect(GitHubSync(prefs).conflict.value, isTrue, reason: 'also after a restart');
+  });
+
+  test('lists the repos of every page', () async {
+    SharedPreferences.setMockInitialValues({'sync.token': 't0k'});
+    final sync = GitHubSync(await SharedPreferences.getInstance(), MockClient((req) async {
+      if (req.url.path == '/user/installations') return http.Response('{"installations":[{"id":1}]}', 200);
+      final page = int.parse(req.url.queryParameters['page']!), per = int.parse(req.url.queryParameters['per_page']!);
+      final names = [for (var i = 0; i < 145; i++) {'full_name': 'me/r$i'}].skip((page - 1) * per).take(per).toList();
+      return http.Response(jsonEncode({'repositories': names}), 200);
+    }));
+    expect(await sync.repos(), hasLength(145));
+  });
+}

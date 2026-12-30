@@ -308,6 +308,16 @@ class L10nEn extends L10n {
       'Restoring gets workouts and plans from GitHub and keeps the workouts that are only here.';
 
   @override
+  String syncDialogPlansHere(String names) {
+    return 'Trained here more recently, this plan stays: $names';
+  }
+
+  @override
+  String syncDialogPlansThere(String names) {
+    return 'Plan comes from GitHub: $names';
+  }
+
+  @override
   String get syncOverwrite => 'Overwrite GitHub';
 
   @override

@@ -891,6 +891,10 @@ const painTag = 'Schmerzen';
 
 bool isBadDay(Session s) => s.tags.any(badDayTags.contains);
 
+/// What the progression reads from [tags]; the other tags change nothing about the plan.
+({bool badDay, bool pain}) circumstancesOf(Iterable<String> tags) =>
+    (badDay: tags.any(badDayTags.contains), pain: tags.contains(painTag));
+
 
 /// Big barbell lifts (squat, bench, deadlift, press, row, …), not their dumbbell or machine variants: the
 /// plates per side are shown for these lifts.
@@ -1614,6 +1618,11 @@ class Store extends ChangeNotifier {
     }
     final a = _prefs.getString('$_key.active');
     if (a != null) active = Session.fromJson(jsonDecode(a));
+    // Killed right after the finished training was saved: it's in the history already.
+    if (active case final s? when sessions.any((x) => x.id == s.id)) {
+      active = null;
+      _prefs.remove('$_key.active');
+    }
   }
 
   Future<void> saveActive(Session? s) async {
@@ -1641,8 +1650,8 @@ class Store extends ChangeNotifier {
 
   /// Takes the data of a file from elsewhere (the GitHub copy): only plans, trainings and muscles, never
   /// the export-only blocks or the running training. [merge] keeps what's only here: trainings join by id
-  /// (ours win, they're the same training), plans by id (theirs win, their weights carry the progression of
-  /// the newer trainings), muscles by name (theirs win). Without [merge] the three are replaced.
+  /// (ours win, they're the same training), plans by id (the side with the newer training of that plan wins, its
+  /// weights carry the progression; else theirs, see [planSides]), muscles by name (theirs win). Without [merge] the three are replaced.
   /// Nothing changes if the file is refused. [beforeSave] runs once the file is accepted, before the save
   /// triggers [onSaved]: sync takes the file as its own there, so the push after it isn't a conflict.
   Future<void> importJson(Object? json, {required bool merge, Future<void> Function()? beforeSave}) async {
@@ -1658,9 +1667,15 @@ class Store extends ChangeNotifier {
       await beforeSave?.call();
       if (merge) {
         final ids = {for (final s in sessions) s.id};
+        final ours = {for (final w in workouts) if (_oursIsNewer(w.id, other)) w.id: w};
         sessions = [...sessions, ...other.sessions.where((s) => !ids.contains(s.id))]..sort((a, b) => b.date.compareTo(a.date));
         final theirs = {for (final w in other.workouts) w.id};
-        workouts = [...other.workouts, ...workouts.where((w) => !theirs.contains(w.id))];
+        workouts = [for (final w in other.workouts) ours[w.id] ?? w, ...workouts.where((w) => !theirs.contains(w.id))];
+        // Only the newest training of a workout keeps the plan before it.
+        final newest = <String>{};
+        for (final s in sessions) {
+          if (!newest.add(s.workoutId)) s.planBefore = null;
+        }
         muscles = {...muscles, ...other.muscles};
       } else {
         workouts = other.workouts;
@@ -1683,8 +1698,34 @@ class Store extends ChangeNotifier {
       notifyListeners();
       throw FormatException(tr.restoreSaveFailed(e));
     }
+    revision++;
     notifyListeners();
     onSaved?.call();
+  }
+
+  /// Whether the plan [id] was trained here after its last training in [other].
+  bool _oursIsNewer(String id, Store other) {
+    DateTime? last(Store st) => st.sessions
+        .where((s) => s.workoutId == id)
+        .fold<DateTime?>(null, (a, s) => a == null || s.date.isAfter(a) ? s.date : a);
+    final (here, there) = (last(this), last(other));
+    return here != null && (there == null || here.isAfter(there));
+  }
+
+  /// The plans that differ between here and [json] (a FerroLog file), by whose version a merge keeps, as names.
+  ({List<String> here, List<String> there}) planSides(Map<String, dynamic> json) {
+    final here = <String>[], there = <String>[];
+    try {
+      final other = Store._empty(_prefs).._load(json);
+      for (final w in other.workouts) {
+        final mine = workouts.where((x) => x.id == w.id).firstOrNull;
+        if (mine == null || jsonEncode(mine.toJson()) == jsonEncode(w.toJson())) continue;
+        _oursIsNewer(w.id, other) ? here.add(mine.name) : there.add(w.name);
+      }
+    } catch (_) {
+      // Broken: importing it will say so.
+    }
+    return (here: here, there: there);
   }
 
   /// A backup file (the export) checked in full before anything is written: what restoring it brings.
@@ -1856,11 +1897,13 @@ class Store extends ChangeNotifier {
   /// rebuild only when it changed, never on a timer tick or a pulse sample.
   int revision = 0;
 
-  Future<void> _save() async {
+  /// Whether the storage took it.
+  Future<bool> _save() async {
     revision++;
     notifyListeners();
-    await _prefs.setString(_key, jsonEncode(toJson()));
+    final saved = await _prefs.setString(_key, jsonEncode(toJson()));
     onSaved?.call();
+    return saved;
   }
 
   /// A change made during a training that holds for the exercise everywhere: [change] runs on [name] in
@@ -1911,12 +1954,10 @@ class Store extends ChangeNotifier {
   /// Stores the session and adjusts next time's weights: every exercise where all sets hit the
   /// target gets `increment` added; after `failsToDeload` misses in a row it drops by `decrement`.
   /// Exercises skipped entirely stay as they are. The plan before is kept on the session, see [Session.planBefore].
-  Future<void> finishSession(Session s, {DateTime? at}) {
+  Future<void> finishSession(Session s, {DateTime? at}) async {
     s.finishedAt = at ?? DateTime.now();
     s.restStartedAt = s.restPausedAt = s.restSeconds = null; // only for the running training
     s.pulseRest = null;
-    active = null;
-    _prefs.remove('$_key.active');
     final w = _workoutOf(s);
     if (w != null) {
       lastSessionOf(w)?.planBefore = null;
@@ -1937,7 +1978,9 @@ class Store extends ChangeNotifier {
       _progress(w, s);
     }
     sessions.insert(0, s);
-    return _save();
+    active = null;
+    // The running training goes only once the history holds it, so being killed in between loses nothing.
+    if (await _save() && active == null) await _prefs.remove('$_key.active');
   }
 
   Workout? _workoutOf(Session s) => workouts.where((x) => x.id == s.workoutId).firstOrNull;
@@ -2156,11 +2199,38 @@ class Store extends ChangeNotifier {
     ..restDeclined = before.declined
     ..restTrial = null;
 
-  /// Saves changes made in place to a stored session (body weight, note). With [replan] (the mood or
-  /// tags changed) the auto mode looks at the training again: a bad day doesn't count a miss.
+  /// Saves changes made in place to a stored session (body weight, note). With [replan] (a tag that counts changed,
+  /// see [circumstancesOf]) the auto mode looks at the training again: a bad day doesn't count a miss. An exercise
+  /// whose plan was changed by hand since stays as it is ([planAsLeftBy]).
   Future<void> updateSession(Session s, {bool replan = false}) {
-    if (replan && (_workoutOf(s)?.exercises.any((e) => e.auto) ?? false)) reapplyProgression(s);
+    final w = _workoutOf(s);
+    if (replan && w != null && w.exercises.any((e) => e.auto)) {
+      _redo(s, [for (final e in w.exercises) if (planAsLeftBy(s, only: e.name)) e.name]);
+    }
     return _save();
+  }
+
+  /// Redoes the progression of [names] alone from the plan before [s], worked out on copies as [previewReplan] does:
+  /// only their plan entries and decisions are taken over. [s] may be an edited copy of the stored training.
+  void _redo(Session s, List<String> names) {
+    if (names.isEmpty) return;
+    final scratch = Store._empty(_prefs)
+      ..workouts = [for (final w in workouts) w.copy()]
+      ..sessions = [for (final x in sessions) x.id == s.id ? s.copy() : x]
+      ..muscles = muscles;
+    final copy = scratch.sessions.firstWhere((x) => x.id == s.id);
+    scratch.reapplyProgression(copy);
+    final w = _workoutOf(s)!;
+    for (final name in names) {
+      final log = s.exercises.firstWhere((l) => l.name == name);
+      final redone = copy.exercises.firstWhere((l) => l.name == name);
+      final planned = planEntryOf(w, s.exercises, log);
+      final next = planEntryOf(scratch._workoutOf(copy), copy.exercises, redone);
+      if (planned != null && next != null) w.exercises[w.exercises.indexOf(planned)] = next;
+      log
+        ..decision = redone.decision
+        ..progression = redone.progression;
+    }
   }
 
   /// Takes an edited copy of a stored training (same id): the history re-sorted by date and, for the
@@ -2233,21 +2303,7 @@ class Store extends ChangeNotifier {
     if (i < 0) return Future.value();
     final stored = sessions[i];
     if (!planAsLeftBy(stored, only: name)) return replaceSession(edited, replan: false);
-    final scratch = Store._empty(_prefs)
-      ..workouts = [for (final w in workouts) w.copy()]
-      ..sessions = [for (final x in sessions) x.id == edited.id ? edited.copy() : x]
-      ..muscles = muscles;
-    final copy = scratch.sessions.firstWhere((x) => x.id == edited.id);
-    scratch.reapplyProgression(copy);
-    final w = _workoutOf(stored)!;
-    final log = edited.exercises.firstWhere((l) => l.name == name);
-    final redone = copy.exercises.firstWhere((l) => l.name == name);
-    final planned = planEntryOf(w, edited.exercises, log);
-    final next = planEntryOf(scratch._workoutOf(copy), copy.exercises, redone);
-    if (planned != null && next != null) w.exercises[w.exercises.indexOf(planned)] = next;
-    log
-      ..decision = redone.decision
-      ..progression = redone.progression;
+    _redo(edited, [name]);
     sessions[i] = edited;
     return _save();
   }
