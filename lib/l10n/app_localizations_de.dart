@@ -3366,6 +3366,40 @@ class L10nDe extends L10n {
   String get autoRepsOff => 'Aus: Das Ziel bleibt, wie du es einstellst.';
 
   @override
+  String get shareWeight => 'Gewicht mit anderen Workouts teilen';
+
+  @override
+  String shareWeightOn(String names) {
+    return 'Gewicht und Fehlversuche gelten gemeinsam mit: $names';
+  }
+
+  @override
+  String shareWeightOff(String names) {
+    return 'Eigenes Gewicht. Auch in: $names';
+  }
+
+  @override
+  String shareWeightAlone(String names) {
+    return 'Noch mit keinem anderen geteilt. Schalte es auch dort ein: $names';
+  }
+
+  @override
+  String shareOfferTitle(String name) {
+    return '$name: Gewicht gemeinsam steigern?';
+  }
+
+  @override
+  String shareOfferText(String names, String weight) {
+    return 'Gleich geplant in $names. Geteilt steigt das Gewicht mit jedem Training, egal in welchem Workout. Es geht mit $weight weiter, dem Stand vom letzten Training.';
+  }
+
+  @override
+  String get shareOfferYes => 'Teilen';
+
+  @override
+  String get shareOfferNo => 'Getrennt lassen';
+
+  @override
   String get autoRepsRange =>
       'Die Spanne bleibt. Schaffst du überall das obere Ende, schlägt Auto Zusatzgewicht vor.';
 

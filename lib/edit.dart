@@ -50,7 +50,9 @@ class _EditWorkoutState extends State<EditWorkout> {
       custom = d == null;
       w.exercises = [
         for (final (name, sets, reps) in d?.exercises ?? const <(String, int, int)>[])
-          knownExercise(exerciseLabel(name), sets: sets, reps: reps)..maxReps = d!.upTo[name],
+          knownExercise(exerciseLabel(name), sets: sets, reps: reps, shared: p.shares(name))
+            ..shared = p.shares(name)
+            ..maxReps = d!.upTo[name],
       ];
       changedByHand = false;
       final next = d?.workoutName;
@@ -71,7 +73,7 @@ class _EditWorkoutState extends State<EditWorkout> {
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => ExerciseEditor(index == null ? null : w.exercises[index].copy(),
-            taken: {for (final (i, e) in w.exercises.indexed) if (i != index) e.name}),
+            workout: w, taken: {for (final (i, e) in w.exercises.indexed) if (i != index) e.name}),
       ),
     );
     if (result == null || !mounted) return;
@@ -346,7 +348,10 @@ class ExerciseEditor extends StatefulWidget {
   /// Editing an exercise of the running training: only what it is and its sets. Rest and the automatic
   /// adjustment belong to the plan and stay hidden.
   final bool forTraining;
-  const ExerciseEditor(this.initial, {super.key, this.taken = const {}, this.forTraining = false});
+
+  /// The workout it belongs to; null in a training.
+  final Workout? workout;
+  const ExerciseEditor(this.initial, {super.key, this.taken = const {}, this.forTraining = false, this.workout});
 
   @override
   State<ExerciseEditor> createState() => _ExerciseEditorState();
@@ -493,6 +498,41 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
       e.endBridge();
     }
     return e;
+  }
+
+  /// The other workouts with this exercise, whose weight it can share.
+  List<(Workout, Exercise)> get elsewhere => [
+        if (widget.workout case final own?)
+          for (final w in store.workouts)
+            if (w.id != own.id)
+              for (final x in w.exercises)
+                if (x.name == e.name.trim() && !x.cardio && x.timed == e.timed) (w, x),
+      ];
+
+  Widget shareSwitch(List<(Workout, Exercise)> others) {
+    final own = widget.workout!;
+    final sharing = store.enlists(own, e.name.trim()) ? others : [for (final x in others) if (x.$2.shared) x];
+    String names(List<(Workout, Exercise)> l) => l.map((x) => x.$1.name).join(', ');
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(tr.shareWeight),
+      subtitle: Text(!e.shared
+          ? tr.shareWeightOff(names(others))
+          : sharing.isEmpty
+              ? tr.shareWeightAlone(names(others))
+              : tr.shareWeightOn(names(sharing))),
+      value: e.shared,
+      onChanged: (v) => setState(() {
+        e.shared = v;
+        if (!v) return;
+        // From where it was trained last, shown right away.
+        if (store.newestPlanOf(e.name.trim()) case (final w, final x) when w.id != own.id && x.timed == e.timed) {
+          noWeight = x.noWeight;
+          if (!noWeight) ws = [for (var i = 0; i < rs.length; i++) x.weights[min(i, x.sets - 1)]];
+          e.fails = x.fails;
+        }
+      }),
+    );
   }
 
   /// Bar and plates for the plates per side, or that there are none (a machine, dumbbells).
@@ -1034,6 +1074,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
               ]),
             ),
           ],
+          if (elsewhere case final others when others.isNotEmpty) shareSwitch(others),
           if (noWeight)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -1381,11 +1422,14 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
 
 /// An exercise as you'd set it up today: your settings from another workout if it's in one,
 /// else catalogue defaults with your last logged weight. [sets]/[reps] override (templates).
-Exercise knownExercise(String name, {int? sets, int? reps}) {
-  final used = store.workouts.expand((w) => w.exercises).where((x) => x.name == name).firstOrNull;
+/// [shared]: takes part in a weight shared between workouts ([Exercise.shared]), from where it stands there.
+Exercise knownExercise(String name, {int? sets, int? reps, bool shared = false}) {
+  final all = store.workouts.expand((w) => w.exercises).where((x) => x.name == name);
+  final used = (shared ? all.where((x) => x.shared).firstOrNull : null) ?? all.firstOrNull;
   final Exercise e;
   if (used != null) {
-    e = used.copy()..fails = 0;
+    e = used.copy()..shared = false;
+    if (!(shared && used.shared)) e.fails = 0;
   } else if (cardioCatalogue[catalogueName(name)] case (final minutes, final km)) {
     return Exercise.cardio(name: name, minutes: minutes, km: km);
   } else {

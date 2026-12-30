@@ -10,7 +10,14 @@ class Program {
   /// Shown under the chips, e.g. what was simplified.
   final String? note;
   final List<Day> days;
-  const Program(this.name, this.days, {this.note});
+
+  /// The lifts in several days are one: their weight goes up every training, whichever day it is.
+  final bool sharedLifts;
+  const Program(this.name, this.days, {this.note, this.sharedLifts = false});
+
+  /// Whether [exercise] shares its weight between the days.
+  bool shares(String exercise) =>
+      sharedLifts && days.where((d) => d.exercises.any((e) => e.$1 == exercise)).length > 1;
 }
 
 class Day {
@@ -47,11 +54,11 @@ List<Program> _build() => [
   Program('Starting Strength', [
     Day('A', 'Starting Strength A', [('Kniebeuge', 3, 5), ('Bankdrücken', 3, 5), ('Kreuzheben', 1, 5)]),
     Day('B', 'Starting Strength B', [('Kniebeuge', 3, 5), ('Schulterdrücken', 3, 5), ('Kreuzheben', 1, 5)]),
-  ]),
+  ], sharedLifts: true),
   Program('StrongLifts 5×5', [
     Day('A', 'StrongLifts A', [('Kniebeuge', 5, 5), ('Bankdrücken', 5, 5), ('Langhantelrudern', 5, 5)]),
     Day('B', 'StrongLifts B', [('Kniebeuge', 5, 5), ('Schulterdrücken', 5, 5), ('Kreuzheben', 1, 5)]),
-  ], note: tr.programStrongLiftsNote),
+  ], note: tr.programStrongLiftsNote, sharedLifts: true),
   Program(tr.programPpl, [
     Day('Push', 'Push', [
       ('Bankdrücken', 3, 8),
