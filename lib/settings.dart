@@ -735,6 +735,7 @@ class _ResolveDialog extends StatelessWidget {
     final last = dates.isEmpty
         ? null
         : dates.reduce((a, b) => a.isAfter(b) ? a : b);
+    final sides = theirs == null || store.sessions.isEmpty ? null : store.planSides(theirs!);
     return AlertDialog(
       title: Text(tr.syncDialogTitle),
       content: Column(
@@ -759,6 +760,13 @@ class _ResolveDialog extends StatelessWidget {
                 : tr.syncDialogRestoreKeep,
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          for (final line in [
+            if (sides != null && sides.here.isNotEmpty) tr.syncDialogPlansHere(sides.here.join(', ')),
+            if (sides != null && sides.there.isNotEmpty) tr.syncDialogPlansThere(sides.there.join(', ')),
+          ]) ...[
+            const SizedBox(height: 4),
+            Text(line, style: Theme.of(context).textTheme.bodySmall),
+          ],
         ],
       ),
       actions: [

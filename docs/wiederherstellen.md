@@ -20,6 +20,8 @@ Sync schrieb nur. Nach einer Neuinstallation oder auf einem neuen Handy hat das 
 | Q5 | Prüfung und Migration | `migrate()` in model.dart ist der eine Einstieg für fremdes JSON (WP7b-Gerüst): app „ferrolog“, Version ≤ `dataVersion`, Workouts und Trainings vorhanden. Der lokale Speicher läuft nur bei abweichender Version hindurch. Der Plan-Import kann ihn später mitnutzen. |
 | Q6 | Reihenfolge beim Wiederherstellen | `importJson` prüft und liest erst alles, dann `beforeSave` (sync übernimmt den sha), dann ein Speichern. Der Push danach ist kein Konflikt. Eine abgelehnte Datei ändert nichts. |
 | Q7 | Nicht lesbare Datei auf GitHub | Der Dialog nennt den Grund, „Wiederherstellen“ ist aus, „GitHub überschreiben“ geht (z. B. kaputte Handbearbeitung). |
+| Q8 | Wessen Plan gilt beim Zusammenführen? | Je Workout der Plan der Seite mit dem neueren Training dieses Workouts, bei Gleichstand der von GitHub. Der Dialog nennt abweichende Pläne (`Store.planSides`). Vorher gewann immer GitHub, die Steigerung neuerer Trainings ging verloren. |
+| Q9 | Sperre und laufender Push | Nur eine Auswahl des Benutzers (`adopt`) oder eine fehlende Datei beendet die Sperre. Ein schon laufender Push merkt sich nur den sha. |
 
 ## Phasen
 

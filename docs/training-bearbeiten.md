@@ -22,6 +22,7 @@ Ein vertippter Satz blieb in jeder Statistik, jedem Rekord und im Export falsch,
 | Q7 | Verlassen mit Änderungen | Fragt „Änderungen verwerfen?“. Löschen des neuesten Trainings sagt, dass die Plan-Gewichte zurückgehen. |
 | Q8 | Datumsauswahl | `showDatePicker`/`showTimePicker` mit deutschen Knopftexten, 24 h. Monatsnamen bleiben englisch, solange die App kein `flutter_localizations` hat. |
 | Q9 | Demodaten | Das neueste Training je Workout trägt `planBefore`; die Kniebeuge (in der Demo von A und B geteilt) nur das neuere. |
+| Q10 | Tags im Rückblick | Neu gerechnet wird nur, wenn sich „schlechter Tag“ oder „Schmerzen“ ändert (`circumstancesOf`), und nur für Übungen, deren Plan seit dem Training unverändert ist (`planAsLeftBy`). Handänderungen bleiben, anders als beim Bearbeiten der Sätze (Q3). |
 
 ## Phasen
 

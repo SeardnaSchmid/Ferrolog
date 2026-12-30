@@ -589,6 +589,18 @@ abstract class L10n {
   /// **'Wiederherstellen holt Trainings und Pläne von GitHub und behält die Trainings, die nur hier sind.'**
   String get syncDialogRestoreKeep;
 
+  /// No description provided for @syncDialogPlansHere.
+  ///
+  /// In de, this message translates to:
+  /// **'Hier neuer trainiert, dieser Plan bleibt: {names}'**
+  String syncDialogPlansHere(String names);
+
+  /// No description provided for @syncDialogPlansThere.
+  ///
+  /// In de, this message translates to:
+  /// **'Plan kommt von GitHub: {names}'**
+  String syncDialogPlansThere(String names);
+
   /// No description provided for @syncOverwrite.
   ///
   /// In de, this message translates to:

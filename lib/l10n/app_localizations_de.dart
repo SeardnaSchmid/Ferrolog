@@ -308,6 +308,16 @@ class L10nDe extends L10n {
       'Wiederherstellen holt Trainings und Pläne von GitHub und behält die Trainings, die nur hier sind.';
 
   @override
+  String syncDialogPlansHere(String names) {
+    return 'Hier neuer trainiert, dieser Plan bleibt: $names';
+  }
+
+  @override
+  String syncDialogPlansThere(String names) {
+    return 'Plan kommt von GitHub: $names';
+  }
+
+  @override
   String get syncOverwrite => 'GitHub überschreiben';
 
   @override

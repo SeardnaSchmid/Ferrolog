@@ -59,7 +59,7 @@ void main() {
 
   test('merge joins trainings by id (ours win) and plans by id (theirs win)', () async {
     final ours = _session('both', DateTime(2026, 11, 8))..note = 'ours';
-    store.sessions = [_session('only here', DateTime(2026, 11, 10)), ours];
+    store.sessions = [_session('only here', DateTime(2026, 11, 10), workout: 'local'), ours];
     store.workouts = [Workout(id: 'a', name: 'A alt'), Workout(id: 'local', name: 'Nur hier')];
     store.muscles = {'Curl': 'ours', 'Rudern': 'ours'};
     await store.importJson(
@@ -147,5 +147,34 @@ void main() {
     await pumpEventQueue();
     expect(puts, hasLength(2));
     expect((jsonDecode(file)['sessions'] as List), hasLength(100));
+  });
+
+  group('merge keeps the plan of the side trained last', () {
+    Workout plan(double kg) => Workout(id: 'a', name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: kg)]);
+
+    test('newer training here', () async {
+      store
+        ..sessions = [_session('new', DateTime(2026, 11, 10)), _session('old', DateTime(2026, 11, 8))]
+        ..workouts = [plan(107.5)];
+      final revision = store.revision;
+      final file = _remote(sessions: [_session('old', DateTime(2026, 11, 8))], workouts: [plan(102.5)]);
+      expect(store.planSides(file).here, ['A']);
+      expect(store.planSides(file).there, isEmpty);
+      await store.importJson(file, merge: true);
+      expect(store.workouts.single.exercises.single.weight, 107.5);
+      expect(store.revision, greaterThan(revision), reason: 'cached views rebuild');
+    });
+
+    test('newer training there, or the same one', () async {
+      for (final day in [8, 12]) {
+        store
+          ..sessions = [_session('old', DateTime(2026, 11, 8))]
+          ..workouts = [plan(102.5)];
+        final file = _remote(sessions: [_session('s$day', DateTime(2026, 11, day))], workouts: [plan(110)]);
+        expect(store.planSides(file).there, ['A']);
+        await store.importJson(file, merge: true);
+        expect(store.workouts.single.exercises.single.weight, 110);
+      }
+    });
   });
 }

@@ -35,6 +35,7 @@ Stand der Umsetzung von [FerroLog-0.11-Reliability](todo-ideas/FerroLog-0.11-Rel
 | E4 | Sync danach | `sync.hold` (Prefs) setzt den Konflikt, auch über Neustart; kein automatisches Überschreiben von GitHub, bis „Von GitHub wiederherstellen“ oder „GitHub überschreiben“ gewählt ist. |
 | E5 | `planBefore` | Steht nicht im Export. Hinweis im Dialog: wiederhergestellte Trainings drehen den Plan beim Löschen nicht zurück. Zusammengefasstes im Verlauf wird getrennt. |
 | E6 | Reihenfolge | Ersetzen sortiert Trainings neueste zuerst (Dateien müssen nicht sortiert sein). |
+| E7 | Training beenden | Erst den Verlauf speichern, dann `ferrolog.active` löschen. Steht das laufende Training beim Start schon im Verlauf, wird es verworfen. |
 
 ## Tests
 

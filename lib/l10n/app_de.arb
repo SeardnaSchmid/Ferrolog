@@ -175,6 +175,22 @@
   },
   "syncDialogRestoreAll": "Wiederherstellen holt Trainings und Pläne von GitHub.",
   "syncDialogRestoreKeep": "Wiederherstellen holt Trainings und Pläne von GitHub und behält die Trainings, die nur hier sind.",
+  "syncDialogPlansHere": "Hier neuer trainiert, dieser Plan bleibt: {names}",
+  "@syncDialogPlansHere": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDialogPlansThere": "Plan kommt von GitHub: {names}",
+  "@syncDialogPlansThere": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "syncOverwrite": "GitHub überschreiben",
   "languageName": "Deutsch",
   "dateFormat": "dd.MM.yyyy",
