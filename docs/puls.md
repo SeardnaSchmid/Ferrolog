@@ -38,7 +38,7 @@ die Obergrenze für den Hinweis. Die normale Demo ist unter `http://localhost:80
   den zuletzt verbundenen Sensor automatisch wieder zu verbinden. Beenden,
   Verwerfen oder manuelles Trennen stoppt die Aufzeichnung und weitere Versuche.
 - **Automatisch verbinden** (umgesetzt): Der zuletzt verbundene Sensor (`pulse.sensorId`) wird beim Öffnen
-  des Trainings und danach bei Bedarf frühestens alle 30 s still versucht, auch im Editor. Nach manuellem
+  des Trainings und nach einem Abbruch sofort still versucht, auch im Editor. Klappt es nicht, wachsen die Abstände: 2, 4, 8, dann alle 15 s nach dem letzten Versuch. Ein Messwert setzt sie zurück. Nach manuellem
   Trennen erst wieder nach einer neuen Sensorauswahl oder im nächsten Training. Nicht im Web (Browser verbindet nur per Klick).
 - Wenn das Betriebssystem die App im Hintergrund anhält, kann der native
   Pausentimer unabhängig vom Sensor nach der geplanten Dauer signalisieren.
@@ -79,7 +79,10 @@ die Obergrenze für den Hinweis. Die normale Demo ist unter `http://localhost:80
   den Puls (`pulse` im Training, `[Sekunden seit Start, bpm]`). Der Rückblick zeigt die Kurve mit
   Ø/Spitzenpuls, Minuten über der Pausenschwelle (110 bpm, gestrichelt), nummerierten Markern beim
   ersten Satz jeder Übung und einem Strich je Satz auf der Zeitachse. Signallücken (> 20 s) bleiben
-  Lücken. Die Demo hat Pulsdaten für die letzten drei Wochen, simuliert auch mit `?pulse`.
+  Lücken. Fällt der Puls von einem Wert zum nächsten um ≥ 40 bpm auf unter 100, gilt er bis zum Wiederanstieg
+  als unsicher ([pulse_quality.dart](../lib/pulse_quality.dart)): grau in der Kurve, im Panel „Sitz prüfen“, nicht in
+  Auswertungen; gespeichert bleibt der Messwert. Darunter steht der verbundene Sensor (`pulseSensors`, Name und
+  Ende der Bluetooth-Adresse), im Panel sein Name. Die Demo hat Pulsdaten für die letzten drei Wochen, simuliert auch mit `?pulse`.
 - **Zusammenfassung:** Zeit in den Zonen, Durchschnitts- und Spitzenpuls, Trainingslast nach Edwards (Minuten je Zone × 1–5).
 - **Erholungsmessung:** 1–2 Minuten nach dem letzten Satz, wie schnell der Puls fällt.
 

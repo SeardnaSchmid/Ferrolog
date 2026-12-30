@@ -1141,6 +1141,10 @@ class _SessionPageState extends State<SessionPage> {
       onTimeTap: resting ? restMenu : null,
       buttons: hold == null ? const [] : status?.buttons ?? const [],
       hint: recovering ? tr.stripWaitingForPulse : null,
+      sensor: switch (pulse.device) {
+        final device? when !simulatedPulseEnabled => pulseSensorName(device),
+        _ => null,
+      },
       samples: s.pulse,
       now: now,
       bpm: currentBpm,

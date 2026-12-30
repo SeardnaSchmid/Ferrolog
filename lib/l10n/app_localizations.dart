@@ -3193,6 +3193,24 @@ abstract class L10n {
   /// **'Puls: kein Signal'**
   String get pulseNoSignal;
 
+  /// No description provided for @pulseUnnamed.
+  ///
+  /// In de, this message translates to:
+  /// **'Unbenannter Sensor'**
+  String get pulseUnnamed;
+
+  /// No description provided for @pulseLastUsed.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt verbunden'**
+  String get pulseLastUsed;
+
+  /// No description provided for @pulseUnsure.
+  ///
+  /// In de, this message translates to:
+  /// **'unsicher · Sitz prüfen'**
+  String get pulseUnsure;
+
   /// No description provided for @livePulse.
   ///
   /// In de, this message translates to:
@@ -4641,6 +4659,18 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'{minutes} min über {bpm} bpm'**
   String recapPulseAbove(int minutes, int bpm);
+
+  /// No description provided for @recapPulseUnsure.
+  ///
+  /// In de, this message translates to:
+  /// **'Grau: Plötzlicher Abfall, vermutlich ein Messfehler. Zählt nicht mit.'**
+  String get recapPulseUnsure;
+
+  /// No description provided for @recapPulseSensor.
+  ///
+  /// In de, this message translates to:
+  /// **'Sensor: {sensors}'**
+  String recapPulseSensor(String sensors);
 
   /// An estimated rest, rounded to half minutes
   ///

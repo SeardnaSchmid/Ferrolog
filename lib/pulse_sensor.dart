@@ -26,6 +26,12 @@ ScanFilter _sensorFilter() => ScanFilter(
   withNamePrefix: ['Helio', 'Amazfit Helio'],
 );
 
+/// What to call [device]: some sensors don't send a name.
+String pulseSensorName(BleDevice device) => switch (device.name) {
+  final name? when name.isNotEmpty => name,
+  _ => tr.pulseUnnamed,
+};
+
 Future<BleDevice?> pickPulseSensor(BuildContext context) {
   if (kIsWeb) {
     // The browser chooser must open directly from the user's tap.
@@ -137,7 +143,11 @@ class _PulseSensorPickerState extends State<_PulseSensorPicker> {
               for (final device in devices.values)
                 ListTile(
                   leading: const Icon(Icons.monitor_heart_outlined),
-                  title: Text(device.name ?? tr.pulseSensor),
+                  title: Text(pulseSensorName(device)),
+                  // Several sensors around, e.g. in the gym: which one was it last time?
+                  subtitle: device.deviceId == PulseMonitor.lastSensor?.deviceId
+                      ? Text(tr.pulseLastUsed)
+                      : null,
                   onTap: selecting
                       ? null
                       : () async {
@@ -215,7 +225,12 @@ class PulseMonitor extends ChangeNotifier {
       busy = false;
       trying = false;
       await prefs.setString(_lastId, id);
-      if (selected.name case final name?) await prefs.setString(_lastName, name);
+      // Without a name, forget the one of the sensor before it.
+      if (selected.name case final name?) {
+        await prefs.setString(_lastName, name);
+      } else {
+        await prefs.remove(_lastName);
+      }
       if (!_closed) notifyListeners();
       return true;
     } catch (_) {

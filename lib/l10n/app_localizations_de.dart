@@ -1901,6 +1901,15 @@ class L10nDe extends L10n {
   String get pulseNoSignal => 'Puls: kein Signal';
 
   @override
+  String get pulseUnnamed => 'Unbenannter Sensor';
+
+  @override
+  String get pulseLastUsed => 'Zuletzt verbunden';
+
+  @override
+  String get pulseUnsure => 'unsicher · Sitz prüfen';
+
+  @override
   String livePulse(int bpm) {
     return '$bpm bpm';
   }
@@ -2877,6 +2886,15 @@ class L10nDe extends L10n {
   @override
   String recapPulseAbove(int minutes, int bpm) {
     return '$minutes min über $bpm bpm';
+  }
+
+  @override
+  String get recapPulseUnsure =>
+      'Grau: Plötzlicher Abfall, vermutlich ein Messfehler. Zählt nicht mit.';
+
+  @override
+  String recapPulseSensor(String sensors) {
+    return 'Sensor: $sensors';
   }
 
   @override

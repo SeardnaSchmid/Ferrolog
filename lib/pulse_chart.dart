@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'language.dart';
 import 'model.dart';
+import 'pulse_quality.dart';
 import 'pulse_rest.dart';
 import 'stats_colors.dart';
 
@@ -20,6 +21,7 @@ class PulseCard extends StatelessWidget {
     final s = session;
     final c = Theme.of(context).colorScheme;
     final summary = pulseSummary(s.pulse)!;
+    final unsure = unsurePulse(s.pulse);
     final small = TextStyle(fontSize: 12, color: c.onSurfaceVariant);
     final markers = exerciseMarkers(s);
     return Card(
@@ -49,6 +51,7 @@ class PulseCard extends StatelessWidget {
               size: Size.infinite,
               painter: PulseChart(
                 s.pulse,
+                unsure: unsure,
                 markers: markers,
                 sets: [
                   for (final l in s.exercises)
@@ -66,6 +69,10 @@ class PulseCard extends StatelessWidget {
               ),
             ),
           ),
+          if (unsure.contains(true)) ...[
+            const SizedBox(height: 8),
+            Text(tr.recapPulseUnsure, style: small),
+          ],
           if (markers.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 12, runSpacing: 4, children: [
@@ -81,6 +88,15 @@ class PulseCard extends StatelessWidget {
                 ]),
             ]),
           ],
+          if (s.pulseSensors.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              tr.recapPulseSensor({
+                for (final p in s.pulseSensors) '${p.name.isEmpty ? tr.pulseUnnamed : p.name} (${p.id})',
+              }.join(', ')),
+              style: small,
+            ),
+          ],
         ]),
       ),
     );
@@ -88,8 +104,10 @@ class PulseCard extends StatelessWidget {
 }
 
 /// Average and peak heart rate and the time spent at or above the rest threshold, null without data.
+/// Implausible samples don't count ([surePulse]).
 ({int avg, int max, Duration above})? pulseSummary(List<(int, int)> pulse) {
   if (pulse.length < 2) return null;
+  pulse = surePulse(pulse);
   var above = 0;
   for (var i = 1; i < pulse.length; i++) {
     final gap = pulse[i].$1 - pulse[i - 1].$1;
@@ -115,6 +133,9 @@ List<({String name, int at})> exerciseMarkers(Session s) => [
 
 class PulseChart extends CustomPainter {
   final List<(int, int)> pulse;
+
+  /// Per sample of [pulse] whether it's implausible (drawn grey); empty = none.
+  final List<bool> unsure;
   final List<({String name, int at})> markers;
   final List<int> sets;
   final List<({double at, int number})> setEnds;
@@ -127,6 +148,7 @@ class PulseChart extends CustomPainter {
 
   PulseChart(
     this.pulse, {
+    this.unsure = const [],
     required this.markers,
     required this.sets,
     required this.end,
@@ -239,7 +261,8 @@ class PulseChart extends CustomPainter {
       tl.paint(canvas, Offset(w - tl.width, ty - tl.height - 1));
     }
     // The curve, broken at gaps, with a soft fill below.
-    final path = Path(), fill = Path();
+    final path = Path(), grey = Path(), fill = Path();
+    bool isUnsure(int i) => unsure.isNotEmpty && unsure[i];
     var open = false;
     double? startX;
     void close(double lastX) {
@@ -259,7 +282,14 @@ class PulseChart extends CustomPainter {
         startX = p.dx;
         open = true;
       } else {
-        path.lineTo(p.dx, p.dy);
+        if (isUnsure(i) || isUnsure(i - 1)) {
+          grey
+            ..moveTo(x(pulse[i - 1].$1), y(pulse[i - 1].$2))
+            ..lineTo(p.dx, p.dy);
+          path.moveTo(p.dx, p.dy);
+        } else {
+          path.lineTo(p.dx, p.dy);
+        }
         fill.lineTo(p.dx, p.dy);
       }
     }
@@ -276,6 +306,14 @@ class PulseChart extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawPath(
+      grey,
+      Paint()
+        ..color = label.withValues(alpha: .6)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
     );
 
     if (focused) return;
@@ -294,7 +332,7 @@ class PulseChart extends CustomPainter {
   @override
   bool shouldRepaint(PulseChart old) =>
       // The lists are rebuilt on every build, so compare their contents, not their identity.
-      !listEquals(old.pulse, pulse) || old.line != line || old.markers.length != markers.length || old.end != end ||
+      !listEquals(old.pulse, pulse) || !listEquals(old.unsure, unsure) || old.line != line || old.markers.length != markers.length || old.end != end ||
       !listEquals(old.sets, sets) || old.origin != origin || old.focused != focused ||
       !listEquals(old.setEnds, setEnds) || !listEquals(old.estimatedStarts, estimatedStarts) ||
       old.label != label || old.grid != grid || old.marker != marker || old.markerText != markerText;
