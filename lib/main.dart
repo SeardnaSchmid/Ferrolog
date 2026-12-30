@@ -286,11 +286,42 @@ class WorkoutList extends StatelessWidget {
         ],
         // What the statistics found; not while training, then only "Fortsetzen" counts.
         if (active == null) TrainingCard(),
+        if (active == null) if (store.shareOffer case final offer?) ShareOfferCard(offer, key: ValueKey('share:${offer.name}')),
         if (store.workouts.isNotEmpty) SectionHeader(tr.navWorkouts, ''),
         for (final w in store.workouts) WorkoutCard(w),
         const SizedBox(height: 8),
         const AddWorkoutButton(),
       ],
+    );
+  }
+}
+
+/// Asks once whether an exercise planned alike in several workouts moves its weight in all of them.
+class ShareOfferCard extends StatelessWidget {
+  final ({String name, List<Workout> workouts, double weight}) offer;
+  const ShareOfferCard(this.offer, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr.shareOfferTitle(offer.name), style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(tr.shareOfferText(offer.workouts.map((w) => w.name).join(', '), weightLabel(offer.weight)),
+              style: TextStyle(fontSize: 13, color: c.onSurfaceVariant)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(spacing: 8, children: [
+              TextButton(onPressed: () => store.declineSharing(offer.name), child: Text(tr.shareOfferNo)),
+              FilledButton.tonal(
+                  onPressed: () => store.shareWeight(offer.name, offer.workouts), child: Text(tr.shareOfferYes)),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -614,7 +645,7 @@ Future<void> editExerciseIn(BuildContext context, Workout w, String name) async 
     context,
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => ExerciseEditor(w.exercises[i].copy(), taken: {for (final (j, e) in w.exercises.indexed) if (j != i) e.name}),
+      builder: (_) => ExerciseEditor(w.exercises[i].copy(), workout: w, taken: {for (final (j, e) in w.exercises.indexed) if (j != i) e.name}),
     ),
   );
   if (result == null || !context.mounted) return;

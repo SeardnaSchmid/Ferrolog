@@ -3366,6 +3366,40 @@ class L10nEn extends L10n {
   String get autoRepsOff => 'Off: the goal stays as you set it.';
 
   @override
+  String get shareWeight => 'Share weight with other workouts';
+
+  @override
+  String shareWeightOn(String names) {
+    return 'Weight and misses move together with: $names';
+  }
+
+  @override
+  String shareWeightOff(String names) {
+    return 'Its own weight. Also in: $names';
+  }
+
+  @override
+  String shareWeightAlone(String names) {
+    return 'Not shared with another one yet. Switch it on there too: $names';
+  }
+
+  @override
+  String shareOfferTitle(String name) {
+    return '$name: raise the weight together?';
+  }
+
+  @override
+  String shareOfferText(String names, String weight) {
+    return 'Planned alike in $names. Shared, the weight goes up with every training, whichever workout it is. It continues from $weight, where the last training left it.';
+  }
+
+  @override
+  String get shareOfferYes => 'Share';
+
+  @override
+  String get shareOfferNo => 'Keep separate';
+
+  @override
   String get autoRepsRange =>
       'The range stays. Once every set reaches its top, Auto suggests added weight.';
 

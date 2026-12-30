@@ -38,6 +38,8 @@ final capabilities = {
     'Auto mode asks after the last set how many reps were left (rir, 0 = at the limit, 4 = four or more). '
         'For other strength exercises the question is optional. The answer is recorded in the training.',
     'Barbell lifts can show plates per side when a matching bar and plate setup is known.',
+    'The same exercise in several workouts can move its weight and misses together (shareWeight true in each of them); '
+        'give it the same weight there.',
     'A short cue per exercise in a workout (cue, at most $cueMaxLength characters, e.g. a setup or technique '
         'reminder), shown on the exercise during training. It belongs to that workout only.',
   ],
@@ -263,6 +265,8 @@ Exercise _exercise(Object? raw, String where, Workout? old, Map<String, String> 
   // "" or null clears it.
   if (raw['cue'] case final c? when c is! String) throw FormatException('$label · ${tr.cue}');
   e.cue = raw.containsKey('cue') ? cleanCue(raw['cue'] as String?) : here?.cue;
+  // Like the cue: left out, it stays as it was in this workout.
+  if (!raw.containsKey('shareWeight')) e.shared = here?.shared ?? false;
   if (raw['loadStep'] != null && e.loadStep == null) {
     throw FormatException('$label · ${tr.loadStep}');
   }

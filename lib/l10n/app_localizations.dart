@@ -5347,6 +5347,54 @@ abstract class L10n {
   /// **'Aus: Das Ziel bleibt, wie du es einstellst.'**
   String get autoRepsOff;
 
+  /// No description provided for @shareWeight.
+  ///
+  /// In de, this message translates to:
+  /// **'Gewicht mit anderen Workouts teilen'**
+  String get shareWeight;
+
+  /// No description provided for @shareWeightOn.
+  ///
+  /// In de, this message translates to:
+  /// **'Gewicht und Fehlversuche gelten gemeinsam mit: {names}'**
+  String shareWeightOn(String names);
+
+  /// No description provided for @shareWeightOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigenes Gewicht. Auch in: {names}'**
+  String shareWeightOff(String names);
+
+  /// No description provided for @shareWeightAlone.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch mit keinem anderen geteilt. Schalte es auch dort ein: {names}'**
+  String shareWeightAlone(String names);
+
+  /// No description provided for @shareOfferTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'{name}: Gewicht gemeinsam steigern?'**
+  String shareOfferTitle(String name);
+
+  /// No description provided for @shareOfferText.
+  ///
+  /// In de, this message translates to:
+  /// **'Gleich geplant in {names}. Geteilt steigt das Gewicht mit jedem Training, egal in welchem Workout. Es geht mit {weight} weiter, dem Stand vom letzten Training.'**
+  String shareOfferText(String names, String weight);
+
+  /// No description provided for @shareOfferYes.
+  ///
+  /// In de, this message translates to:
+  /// **'Teilen'**
+  String get shareOfferYes;
+
+  /// No description provided for @shareOfferNo.
+  ///
+  /// In de, this message translates to:
+  /// **'Getrennt lassen'**
+  String get shareOfferNo;
+
   /// No description provided for @autoRepsRange.
   ///
   /// In de, this message translates to:

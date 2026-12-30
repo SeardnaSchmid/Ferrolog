@@ -260,6 +260,10 @@ class Exercise {
   /// When a rest suggestion was last turned down: the same one waits for newer trainings.
   DateTime? restDeclined;
 
+  /// Moves its weight and misses together with the same exercise in the other workouts that share it (the squat of
+  /// StrongLifts A and B): see [Store.sharersOf].
+  bool shared;
+
   /// A short cue for this exercise in this workout ("Schulterblätter zusammen"), shown on its card while training;
   /// at most [cueMaxLength] characters, null without one. Belongs to the workout: the same exercise in another
   /// workout has its own. Not a training note, nothing per set. Stored clean, see [cleanCue].
@@ -294,6 +298,7 @@ class Exercise {
     this.barbell,
     this.learnRest = false,
     this.restPulse = true,
+    this.shared = false,
     Map<int, int>? setRests,
     this.restTrial,
     this.restDeclined,
@@ -314,6 +319,7 @@ class Exercise {
         loads = const [],
         learnRest = false,
         restPulse = true,
+        shared = false,
         setRests = {},
         weight = 0,
         sets = 1,
@@ -620,6 +626,35 @@ class Exercise {
     if (raisedFrom(before)) endBridge();
   }
 
+  /// Whether [o] asks for the same sets: kind, mode, sets, reps and range, a bridge of the auto mode aside.
+  bool sameScheme(Exercise o) {
+    List<int> base(Exercise e) => [for (final r in e.repsPerSet) r - (e.reps - (e.state?.bridgeFrom ?? e.reps))];
+    int? top(Exercise e) => e.maxReps == null ? null : e.state?.topFrom ?? e.maxReps;
+    return cardio == o.cardio && timed == o.timed && auto == o.auto && sets == o.sets && top(this) == top(o) &&
+        listEquals(base(this), base(o));
+  }
+
+  /// Takes the weights and misses of [o], the same exercise in another workout ([shared]). With [goal] (the same
+  /// scheme) its reps and the auto mode's memory too, so a bridge goes on in either; else a bridge ends with the
+  /// weight it was for. Weights that agree set by set stay as they are, however many sets each has.
+  void takeLoad(Exercise o, {required bool goal}) {
+    final mine = weights, theirs = o.weights;
+    final changed = [for (var i = 0; i < min(sets, o.sets); i++) mine[i] != theirs[i]].contains(true);
+    fails = o.fails;
+    if (goal) {
+      reps = o.reps;
+      setReps = o.setReps == null ? null : List.of(o.setReps!);
+      maxReps = o.maxReps;
+      state = o.state == null ? null : AutoState.fromJson(o.state!.toJson());
+    } else if (changed) {
+      endBridge();
+    }
+    if (!changed) return;
+    final all = [for (var i = 0; i < sets; i++) theirs[min(i, theirs.length - 1)]];
+    weight = all.reduce(max);
+    setWeights = all.toSet().length == 1 ? null : all;
+  }
+
   /// Whether the weights went up from [before] (as many sets, none lighter): the step a rep bridge led up to is taken.
   bool raisedFrom(List<double> before) {
     final now = weights;
@@ -683,6 +718,7 @@ class Exercise {
         'barbell': ?barbell,
         if (learnRest) 'learnRest': true,
         if (!restPulse) 'restPulse': false,
+        if (shared) 'shareWeight': true,
         if (setRests.isNotEmpty) 'setRests': {for (final MapEntry(:key, :value) in setRests.entries) '$key': value},
         if (restTrial case final t?) 'restTrial': restTrialToJson(t),
         if (restDeclined case final d?) 'restDeclined': d.toIso8601String(),
@@ -717,6 +753,7 @@ class Exercise {
         barbell: j['barbell'] is bool ? j['barbell'] : null,
         learnRest: j['learnRest'] == true,
         restPulse: j['restPulse'] != false,
+        shared: j['shareWeight'] == true,
         setRests: {
           for (final MapEntry(:key, :value) in ((j['setRests'] as Map?) ?? const {}).entries)
             int.parse(key as String): value as int,
@@ -1707,6 +1744,7 @@ class Store extends ChangeNotifier {
         for (final s in sessions) {
           if (!newest.add(s.workoutId)) s.planBefore = null;
         }
+        alignShared();
         muscles = {...muscles, ...other.muscles};
       } else {
         workouts = other.workouts;
@@ -1886,6 +1924,8 @@ class Store extends ChangeNotifier {
             '(outcome "override", no step, misses, fails and rep bridges unchanged). exercises[].planWeights = the plan\'s set '
             'weights as the user changed them on purpose in the training, applied to this workout only when it was finished '
             '(outcome "planEdited", no step on top). '
+            'workouts[].exercises[].shareWeight = true: its weight and misses in a row move together with the same exercise in '
+            'the other workouts that have it too (same sets and reps: also the auto mode\'s goal); such a "planEdited" weight holds there too. '
             'workouts[].exercises[].cue = a short cue the user wrote for the exercise in that workout, shown while '
             'training (setup or technique reminder; up to $cueMaxLength characters, absent without one). '
             'exercises[].rir = reps in reserve after the last set as the user answered (0 = at the limit, 4 = four or more; '
@@ -1948,16 +1988,131 @@ class Store extends ChangeNotifier {
     return _save();
   }
 
+  /// A shared exercise ([Exercise.shared]) hands its weight on to the other workouts. Switched on in a stored workout,
+  /// the exercise is shared in all of them ([enlists]); switched off, only this workout leaves.
   Future<void> saveWorkout(Workout w) {
     final i = workouts.indexWhere((x) => x.id == w.id);
+    final old = i < 0 ? null : workouts[i];
     i < 0 ? workouts.add(w) : workouts[i] = w;
+    for (final e in w.exercises) {
+      final before = old?.exercises.where((x) => x.name == e.name).firstOrNull;
+      if (e.shared && _enlists(old, e.name)) {
+        for (final (_, x) in _sameElsewhere(w, e)) {
+          x.shared = true;
+        }
+      } else if (!e.shared && (before?.shared ?? false)) {
+        declineSharing(e.name); // on purpose: don't offer it again
+      }
+      _handOn(w, e);
+    }
     return _save();
+  }
+
+  /// Whether switching sharing on for [name] in [w] shares it in the other workouts too: not for a workout that's new
+  /// (a template joins those that share already) nor where it was on before.
+  bool enlists(Workout w, String name) => _enlists(workouts.where((x) => x.id == w.id).firstOrNull, name);
+
+  static bool _enlists(Workout? stored, String name) =>
+      stored != null && !stored.exercises.any((x) => x.name == name && x.shared);
+
+  /// The same exercise as [e] of [w] in the other workouts.
+  Iterable<(Workout, Exercise)> _sameElsewhere(Workout w, Exercise e) sync* {
+    if (e.cardio) return;
+    for (final x in workouts) {
+      if (x.id == w.id) continue;
+      for (final o in x.exercises) {
+        if (o.name == e.name && !o.cardio && o.timed == e.timed) yield (x, o);
+      }
+    }
+  }
+
+  /// The exercises [e] of [w] shares its weight and misses with, by workout.
+  List<(Workout, Exercise)> sharersOf(Workout w, Exercise e) =>
+      e.shared ? [for (final x in _sameElsewhere(w, e)) if (x.$2.shared) x] : const [];
+
+  /// Gives the weight and misses of [e] in [w] to the exercises it shares them with. [alike]: those that had the same
+  /// scheme before [e] changed; left out, as they are now.
+  void _handOn(Workout w, Exercise e, {Set<Exercise>? alike}) {
+    for (final (_, x) in sharersOf(w, e)) {
+      x.takeLoad(e, goal: alike?.contains(x) ?? x.sameScheme(e));
+    }
+  }
+
+  Set<Exercise> _alike(Workout w, Exercise e) => {for (final (_, x) in sharersOf(w, e)) if (x.sameScheme(e)) x};
+
+  /// The plan entry of [name] where it was trained last, else the first; [only]: which entries count.
+  (Workout, Exercise)? newestPlanOf(String name, {bool Function(Exercise e)? only}) {
+    final all = [
+      for (final w in workouts)
+        for (final e in w.exercises)
+          if (e.name == name && !e.cardio && (only == null || only(e))) (w, e),
+    ];
+    for (final s in sessions) {
+      if (!s.exercises.any((l) => l.name == name && l.setsDone > 0)) continue;
+      if (all.where((x) => x.$1.id == s.workoutId).firstOrNull case final found?) return found;
+    }
+    return all.firstOrNull;
+  }
+
+  /// Where shared weights drifted apart (a merge, a rename), the one trained last counts. Doesn't save.
+  void alignShared({Set<String> except = const {}}) {
+    final names = {for (final w in workouts) for (final e in w.exercises) if (e.shared) e.name}.difference(except);
+    for (final name in names) {
+      if (newestPlanOf(name, only: (e) => e.shared) case (final w, final e)) _handOn(w, e);
+    }
+  }
+
+  static const _shareDeclined = 'share.declined';
+
+  /// An exercise planned alike in several workouts that don't share its weight yet, to ask about once each.
+  ({String name, List<Workout> workouts, double weight})? get shareOffer {
+    final declined = _prefs.getStringList(_shareDeclined) ?? const [];
+    for (final w in workouts) {
+      for (final e in w.exercises) {
+        if (e.cardio || e.noWeight || declined.contains(e.name)) continue;
+        final alike = [for (final (x, o) in _sameElsewhere(w, e)) if (o.sameScheme(e) && !(o.shared && e.shared)) x];
+        if (alike.isEmpty) continue;
+        final all = [w, ...alike];
+        final newest = newestPlanOf(e.name, only: (o) => all.any((x) => x.exercises.contains(o)))!.$2;
+        return (name: e.name, workouts: all, weight: newest.weight);
+      }
+    }
+    return null;
+  }
+
+  /// Shares the weight of [name] in [among], starting from where it was trained last.
+  Future<void> shareWeight(String name, List<Workout> among) {
+    final entries = [for (final w in among) for (final e in w.exercises) if (e.name == name && !e.cardio) e];
+    for (final e in entries) {
+      e.shared = true;
+    }
+    if (newestPlanOf(name, only: entries.contains) case (final w, final e)) _handOn(w, e);
+    return _save();
+  }
+
+  Future<void> declineSharing(String name) async {
+    final declined = _prefs.getStringList(_shareDeclined) ?? const [];
+    if (!declined.contains(name)) await _prefs.setStringList(_shareDeclined, [...declined, name]);
+    notifyListeners();
   }
 
   /// Replaces all plans at once (a plan from the AI, or undoing one); the trainings stay.
   Future<void> replacePlans(List<Workout> plans, {required Map<String, dynamic> muscles}) {
+    final before = {for (final w in workouts) w.id: w};
     workouts = plans;
     this.muscles = muscles;
+    // A weight the new plan changes holds in every workout that shares it, also when it names only one.
+    final changed = [
+      for (final w in plans)
+        for (final e in w.exercises)
+          if (before[w.id]?.exercises.where((x) => x.name == e.name).firstOrNull case final old?
+              when e.shared && !listEquals(old.weights, e.weights))
+            (w, e),
+    ];
+    alignShared(except: {for (final (_, e) in changed) e.name});
+    for (final (w, e) in changed) {
+      _handOn(w, e);
+    }
     return _save();
   }
 
@@ -2006,6 +2161,13 @@ class Store extends ChangeNotifier {
               },
             ),
       };
+      // A shared exercise moves with this training now: an older one of another workout can't take it back anymore.
+      for (final e in w.exercises) {
+        if (!s.exercises.any((l) => l.name == e.name && l.setsDone > 0)) continue;
+        for (final (x, _) in sharersOf(w, e)) {
+          lastSessionOf(x)?.planBefore?.remove(e.name);
+        }
+      }
       _progress(w, s);
     }
     sessions.insert(0, s);
@@ -2016,14 +2178,18 @@ class Store extends ChangeNotifier {
 
   Workout? _workoutOf(Session s) => workouts.where((x) => x.id == s.workoutId).firstOrNull;
 
-  void _progress(Workout w, Session s) {
+  /// [only]: these exercises, the others keep their plan and decision.
+  void _progress(Workout w, Session s, {Set<String>? only}) {
     for (final log in s.exercises) {
       final e = planEntryOf(w, s.exercises, log);
+      if (only != null && e != null && !only.contains(e.name)) continue;
       log.progression = null;
       log.decision = null;
       // Skipped entirely (no time, no bar): not a miss, the plan stays.
       if (e == null || log.setsDone == 0) continue;
+      final alike = _alike(w, e);
       final d = decideExercise(e, log, progressionInputs(s, e, log));
+      _handOn(w, e, alike: alike);
       log.progression = e.auto ? d?.outcome : null;
       log.decision = d;
     }
@@ -2161,7 +2327,7 @@ class Store extends ChangeNotifier {
   /// True if editing or deleting [s] moves the plan: it's the newest training of its workout and knows
   /// the plan before it.
   bool movesPlan(Session s) => switch (_workoutOf(s)) {
-        final w? => s.planBefore != null && lastSessionOf(w)?.id == s.id,
+        final w? => (s.planBefore?.isNotEmpty ?? false) && lastSessionOf(w)?.id == s.id,
         null => false,
       };
 
@@ -2181,6 +2347,7 @@ class Store extends ChangeNotifier {
       // A plan changed on purpose in the training may have changed its shape; that change goes back too.
       final staged = s.exercises.any((l) => l.name == name && l.planWeights != null);
       if (e == null || (!staged && before.setWeights?.length != e.setWeights?.length)) continue;
+      final alike = _alike(w, e);
       e
         ..weight = before.weight
         ..setWeights = before.setWeights == null ? null : List.of(before.setWeights!)
@@ -2194,6 +2361,7 @@ class Store extends ChangeNotifier {
         // Older snapshots don't have it. A range switched on or off in the plan since stays.
         if (a['maxReps'] case final int top when e.maxReps != null) e.maxReps = top;
       }
+      _handOn(w, e, alike: alike);
     }
   }
 
@@ -2204,7 +2372,7 @@ class Store extends ChangeNotifier {
     if (!movesPlan(s)) return;
     revertProgression(s, rests: false);
     final w = _workoutOf(s)!;
-    _progress(w, s);
+    _progress(w, s, only: s.planBefore!.keys.toSet()); // a shared one trained elsewhere since isn't this training's
     for (final e in w.exercises) {
       final before = _restsBefore(s, e);
       if (before == null || mapEquals(before.setRests, e.setRests)) continue;
@@ -2257,7 +2425,11 @@ class Store extends ChangeNotifier {
       final redone = copy.exercises.firstWhere((l) => l.name == name);
       final planned = planEntryOf(w, s.exercises, log);
       final next = planEntryOf(scratch._workoutOf(copy), copy.exercises, redone);
-      if (planned != null && next != null) w.exercises[w.exercises.indexOf(planned)] = next;
+      if (planned != null && next != null) {
+        final alike = _alike(w, planned);
+        w.exercises[w.exercises.indexOf(planned)] = next;
+        _handOn(w, next, alike: alike);
+      }
       log
         ..decision = redone.decision
         ..progression = redone.progression;
@@ -2376,6 +2548,7 @@ class Store extends ChangeNotifier {
     }
 
     sessions.forEach(renameIn);
+    alignShared();
     if (active case final a?) {
       renameIn(a);
       await saveActive(a);

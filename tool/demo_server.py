@@ -379,7 +379,7 @@ def demo_data():
     workouts = [
         {'id': 'wA', 'name': 'StrongLifts A', 'exercises': [
             # 0.12 cues belong to this workout: the squat in B has none.
-            {**plan('Kniebeuge', 5, 5, weight['Kniebeuge']), 'cue': 'Tief, Knie nach außen, Brust raus'},
+            {**plan('Kniebeuge', 5, 5, weight['Kniebeuge']), 'shareWeight': True, 'cue': 'Tief, Knie nach außen, Brust raus'},
             {**plan('Bankdrücken', 5, 5, weight['Bankdrücken']), 'cue': 'Schulterblätter zusammen, Füße fest am Boden'},
             # The accessories run in auto mode (switched on lately: their history came from the fixed steps).
             plan('Langhantelrudern', 5, 5, weight['Langhantelrudern']),
@@ -388,7 +388,7 @@ def demo_data():
             # An own exercise the app knows no muscles of: the workout card asks for them.
             {**plan('Atemübung', 1, 10, 0.0, 0.0), 'up': False, 'down': False}]},
         {'id': 'wB', 'name': 'StrongLifts B', 'exercises': [
-            plan('Kniebeuge', 5, 5, weight['Kniebeuge']),
+            {**plan('Kniebeuge', 5, 5, weight['Kniebeuge']), 'shareWeight': True},
             {**plan('Schulterdrücken', 5, 5, weight['Schulterdrücken']), 'loadStep': 5.0,
              'barbellSetups': {'kg': {'bar': 20.0, 'plates': [20.0, 10.0, 5.0, 2.5, 1.25]}}},
             plan('Kreuzheben', 1, 5, weight['Kreuzheben'], 5.0), plan('Klimmzüge', 3, 8, 0.0, 0.0),
@@ -396,16 +396,17 @@ def demo_data():
             plan('Laufen', 1, 20, 0.0, 0.0, cardio=True)]},
     ]
     sessions.reverse()  # newest first
-    # Each workout's plan as its newest training left it (the app moves only that workout's plan): the squat
-    # of A stays where A's last training put it, though B trained it since.
+    # Each workout's plan as its newest training left it (the app moves only that workout's plan), except the squat:
+    # A and B share its weight, so the newest training of either counts.
     for w in workouts:
-        newest = next((s for s in sessions if s['workoutId'] == w['id']), None)
         for e in w['exercises']:
+            newest = next((s for s in sessions if (e.get('shareWeight') or s['workoutId'] == w['id'])
+                           and any(x['name'] == e['name'] for x in s['exercises'])), None)
             d = next((x.get('decision') for x in (newest or {}).get('exercises', []) if x['name'] == e['name']), None)
             if d:
                 e['weight'], e['fails'] = d['after']['weight'], d['after'].get('fails', 0)
     # Only the newest training of a workout keeps the plan before it (editing it recomputes the plan). The
-    # squat is shared by A and B here, unlike in the app: it goes to the newer one only.
+    # squat is shared by A and B: it goes to the newer one only, as in the app.
     seen_workouts, seen_lifts = set(), set()
     for s in sessions:
         before = s.pop('planBefore')
