@@ -30,7 +30,15 @@ void main() {
 
     final last = find.text('Kreuzheben');
     await tester.scrollUntilVisible(last, 200);
-    await tester.drag(find.byType(ListView), const Offset(0, -40)); // its sets just peeking in
+    await tester.tap(last); // the one being trained now
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    final open = find.ancestor(of: last, matching: find.byType(Card));
+    expect(tester.getRect(open).bottom, lessThanOrEqualTo(800), reason: 'opening it brings all of it into view');
+    // Its sets just peeking in.
+    final sets = find.descendant(of: open, matching: find.byType(SetTile)).first;
+    await tester.drag(find.byType(ListView), Offset(0, 800 - 40 - tester.getRect(sets).top + 20));
     await tester.pump(const Duration(milliseconds: 500));
     final screen = tester.view.physicalSize.height;
     // The last card's first set, close to the bottom edge.
@@ -88,7 +96,7 @@ void main() {
     ));
     await tester.pump();
     expect(tester.takeException(), isNull, reason: 'nothing clipped or overflowing');
-    expect(find.textContaining('Letztes Mal · 20 kg Unterstützung'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('last:Unterstützte Klimmzüge')), matching: find.text('−20 kg')), findsOneWidget);
 
     Finder tile(String exercise, int i) => find
         .descendant(
@@ -117,6 +125,12 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // The carry, held for seconds: no reserve either.
+    await tester.scrollUntilVisible(find.byKey(const Key('waiting:Farmer’s Walk')), 100, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('waiting:Farmer’s Walk')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
     await tester.ensureVisible(tile('Farmer’s Walk', 0));
     await tester.pump();
     await tester.tap(tile('Farmer’s Walk', 0));

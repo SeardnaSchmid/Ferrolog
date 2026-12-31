@@ -128,6 +128,10 @@ class NextTarget {
   /// The full sentence, for the sheet and screen readers; [short] for the card, one line.
   final String line;
   final String short;
+
+  /// In a word or two for the card's field: the new target or that it holds.
+  String get brief => moved ?? (hold ? tr.fieldHold : line);
+  final String? moved;
   final bool hold;
   final List<String> details;
   final List<int?>? scenario;
@@ -135,7 +139,7 @@ class NextTarget {
   final StepHint? stepHint;
 
   const NextTarget(this.line,
-      {String? short, required this.hold, this.details = const [], this.scenario, this.needsReserve = false, this.stepHint})
+      {String? short, this.moved, required this.hold, this.details = const [], this.scenario, this.needsReserve = false, this.stepHint})
       : short = short ?? line;
 }
 
@@ -289,6 +293,7 @@ NextTarget? nextTargetOf(Store store, Session s, ExerciseLog log, {DateTime? now
   return NextTarget(
     line,
     short: short,
+    moved: hold ? null : planTargetLabel(main.p.decision.after, timed: timed, from: main.p.decision.before),
     hold: hold,
     scenario: open ? reps : null,
     needsReserve: main.assumed != null,

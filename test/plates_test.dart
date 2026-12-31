@@ -62,13 +62,23 @@ void main() {
     await store.saveActive(s);
     await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
     await tester.pump();
-    expect(find.text('Stange 20 kg · pro Seite 25 + 25 + 10'), findsOneWidget);
-    expect(find.text('Satz 1: Stange 20 kg · pro Seite 25 + 5'), findsOneWidget);
-    expect(find.byKey(const Key('plates:Klimmzüge')), findsNothing);
-    expect(find.byKey(const Key('plates:Kurzhantel-Bankdrücken')), findsNothing);
+    Future<void> open(String name) async {
+      await tester.tap(find.byKey(Key('waiting:$name')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    expect(find.text('25 + 25 + 10'), findsOneWidget);
+    await open('Bankdrücken');
+    expect(find.text('25 + 5'), findsOneWidget);
     s.exercises[1].reps[0] = 5;
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Satz 2: Stange 20 kg · pro Seite 25'), findsOneWidget, reason: 'the next set');
+    expect(find.text('25'), findsOneWidget, reason: 'the next set');
+    for (final name in ['Klimmzüge', 'Kurzhantel-Bankdrücken']) {
+      await open(name);
+      expect(find.byKey(Key('hero:$name')), findsOneWidget);
+      expect(find.byKey(Key('plates:$name')), findsNothing);
+    }
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -97,7 +107,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Speichern'));
     await settle();
-    expect(find.text('Stange 15 kg · pro Seite 20 + 20 + 2,5'), findsOneWidget);
+    expect(find.text('20 + 20 + 2,5'), findsOneWidget);
     expect(s.exercises.single.reps, [5, null, null]);
     expect((s.exercises.single.loadStep, s.exercises.single.weightOverride), (5, false));
     for (final w in store.workouts) {

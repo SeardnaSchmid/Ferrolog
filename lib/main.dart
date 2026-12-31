@@ -1237,6 +1237,9 @@ class SetTile extends StatelessWidget {
   final String weight;
   final bool selected;
 
+  /// The set that's on now, framed.
+  final bool current;
+
   /// After the target ("/30 Min") and after the bottom value (default: the weight unit).
   final String repsUnit;
   final String? weightUnit;
@@ -1257,6 +1260,7 @@ class SetTile extends StatelessWidget {
     this.weightUnit,
     this.live,
     this.selected = false,
+    this.current = false,
     this.onTapReps,
     this.onTapWeight,
     this.repsSemantics,
@@ -1292,6 +1296,10 @@ class SetTile extends StatelessWidget {
         borderRadius: radius,
         border: selected ? Border.all(color: c.primary, width: 2) : null,
       ),
+      // Drawn over the tile, so it doesn't change its size.
+      foregroundDecoration: current
+          ? BoxDecoration(borderRadius: radius, border: Border.all(color: c.onSurface, width: 2))
+          : null,
       child: ClipRRect(
         borderRadius: radius,
         child: Column(

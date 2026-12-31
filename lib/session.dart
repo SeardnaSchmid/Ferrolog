@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'language.dart';
+import 'last_time_sheet.dart';
 import 'live_logging.dart';
 import 'main.dart';
 import 'model.dart';
@@ -14,6 +15,7 @@ import 'pulse_live.dart';
 import 'pulse_rest.dart';
 import 'pulse_sensor.dart';
 import 'recap.dart';
+import 'stats_colors.dart';
 import 'timing.dart';
 import 'training_pulse.dart';
 import 'edit.dart';
@@ -99,6 +101,7 @@ class _SessionPageState extends State<SessionPage> {
       rirAsk = null;
     });
     store.saveActive(s);
+    revealTop(current); // the next one, readable without touching the phone
   }
 
   /// Estimates from the trainings before this one; they don't change while training.
@@ -148,7 +151,7 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   /// Exercises whose previous result is opened to the single sets.
-  final openLast = <String>{};
+  final openCues = <String>{};
 
   /// Done exercises opened by hand again; they stay open through ticks and scrolling.
   final openDone = <ExerciseLog>{};
@@ -674,6 +677,7 @@ class _SessionPageState extends State<SessionPage> {
     h.log.reps[h.set] = held >= 1 ? held : null;
     h.log.doneAt[h.set] = held >= 1 ? DateTime.now() : null;
     if (held < 1) return;
+    if (h.log.setsDone == h.log.reps.length) revealTop(current);
     lastSetAt = DateTime.now();
     pausedAt = null;
     restTarget = restAfter(h.log, h.set, missed: held < target);
@@ -899,18 +903,7 @@ class _SessionPageState extends State<SessionPage> {
     final muted = TextStyle(fontSize: 12, color: c.onSurfaceVariant);
     final done = s.exercises.fold(0, (n, e) => n + e.setsDone);
     final total = s.exercises.fold(0, (n, e) => n + e.reps.length);
-    // Emphasize the exercise being trained: the one asking for its reserve, else the one last touched while it
-    // has open sets, else the first with open sets. The next one with open sets is named too.
-    bool open(ExerciseLog e) => e.setsDone < e.reps.length;
-    final current =
-        rirAsk ??
-        (touched != null && open(touched!) ? touched : null) ??
-        s.exercises.where(open).firstOrNull ??
-        touched;
-    final after = current == null ? -1 : s.exercises.indexOf(current);
-    final next = [...s.exercises.skip(after + 1), ...s.exercises.take(max(0, after))]
-        .where((e) => e != current && open(e))
-        .firstOrNull;
+    final current = this.current;
     final now = DateTime.now();
     final left = sessionLeft(s, pace, now);
     // What's left of the training, null when nothing is left.
@@ -993,7 +986,7 @@ class _SessionPageState extends State<SessionPage> {
                     for (final log in s.exercises)
                       KeyedSubtree(
                         key: cardKeys.putIfAbsent(log, GlobalKey.new),
-                        child: _exerciseCard(log, log == current, c, muted, next: log == next),
+                        child: _exerciseCard(log, log == current, c, muted),
                       ),
                     const SizedBox(height: 4),
                     DashedAddButton(tr.exercise, addExercise),
@@ -1305,33 +1298,30 @@ class _SessionPageState extends State<SessionPage> {
     };
   }
 
-  /// On the card of the exercise whose last set was just logged, under its sets: one tap answers, the
-  /// next set tapped (or ignoring it) answers nothing.
-  Widget _rirQuestion(ExerciseLog log, ColorScheme c) => Padding(
-    padding: const EdgeInsets.only(top: 10),
-    child: LayoutBuilder(
-      builder: (context, box) {
+  /// On the card of the exercise whose last set was just logged, in the place of the big numbers: one tap
+  /// answers, the next set tapped (or ignoring it) answers nothing.
+  Widget _rirQuestion(ExerciseLog log, ColorScheme c) {
         final label = Text(
           tr.rirQuestion,
-          style: TextStyle(fontSize: 13, color: c.onSurfaceVariant),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: c.onSurface),
         );
         final buttons = [
           for (final n in const [0, 1, 2, 3, 4]) ...[
             if (n > 0) const SizedBox(width: 6),
             Expanded(
               child: Material(
-                color: c.surfaceContainerHigh,
+                color: c.surface,
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () => answerRir(log, n),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 36),
+                    constraints: const BoxConstraints(minHeight: 52),
                     child: Center(
                       child: Text(
                         n == 4 ? '4+' : '$n',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 22,
                           fontWeight: FontWeight.w600,
                           color: c.onSurface,
                         ),
@@ -1343,17 +1333,13 @@ class _SessionPageState extends State<SessionPage> {
             ),
           ],
         ];
-        // Narrow screen or large text: the question above the answers, so neither is cut off.
-        final stacked = box.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(1) > 1.2;
-        return stacked
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [label, const SizedBox(height: 6), Row(children: buttons)],
-              )
-            : Row(children: [label, const SizedBox(width: 10), ...buttons]);
-      },
-    ),
-  );
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [label, const SizedBox(height: 8), Row(children: buttons)],
+        );
+  }
 
   /// A round 44 dp button for the live strip: tonal, or filled for the action that matters now.
   Widget _roundButton(
@@ -1383,11 +1369,39 @@ class _SessionPageState extends State<SessionPage> {
           );
   }
 
+  /// The exercise being trained, its card the big one: the one asking for its reserve, else the one last touched
+  /// while it has open sets, else the first with open sets.
+  ExerciseLog? get current {
+    bool open(ExerciseLog e) => e.setsDone < e.reps.length;
+    return rirAsk ??
+        (touched != null && open(touched!) ? touched : null) ??
+        s.exercises.where(open).firstOrNull ??
+        touched;
+  }
+
+  /// A tap on an exercise not on yet: it's the one being trained now. A reserve still asked for stays unanswered.
+  void makeCurrent(ExerciseLog log) {
+    setState(() {
+      touched = log;
+      rirAsk = null;
+    });
+    revealTop(log);
+  }
+
+  /// Brings [log]'s card to the top of the list, once the cards above it have changed their height.
+  void revealTop(ExerciseLog? log) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final card = cardKeys[log]?.currentContext;
+        if (card == null || !card.mounted) return;
+        Scrollable.ensureVisible(card, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      });
+
   /// Whether a done exercise's card is folded to its name and result: once its reserve is answered, or it was
-  /// left for another exercise (which dismisses the question), unless opened by hand.
+  /// left for another exercise (which dismisses the question), unless opened by hand. Holds and cardio have no
+  /// reserve and no reps to lower, they fold right away; cardio without a distance waits for one to be entered.
   bool folded(ExerciseLog log) =>
       log.setsDone == log.reps.length &&
-      (log != touched || log.rir != null) &&
+      (log != touched || log.rir != null || log.timed || (log.cardio && log.km != null)) &&
       log != rirAsk &&
       hold?.log != log &&
       log.startedAt == null &&
@@ -1412,82 +1426,101 @@ class _SessionPageState extends State<SessionPage> {
     );
   }
 
-  /// The previous result under the title, quiet and apart from the targets: one line, the single sets on a tap.
-  Widget _lastLine(LastResult last, TextStyle muted, ColorScheme c) {
-    final name = last.log.name;
-    final isOpen = openLast.contains(name);
-    final summary = lastSummary(last.log);
-    return Semantics(
-      label: tr.lastTimeSemantics(summary),
-      excludeSemantics: true,
-      button: true,
-      onTap: () => setState(() => isOpen ? openLast.remove(name) : openLast.add(name)),
-      child: InkWell(
-        onTap: () => setState(() => isOpen ? openLast.remove(name) : openLast.add(name)),
-        borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.history, size: 14, color: c.onSurfaceVariant),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      tr.lastTime(summary),
-                      maxLines: isOpen ? null : 1,
-                      overflow: isOpen ? null : TextOverflow.ellipsis,
-                      style: muted.copyWith(fontStyle: FontStyle.italic),
-                    ),
-                  ),
-                  Icon(isOpen ? Icons.expand_less : Icons.expand_more, size: 14, color: c.onSurfaceVariant),
-                ],
-              ),
-              if (isOpen)
-                for (final line in lastDetail(last))
-                  Padding(
-                    padding: const EdgeInsets.only(left: 18),
-                    child: Text(line, style: muted),
-                  ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// What finishing would do to the plan, under the previous result: one line, the inputs and the reason on a tap.
-  /// A hint about the load step marks the line ([NextTarget.stepHint]).
-  Widget _nextLine(ExerciseLog log, NextTarget n, TextStyle muted, ColorScheme c) => Semantics(
-        label: n.line,
+  /// One of the small fields under the sets: a label, a short value; more on a tap.
+  Widget _field(ColorScheme c, {Key? key, required String label, required String value, required String semantics,
+          required VoidCallback onTap, IconData? mark}) =>
+      Semantics(
+        label: semantics,
         excludeSemantics: true,
         button: true,
-        onTap: () => openNext(log, n),
-        child: InkWell(
-          key: Key('next:${log.name}'),
-          onTap: () => openNext(log, n),
-          borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              children: [
-                Icon(n.hold ? Icons.pause_circle_outline : Icons.trending_up, size: 14, color: c.onSurfaceVariant),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(n.short, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
-                ),
-                if (n.stepHint != null) ...[
-                  const SizedBox(width: 4),
-                  Icon(Icons.fitness_center, size: 14, color: c.tertiary),
+        onTap: onTap,
+        child: Material(
+          color: c.surface.withValues(alpha: .5),
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            key: key,
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              alignment: Alignment.centerLeft,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: _quiet(c))),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.onSurface)),
+                      ),
+                      if (mark != null) ...[const SizedBox(width: 4), Icon(mark, size: 14, color: c.tertiary)],
+                    ],
+                  ),
                 ],
-                Icon(Icons.chevron_right, size: 14, color: c.onSurfaceVariant),
-              ],
+              ),
             ),
           ),
         ),
       );
+
+  /// The small print on the card being trained: brighter than usual, it sits on color.
+  static Color _quiet(ColorScheme c) => c.onSurface.withValues(alpha: .85);
+
+  /// Under the sets, side by side (below each other with large text): what goes on the bar for the next open set,
+  /// the previous result and what finishing would do to the plan (with a mark when the load step is worth a look,
+  /// [NextTarget.stepHint]). A tap on any of them opens its sheet. Each only where there is something to say.
+  List<Widget> _fields(ExerciseLog log, ColorScheme c) {
+    final name = log.name;
+    final last = lastByName[name], next = log.cardio ? null : nextOf(log);
+    final i = log.reps.indexOf(null);
+    final fields = [
+      if (log.usesPlates && i >= 0 && log.weights[i] > 0)
+        () {
+          final setup = log.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value);
+          return _field(c,
+              key: Key('plates:$name'),
+              label: tr.fieldPerSide,
+              value: perSideBrief(log.weights[i], setup),
+              semantics: perSideLabel(log.weights[i], setup),
+              onTap: () => pickPlates(log, log.weights[i]));
+        }(),
+      if (last != null)
+        _field(c,
+            key: Key('last:$name'),
+            label: tr.fieldLast,
+            value: lastBrief(last.log),
+            semantics: tr.lastTimeSemantics(lastSummary(last.log)),
+            onTap: () => showLastTimeSheet(context, last)),
+      if (next != null)
+        _field(c,
+            key: Key('next:$name'),
+            label: tr.fieldNext,
+            value: next.brief,
+            semantics: next.line,
+            mark: next.stepHint == null ? null : Icons.fitness_center,
+            onTap: () => openNext(log, next)),
+    ];
+    if (fields.isEmpty) return const [];
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    return [
+      const SizedBox(height: 10),
+      if (stacked)
+        for (final (i, f) in fields.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 6), child: f)
+      else
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, f) in fields.indexed) ...[if (i > 0) const SizedBox(width: 6), Expanded(child: f)],
+            ],
+          ),
+        ),
+    ];
+  }
 
   Future<void> openNext(ExerciseLog log, NextTarget n) async {
     final kept = await showNextTargetSheet(
@@ -1498,39 +1531,6 @@ class _SessionPageState extends State<SessionPage> {
       onUsePlatesStep: () => usePlatesStep(log),
     );
     if (kept == true && mounted) setState(() => _next.remove(log));
-  }
-
-  /// What goes on the bar for the next open set of a barbell lift, right above its sets; names the set when the
-  /// weights differ. A tap picks the bar and the plates. Null when there's nothing to load.
-  Widget? _platesLine(ExerciseLog log, ColorScheme c) {
-    if (!log.usesPlates) return null;
-    final i = log.reps.indexOf(null);
-    if (i < 0 || log.weights[i] <= 0) return null;
-    final label = perSideLabel(log.weights[i], log.barbellSetups[unit.value] ?? BarbellSetup.defaults(unit.value));
-    return Semantics(
-      button: true,
-      child: InkWell(
-        key: Key('plates:${log.name}'),
-        onTap: () => pickPlates(log, log.weights[i]),
-        borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 2),
-          child: Row(
-            children: [
-              Icon(Icons.fitness_center, size: 16, color: c.primary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  log.weights.toSet().length > 1 ? tr.lastSet(i + 1, label) : label,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-              ),
-              Icon(Icons.chevron_right, size: 16, color: c.onSurfaceVariant),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   /// Bar and plates of [log]'s exercise, or that it has none: for this training and for every workout with it.
@@ -1557,191 +1557,226 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   /// One exercise as a card; the current one outlined and tinted like the running training on the overview.
-  /// A done one folds to its name and result ([folded]); the next one is named.
-  Widget _exerciseCard(
-    ExerciseLog log,
-    bool current,
-    ColorScheme c,
-    TextStyle muted, {
-    bool next = false,
-  }) => folded(log) ? _foldedCard(log, c, muted) : Card(
-    color: current
-        ? Color.alphaBlend(
-            c.primaryContainer.withValues(alpha: .45),
-            c.surfaceContainerLow,
-          )
-        : null,
-    shape: current
-        ? RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: c.primary, width: 2),
-          )
-        : null,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      log.name,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      log.cardio
-                          ? tr.cardioGoal(
-                              cardioLabel(log.targetReps, log.targetKm),
-                            )
-                          : [
-                              setsLabel(
-                                log.targets,
-                                log.maxReps,
-                                seconds: log.timed,
-                              ),
-                              if (planOf(log)?.restSeconds ?? log.restSeconds
-                                  case final rest?)
-                                tr.restLine(clock(rest)),
-                              if (log.setsDone == log.reps.length
-                                      ? measured(s, log)
-                                      : null
-                                  case final m?)
-                                takenLabel(m.total)
-                              else if (log.setsDone == 0)
-                                aboutLabel(
-                                  pace.of(shapeOfLog(log, planOf(log))),
-                                ),
-                            ].join(' · '),
-                      style: muted,
-                    ),
-                    // Before the first set the line "Nächstes Mal" says what the range takes; then the live count.
-                    if (log.cardio || (log.setsDone == 0 && nextOf(log) != null)
-                            ? null
-                            : rangeProgress(
-                                log,
-                                auto: planOf(log)?.auto ?? false,
-                              )
-                        case final p?)
-                      Text(p, style: muted),
-                    if (log.replaces case final r?)
-                      Text(tr.insteadOf(r), style: muted),
-                    if ((log.cardio || log.maxReps != null
-                            ? null
-                            : planOf(log)?.state?.bridgeFrom)
-                        case final base? when log.targetReps > base)
-                      Text(
-                        bridgeLabel(log.targetReps, base, timed: log.timed),
-                        style: muted,
-                      ),
-                    if (log.rir case final r?) Text(rirLabel(r, timed: log.timed), style: muted),
-                    if (planOf(log)?.cue case final cue?) _cueLine(log, cue, muted, c),
-                    if (log.setsDone < log.reps.length || touched == log)
-                      if (lastByName[log.name] case final last?) _lastLine(last, muted, c),
-                    if (log.cardio ? null : nextOf(log) case final n?) _nextLine(log, n, muted, c),
-                  ],
-                ),
-              ),
-              // On the title's line: the state, then the menu at the edge.
-              SizedBox(
-                height: 26,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (log.setsDone == log.reps.length)
-                      Icon(
-                        Icons.check_circle,
-                        size: 22,
-                        color: log.succeeded ? c.primary : c.tertiary,
-                      )
-                    else if (current || next)
-                      // A small badge: large text may grow it a little, never push the name out.
-                      MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: 1.3,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 110),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              current ? tr.now : tr.upNext,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1,
-                                color: current ? c.primary : c.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (log.setsDone == log.reps.length) _foldButton(log, c),
-                    const SizedBox(width: 2),
-                    Transform.translate(
-                      offset: const Offset(6, 0),
-                      child: _exerciseMenu(log),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          ?_platesLine(log, c),
-          const SizedBox(height: 10),
-          if (log.cardio)
-            _cardioTile(log, c)
-          else
+  /// Three states: not on yet, one line ([_waitingCard]); being trained, the next set's weight and reps readable
+  /// from a distance ([_hero], only looked at) over the tiles that log; done, the reserve asked, then folded to its
+  /// name and result ([folded]). One with a hold or stopwatch running stays open.
+  Widget _exerciseCard(ExerciseLog log, bool current, ColorScheme c, TextStyle muted) {
+    if (folded(log)) return _foldedCard(log, c, muted);
+    final done = log.setsDone == log.reps.length;
+    if (!done && !current && hold?.log != log && log.startedAt == null) return _waitingCard(log, c, muted);
+    final asking = rirAsk == log;
+    return Card(
+      color: current ? Color.alphaBlend(c.primaryContainer.withValues(alpha: .45), c.surfaceContainerLow) : null,
+      shape: current
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: c.primary, width: 2),
+            )
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (i, r) in log.reps.indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Flexible(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 84),
-                      child: SetTile(
-                        reps: r,
-                        target: log.targets[i],
-                        targetMax: log.maxReps,
-                        repsUnit: log.timed ? ' s' : '',
-                        // Held: the seconds so far; in the lead-in the seconds to go, negative.
-                        live: switch (hold) {
-                          final h? when h.log == log && h.set == i =>
-                            '${heldOf(h)}',
-                          _ => null,
-                        },
-                        // No weight: reps only, the weight can still be added by tapping.
-                        weight: log.weights[i] == 0
-                            ? '–'
-                            : weightNum(log.weights[i]),
-                        weightUnit: log.weights[i] == 0 ? '' : null,
-                        onTapReps: () => tapSet(log, i),
-                        onTapWeight: () => pickWeight(log, i),
-                        repsSemantics: setSemantics(log, i),
-                        weightSemantics: tr.semWeight(
-                          i + 1,
-                          log.weights[i] == 0
-                              ? tr.noWeightShort
-                              : log.weights[i] < 0
-                              ? tr.withAssistance(weightLabel(-log.weights[i]))
-                              : weightLabel(log.weights[i]),
-                        ),
-                      ),
-                    ),
+                Expanded(
+                  child: Text(log.name, style: const TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w700)),
+                ),
+                if (done) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Icon(Icons.check_circle, size: 22, color: log.succeeded ? c.doneGreen : c.tertiary),
                   ),
+                  SizedBox(height: 30, child: _foldButton(log, c)),
                 ],
+                // As tall as the title's line.
+                SizedBox(
+                  height: 30,
+                  child: Transform.translate(offset: const Offset(6, 0), child: _exerciseMenu(log)),
+                ),
               ],
             ),
-          if (rirAsk == log) _rirQuestion(log, c),
-        ],
+            // The question takes the big numbers' place and never less room: the tiles must not move under a finger
+            // that still lowers the last set's reps.
+            Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                Visibility.maintain(visible: !asking, child: _hero(log, c)),
+                if (asking) _rirQuestion(log, c),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (log.cardio) _cardioTile(log, c) else _tiles(log),
+            if (!done) ...[
+              if (planOf(log)?.cue case final cue?) ...[const SizedBox(height: 8), _cueLine(log, cue, c)],
+              ..._fields(log, c),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// An exercise not on yet: its name and target, how long it takes or how far it got. A tap makes it the current one.
+  Widget _waitingCard(ExerciseLog log, ColorScheme c, TextStyle muted) => Card(
+    child: InkWell(
+      key: Key('waiting:${log.name}'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => makeCurrent(log),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                children: [
+                  Text(log.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                  Text(targetSummary(log), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+            Text(
+              log.setsDone > 0 ? tr.setsDone(log.setsDone, log.reps.length) : aboutLabel(pace.of(shapeOfLog(log, planOf(log)))),
+              style: muted,
+            ),
+          ],
+        ),
       ),
     ),
   );
+
+  /// The next open set, big enough for a phone lying on the floor: its weight and reps (seconds while a set is held,
+  /// the stopwatch for cardio), over them the rest, the time it takes and which set it is. Only a display: the
+  /// tiles log, so correcting one never changes what is asked here. All done: the last weight with a check.
+  Widget _hero(ExerciseLog log, ColorScheme c) {
+    final held = hold?.log == log ? hold : null;
+    final open = held?.set ?? log.reps.indexOf(null);
+    final i = open < 0 ? log.reps.length - 1 : open;
+    final kg = log.cardio ? 0.0 : log.weights[i];
+    final small = TextStyle(fontSize: 14, color: _quiet(c));
+    final rest = planOf(log)?.restSeconds ?? log.restSeconds;
+    final top = log.maxReps;
+    final goal = '${log.targets[i]}${top != null && top > log.targets[i] ? '–$top' : ''}';
+    Widget big(String text, {String before = '', String after = ''}) => _Big(before: before, text: text, after: after);
+    final Widget reps = log.cardio
+        ? big(open < 0
+            ? lastSummary(log)
+            : log.startedAt == null
+                ? cardioLabel(log.targetReps, log.targetKm)
+                : clock(DateTime.now().difference(log.startedAt!).inSeconds))
+        : open < 0
+            ? Icon(Icons.check, size: 64, color: c.onSurface)
+            : big(held == null ? goal : '${heldOf(held)}',
+                before: kg == 0 || log.timed ? '' : '×', after: log.timed ? ' s' : kg == 0 ? ' ${tr.repsUnit}' : '');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Stack(
+          children: [
+            // Done, it keeps its room, so the tiles below stay where they are.
+            Visibility.maintain(
+              visible: open >= 0,
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  children: [
+                    Text(
+                      [
+                        if (rest != null && rest > 0 && !log.cardio) tr.restLine(clock(rest)),
+                        aboutLabel(pace.of(shapeOfLog(log, planOf(log)))),
+                      ].join(' · '),
+                      style: small,
+                    ),
+                    if (!log.cardio) Text(tr.setOf(i + 1, log.reps.length), style: small),
+                  ],
+                ),
+              ),
+            ),
+            if (open < 0)
+              if (log.rir case final r?) Text(rirLabel(r, timed: log.timed), style: small),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          label: log.cardio || open < 0 ? null : [if (kg != 0) weightLabel(kg), setSemantics(log, i)].join(' · '),
+          excludeSemantics: !log.cardio && open >= 0,
+          child: MediaQuery.withNoTextScaling(
+            // Always as big as the card allows; larger text settings have nothing to add.
+            child: LayoutBuilder(
+              builder: (context, box) => SizedBox(
+                key: Key('hero:${log.name}'),
+                height: 68,
+                width: box.maxWidth,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: box.maxWidth),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (kg != 0) ...[big(weightNum(kg), after: ' $unitLabel'), const SizedBox(width: 20)],
+                        reps,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The sets, over the card's whole width: a tap on the reps logs one, each further tap takes one off, a tap on
+  /// the weight changes it. The one shown big above has a frame.
+  Widget _tiles(ExerciseLog log) {
+    final open = hold?.log == log ? hold!.set : log.reps.indexOf(null);
+    return Row(
+      children: [
+        for (final (i, r) in log.reps.indexed) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: SetTile(
+              current: i == open,
+              reps: r,
+              target: log.targets[i],
+              targetMax: log.maxReps,
+              repsUnit: log.timed ? ' s' : '',
+              // Held: the seconds so far; in the lead-in the seconds to go, negative.
+              live: switch (hold) {
+                final h? when h.log == log && h.set == i => '${heldOf(h)}',
+                _ => null,
+              },
+              // No weight: reps only, the weight can still be added by tapping.
+              weight: log.weights[i] == 0 ? '–' : weightNum(log.weights[i]),
+              weightUnit: log.weights[i] == 0 ? '' : null,
+              onTapReps: () => tapSet(log, i),
+              onTapWeight: () => pickWeight(log, i),
+              repsSemantics: setSemantics(log, i),
+              weightSemantics: tr.semWeight(
+                i + 1,
+                log.weights[i] == 0
+                    ? tr.noWeightShort
+                    : log.weights[i] < 0
+                    ? tr.withAssistance(weightLabel(-log.weights[i]))
+                    : weightLabel(log.weights[i]),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 
   /// The bar offering to take the last step back, at the bottom within thumb reach; gone after [undoTime]. For
   /// lowered reps the button names the number it goes back to.
@@ -1789,8 +1824,11 @@ class _SessionPageState extends State<SessionPage> {
     };
   }
 
-  /// A done exercise folded: its name, the result in one line and the check; a tap opens it again.
+  /// A done exercise folded: its name, the result in one line and the check; a tap opens it again. Green when every
+  /// set made its goal, else as plain as before with the orange check.
   Widget _foldedCard(ExerciseLog log, ColorScheme c, TextStyle muted) => Card(
+    key: Key('done:${log.name}'),
+    color: log.succeeded ? c.doneCard : null,
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => setState(() => openDone.add(log)),
@@ -1807,7 +1845,7 @@ class _SessionPageState extends State<SessionPage> {
                 ],
               ),
             ),
-            Icon(Icons.check_circle, size: 22, color: log.succeeded ? c.primary : c.tertiary),
+            Icon(Icons.check_circle, size: 22, color: log.succeeded ? c.doneGreen : c.tertiary),
             _foldButton(log, c),
             _exerciseMenu(log),
           ],
@@ -1817,11 +1855,11 @@ class _SessionPageState extends State<SessionPage> {
   );
 
   /// This workout's cue for the exercise, one line; a tap shows all of it.
-  Widget _cueLine(ExerciseLog log, String cue, TextStyle muted, ColorScheme c) {
+  Widget _cueLine(ExerciseLog log, String cue, ColorScheme c) {
     final key = 'cue:${log.name}';
-    final isOpen = openLast.contains(key);
+    final isOpen = openCues.contains(key);
     return InkWell(
-      onTap: () => setState(() => isOpen ? openLast.remove(key) : openLast.add(key)),
+      onTap: () => setState(() => isOpen ? openCues.remove(key) : openCues.add(key)),
       borderRadius: BorderRadius.circular(6),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -1830,7 +1868,7 @@ class _SessionPageState extends State<SessionPage> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(Icons.lightbulb_outline, size: 14, color: c.onSurfaceVariant),
+              child: Icon(Icons.lightbulb_outline, size: 16, color: _quiet(c)),
             ),
             const SizedBox(width: 4),
             Flexible(
@@ -1838,7 +1876,7 @@ class _SessionPageState extends State<SessionPage> {
                 cue,
                 maxLines: isOpen ? null : 1,
                 overflow: isOpen ? null : TextOverflow.ellipsis,
-                style: muted.copyWith(color: c.onSurface),
+                style: TextStyle(fontSize: 14, color: c.onSurface),
               ),
             ),
           ],
@@ -1902,7 +1940,7 @@ class _SessionPageState extends State<SessionPage> {
             color: bg,
             child: InkWell(
               onTap: () => tapSet(log, 0),
-              child: SizedBox(height: 56, child: Center(child: top)),
+              child: SizedBox(height: 56, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: top))),
             ),
           ),
           const SizedBox(height: 2),
@@ -1934,6 +1972,41 @@ class _SessionPageState extends State<SessionPage> {
 
   static String clock(int seconds) =>
       '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+}
+
+/// A big number of the card being trained with its smaller signs ("×", "kg"). On the dark theme's colored card a
+/// black outline sets the white apart; dark on light needs none.
+class _Big extends StatelessWidget {
+  final String before, text, after;
+  const _Big({required this.before, required this.text, required this.after});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    Widget line(Color? color, [Paint? stroke]) {
+      TextStyle style(double size) => TextStyle(
+            fontSize: size, height: 1, fontWeight: FontWeight.w700, color: color, foreground: stroke,
+            fontFeatures: const [FontFeature.tabularFigures()]);
+      return Text.rich(TextSpan(children: [
+        if (before != '') TextSpan(text: before, style: style(38)),
+        TextSpan(text: text, style: style(64)),
+        if (after != '') TextSpan(text: after, style: style(26)),
+      ]), maxLines: 1);
+    }
+
+    if (!dark) return line(theme.colorScheme.onSurface);
+    return Stack(children: [
+      ExcludeSemantics(
+        child: line(null, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeJoin = StrokeJoin.round
+          ..color = Colors.black),
+      ),
+      line(Colors.white),
+    ]);
+  }
 }
 
 /// The rest bar under the big line of the live strip, 6 dp: filled from the left to [fraction] (all
@@ -2030,27 +2103,6 @@ class _RestBarPainter extends CustomPainter {
       old.bar.striped != bar.striped ||
       old.bar.marker != bar.marker ||
       old.track != track;
-}
-
-/// How far a rep range is from its increase: before the first set what it takes (3×8), then what the
-/// done sets still miss of the top, until every set made it. Null without a range.
-String? rangeProgress(ExerciseLog log, {bool auto = false}) {
-  final top = log.maxReps;
-  if (top == null) return null;
-  final goal = '${log.reps.length}×$top${log.timed ? ' s' : ''}';
-  final missing = [
-    for (final r in log.reps)
-      if (r != null) max(0, top - r),
-  ].fold(0, (a, b) => a + b);
-  if (log.setsDone == log.reps.length && missing == 0) {
-    return auto ? tr.rangeGoalDone(goal) : tr.rangeDone(goal);
-  }
-  if (log.setsDone == 0) return tr.rangeIncreaseAt(goal);
-  if (missing == 0) return tr.rangeAllTop(goal);
-  return (log.timed ? tr.rangeMissingSeconds : tr.rangeMissingReps)(
-    goal,
-    missing,
-  );
 }
 
 /// Rest timer colors: resting, about to go or just over, too long.
