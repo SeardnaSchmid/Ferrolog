@@ -12,6 +12,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// A weight on the set tiles, not the big one above them.
+Finder onTile(String kg) => find.descendant(of: find.byType(SetTile), matching: find.text(kg));
+
 /// Pause and restart of the rest are behind a tap on its timer.
 Future<void> restMenu(WidgetTester tester, String item) async {
   await tester.tap(find.byKey(const Key('restTimer')));
@@ -30,14 +33,7 @@ void main() {
     expect([for (final left in [30, 16, 15]) restZone(left, 30).name], ['rest', 'rest', 'soon'], reason: 'short rest: last half');
   });
 
-  test('rep range progress: what the increase takes, what the done sets still miss', () {
-    ExerciseLog row(List<int?> reps, {bool timed = false}) =>
-        ExerciseLog(name: 'Rudern', weight: 40, targetReps: timed ? 30 : 6, maxReps: timed ? 45 : 8, reps: reps, timed: timed);
-    expect(rangeProgress(row([null, null, null])), 'Steigerung bei 3×8');
-    expect(rangeProgress(row([6, 8, null])), 'Steigerung bei 3×8 · noch 2 Wdh.');
-    expect(rangeProgress(row([8, 8, 8])), '3×8 geschafft · nächstes Mal schwerer');
-    expect(rangeProgress(row([45, 40, null], timed: true)), 'Steigerung bei 3×45 s · noch 5 s');
-    expect(rangeProgress(ExerciseLog(name: 'Kniebeuge', weight: 100, targetReps: 5, reps: [5])), isNull);
+  test('rep ranges: the usual top', () {
     expect((rangeTop(6), rangeTop(12), rangeTop(30, seconds: true), rangeTop(10, seconds: true)), (9, 15, 45, 15));
   });
 
@@ -80,7 +76,7 @@ void main() {
     }
 
     Future<void> edit(int set, String value, String scope, {bool save = true}) async {
-      await tester.tap(find.text('60 kg').at(set)); // weight part of the set tile
+      await tester.tap(onTile('60 kg').at(set)); // weight part of the set tile
       await settle();
       await tester.enterText(find.byType(TextField), value);
       await tester.tap(find.text(scope));
@@ -98,7 +94,7 @@ void main() {
     await edit(1, '65', 'Offene Sätze');
     expect(log.weights, [60, 65, 65], reason: 'the logged first set keeps its weight');
 
-    await tester.tap(find.text('60 kg'));
+    await tester.tap(onTile('60 kg'));
     await settle();
     await tester.enterText(find.byType(TextField), '70');
     await tester.tap(find.text('Alle Sätze'));
@@ -110,7 +106,7 @@ void main() {
     expect((log.weightOverride, log.planWeights), (true, null));
 
     // The plan on purpose: staged with a before/after summary, written only when finishing.
-    await tester.tap(find.text('70 kg').at(1));
+    await tester.tap(onTile('70 kg').at(1));
     await settle();
     await tester.enterText(find.byType(TextField), '75');
     await tester.tap(find.text('Offene Sätze'));
@@ -138,8 +134,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
     await tester.pump();
-    await tester.ensureVisible(find.text('10 kg'));
-    await tester.tap(find.text('10 kg'));
+    await tester.tap(find.byKey(const Key('waiting:Dips')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(onTile('10 kg'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('Nur heute:'), findsOneWidget);
@@ -188,7 +186,7 @@ void main() {
     }
     expect(s.setsDone, 0);
     expect(s.restStartedAt, isNull);
-    expect(find.textContaining('von '), findsNothing, reason: 'no rest bar without a set');
+    expect(find.byKey(const Key('restTimer')), findsNothing, reason: 'no rest bar without a set');
 
     // Set 2 logged, set 1 logged and cleared again: set 2 is still logged, so the rest runs on.
     await tester.tap(sets.at(2));
@@ -254,8 +252,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
     await tester.pump();
-    expect(find.textContaining(RegExp(r'^2×1 s')), findsOneWidget);
-    expect(find.text('24 kg', findRichText: true), findsNWidgets(2), reason: 'weight per set, as usual');
+    expect(find.textContaining('Satz 1 von 2'), findsOneWidget);
+    expect(find.text('24 kg', findRichText: true), findsNWidgets(3), reason: 'big, and per set as usual');
 
     // A tap starts the lead-in; another one cancels it, nothing logged.
     await tester.tap(find.text('–/1 s', findRichText: true).first);
@@ -582,6 +580,12 @@ void main() {
       await settle();
     }
 
+    /// Only the current exercise has its menu and sets; another one becomes it with a tap.
+    Future<void> current(String name) async {
+      await tester.tap(find.byKey(Key('waiting:$name')));
+      await settle();
+    }
+
     Future<void> pick(String name) async {
       await tester.enterText(find.byType(TextField).first, name);
       await tester.pump();
@@ -609,14 +613,14 @@ void main() {
     expect(find.text('Sätze nur heute, Gewicht auch im Plan · antippen'), findsOneWidget);
     await rename('Kabelrudern', useSuggestion: true);
     expect(names(), ['Kabelrudern 3', 'Klimmzüge 3']);
-    expect(find.text('statt Rudern'), findsOneWidget);
     expect(s.exercises.first.replaces, 'Rudern');
     expect(s.exercises.first.weight, 40, reason: 'equipment defaults come from the replacement');
     expect(s.exercises.first.targets, [6, 6, 6]);
     expect(s.exercises.first.maxReps, 8);
 
     // Same name: a set more on the pull-ups; another exercise's name is refused.
-    await menu(1, 'Bearbeiten');
+    await current('Klimmzüge');
+    await menu(0, 'Bearbeiten');
     await tester.enterText(find.byType(TextField).first, 'Kabelrudern');
     await tester.pump();
     expect(find.textContaining('Steht schon in diesem Workout'), findsOneWidget);
@@ -631,7 +635,7 @@ void main() {
     expect((w.exercises[1].sets, w.exercises[1].restSeconds), (3, 150), reason: 'a set more is for today only');
 
     // Order: pull-ups first.
-    await menu(1, 'Nach oben');
+    await menu(0, 'Nach oben');
     expect(names(), ['Klimmzüge 4', 'Kabelrudern 3']);
 
     // Added at the end; the same name again is refused.
@@ -647,6 +651,7 @@ void main() {
     expect(names(), hasLength(3));
 
     // One set of pull-ups done, then the rest swapped: the done set stays, the new one follows.
+    await current('Klimmzüge');
     await tester.tap(find.text('–/7', findRichText: true));
     await tester.pump();
     await menu(0, 'Bearbeiten');
@@ -657,7 +662,8 @@ void main() {
     expect(s.exercises[1].targets, [6, 8, 8]);
 
     // An added exercise can go again while nothing is logged; a planned one can't.
-    await menu(3, 'Entfernen');
+    await current('Facepulls');
+    await menu(1, 'Entfernen'); // after the folded pull-ups
     expect(names(), hasLength(3));
     await tester.tap(find.byTooltip('Übung bearbeiten').at(1));
     await settle();
@@ -909,6 +915,8 @@ void main() {
 
       await tester.tap(find.text('–/1 s', findRichText: true).first);
       await tester.pump();
+      await tester.tap(find.byKey(const Key('waiting:Bankdrücken')));
+      await tester.pump();
       await tester.tap(find.text('–/5', findRichText: true).first);
       await tester.pump();
       expect(find.byKey(const Key('undoBar')), findsOneWidget);
@@ -937,12 +945,15 @@ void main() {
       addTearDown(tester.view.reset);
       final before = lastResultLookups;
       await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
-      expect(find.text('Letztes Mal · 37,5–40 kg · 5 / – / 4'), findsOneWidget);
+      expect(find.text('37,5–40 kg'), findsOneWidget);
       expect(find.text('–/5', findRichText: true), findsNWidgets(3), reason: 'targets as planned');
-      await tester.tap(find.text('Letztes Mal · 37,5–40 kg · 5 / – / 4'));
-      await tester.pump();
+      await tester.tap(find.byKey(const Key('last:Schulterdrücken')));
+      await tester.pumpAndSettle();
       expect(find.text('Satz 2: ausgelassen'), findsOneWidget);
       expect(find.text('Satz 3: 37,5 kg × 4'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10)); // closes the sheet
+      await tester.pumpAndSettle();
+      expect(find.text('Satz 2: ausgelassen'), findsNothing);
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(seconds: 1));
       }
@@ -966,8 +977,7 @@ void main() {
       addTearDown(tester.view.reset);
       final before = nextTargetLookups;
       await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
-      const line = 'Nächstes Mal · 6/5/5 bei 3×5';
-      expect(find.text(line), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('next:Bankdrücken')), matching: find.text('6/5/5')), findsOneWidget);
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(seconds: 1));
       }

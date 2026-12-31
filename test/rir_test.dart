@@ -55,7 +55,8 @@ void main() {
     expect(question, findsNothing);
     expect(find.textContaining('2 Wdh. Reserve'), findsOneWidget);
     expect(store.active!.exercises.first.rir, 2, reason: 'saved with the running training');
-    expect(find.byType(SetTile), findsNWidgets(3), reason: 'answered: the card folds to its result');
+    expect(find.byKey(const Key('waiting:Bankdrücken')), findsNothing);
+    expect(find.byType(SetTile), findsNWidgets(2), reason: 'answered: the card folds to its result, the squat is on');
 
     // Opened again by hand, the last set undone takes the answer along.
     await tester.tap(find.byTooltip('Aufklappen'));
@@ -73,15 +74,19 @@ void main() {
     expect(question, findsOneWidget);
     expect(bench.rir, isNull);
 
-    // A set tapped while it asks: the set is logged, the question goes.
-    await tester.tap(reps(2)); // first squat set
+    // Another exercise tapped while it asks: that one is on, the question goes.
+    await tester.tap(find.byKey(const Key('waiting:Kniebeuge')));
+    await tester.pump();
+    expect(question, findsNothing);
+    await tester.tap(reps(2)); // first squat set, under the bench press opened by hand
     await tester.pump();
     expect((s.exercises[1].setsDone, bench.rir), (1, null));
     expect(question, findsNothing);
 
-    // With assistance too (0.13): recorded, the progression doesn't read it. (The bench press stays open.)
-    expect(find.byType(SetTile), findsNWidgets(5));
-    await tester.tap(reps(4));
+    // With assistance too (0.13): recorded, the progression doesn't read it.
+    await tester.tap(find.byKey(const Key('waiting:Unterstützte Klimmzüge')));
+    await tester.pump();
+    await tester.tap(reps(2));
     await tester.pump();
     expect(s.exercises[2].setsDone, 1);
     expect(question, findsOneWidget);

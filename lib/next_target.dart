@@ -131,6 +131,10 @@ class NextTarget {
   /// The full sentence, for the sheet and screen readers; [short] for the card, one line.
   final String line;
   final String short;
+
+  /// In a word or two for the card's field: the new target or that it holds.
+  String get brief => moved ?? (hold ? tr.fieldHold : line);
+  final String? moved;
   final bool hold;
   final List<String> details;
   final List<int?>? scenario;
@@ -138,7 +142,7 @@ class NextTarget {
   final StepHint? stepHint;
 
   const NextTarget(this.line,
-      {String? short, required this.hold, this.details = const [], this.scenario, this.tryReserve = false, this.stepHint})
+      {String? short, this.moved, required this.hold, this.details = const [], this.scenario, this.tryReserve = false, this.stepHint})
       : short = short ?? line;
 }
 
@@ -230,7 +234,11 @@ NextTarget? nextTargetOf(Store store, Session s, ExerciseLog log, {DateTime? now
   final current = planTargetOf(plan);
   final hint = stepHintOf(store, plan, now: now, kept: stepKept);
   final timed = log.timed;
-  final head = [tr.nextDetailCurrent(planTargetLabel(current, timed: timed, full: true))];
+  final head = [
+    tr.nextDetailCurrent(planTargetLabel(current, timed: timed, full: true)),
+    // The auto mode's goal differs from the base goal: which one comes back with the next weight.
+    if (plan.offBase && plan.maxReps == null) tr.autoBaseGoal(setsLabel(plan.baseReps, null, seconds: timed)),
+  ];
   if (log.weightOverride && log.planWeights == null) {
     return NextTarget(tr.nextTodayOnly(planTargetLabel(current, timed: timed, full: true)),
         hold: true, details: [...head, tr.nextDetailTodayOnly, tr.nextDetailNoPromise], stepHint: hint);
@@ -271,6 +279,7 @@ NextTarget? nextTargetOf(Store store, Session s, ExerciseLog log, {DateTime? now
   return NextTarget(
     line,
     short: short,
+    moved: hold ? null : planTargetLabel(main.decision.after, timed: timed, from: main.decision.before),
     hold: hold,
     scenario: open ? reps : null,
     tryReserve: withReserve != null && !sameTarget(withReserve.decision.after, main.decision.after),

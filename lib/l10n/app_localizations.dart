@@ -3247,12 +3247,6 @@ abstract class L10n {
   /// **'Pause {time}'**
   String restLine(Object time);
 
-  /// No description provided for @now.
-  ///
-  /// In de, this message translates to:
-  /// **'JETZT'**
-  String get now;
-
   /// No description provided for @startStopwatch.
   ///
   /// In de, this message translates to:
@@ -3264,42 +3258,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Distanz eintragen'**
   String get enterDistance;
-
-  /// No description provided for @rangeGoalDone.
-  ///
-  /// In de, this message translates to:
-  /// **'{goal} geschafft'**
-  String rangeGoalDone(String goal);
-
-  /// No description provided for @rangeDone.
-  ///
-  /// In de, this message translates to:
-  /// **'{goal} geschafft · nächstes Mal schwerer'**
-  String rangeDone(Object goal);
-
-  /// No description provided for @rangeIncreaseAt.
-  ///
-  /// In de, this message translates to:
-  /// **'Steigerung bei {goal}'**
-  String rangeIncreaseAt(Object goal);
-
-  /// No description provided for @rangeAllTop.
-  ///
-  /// In de, this message translates to:
-  /// **'Steigerung bei {goal} · bisher alle oben'**
-  String rangeAllTop(Object goal);
-
-  /// No description provided for @rangeMissingReps.
-  ///
-  /// In de, this message translates to:
-  /// **'Steigerung bei {goal} · noch {n} Wdh.'**
-  String rangeMissingReps(Object goal, Object n);
-
-  /// No description provided for @rangeMissingSeconds.
-  ///
-  /// In de, this message translates to:
-  /// **'Steigerung bei {goal} · noch {n} s'**
-  String rangeMissingSeconds(Object goal, Object n);
 
   /// No description provided for @weightBetween.
   ///
@@ -5224,12 +5182,6 @@ abstract class L10n {
   /// **'{n, plural, =1{1 Workout} other{{n} Workouts}}'**
   String workoutsCount(int n);
 
-  /// No description provided for @lastTime.
-  ///
-  /// In de, this message translates to:
-  /// **'Letztes Mal · {summary}'**
-  String lastTime(Object summary);
-
   /// No description provided for @lastSet.
   ///
   /// In de, this message translates to:
@@ -5313,12 +5265,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Nur für Übungen aus dem Plan: getauschte oder hinzugefügte haben keinen Hinweis.'**
   String get cueNoPlan;
-
-  /// No description provided for @upNext.
-  ///
-  /// In de, this message translates to:
-  /// **'ALS NÄCHSTES'**
-  String get upNext;
 
   /// No description provided for @semSetOpen.
   ///
@@ -5847,6 +5793,48 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'{n} Wdh.'**
   String nextRepsTotal(int n);
+
+  /// No description provided for @fieldPerSide.
+  ///
+  /// In de, this message translates to:
+  /// **'Pro Seite'**
+  String get fieldPerSide;
+
+  /// No description provided for @fieldLast.
+  ///
+  /// In de, this message translates to:
+  /// **'Letztes Mal'**
+  String get fieldLast;
+
+  /// No description provided for @fieldNext.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Mal'**
+  String get fieldNext;
+
+  /// No description provided for @fieldHold.
+  ///
+  /// In de, this message translates to:
+  /// **'Halten'**
+  String get fieldHold;
+
+  /// No description provided for @platesNotLoadableBrief.
+  ///
+  /// In de, this message translates to:
+  /// **'geht nicht auf'**
+  String get platesNotLoadableBrief;
+
+  /// No description provided for @platesBarOnlyBrief.
+  ///
+  /// In de, this message translates to:
+  /// **'nur Stange'**
+  String get platesBarOnlyBrief;
+
+  /// No description provided for @repsUnit.
+  ///
+  /// In de, this message translates to:
+  /// **'Wdh.'**
+  String get repsUnit;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

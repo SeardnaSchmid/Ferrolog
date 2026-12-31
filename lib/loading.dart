@@ -153,3 +153,13 @@ String perSideLabel(double kg, BarbellSetup setup) {
     final side => tr.platesPerSide(bar, side.map(plateNum).join(' + ')),
   };
 }
+
+/// Only the plates of [perSideLabel], for the small field on the card: "25 + 10 + 2,5".
+String perSideBrief(double kg, BarbellSetup setup) {
+  final plates = setup.plates.isEmpty ? plateChoices[unit.value]! : setup.plates;
+  return switch (platesPerSide(shown(kg), bar: setup.bar, plates: plates)) {
+    null => tr.platesNotLoadableBrief,
+    [] => tr.platesBarOnlyBrief,
+    final side => side.map(plateNum).join(' + '),
+  };
+}

@@ -1936,43 +1936,10 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get now => 'JETZT';
-
-  @override
   String get startStopwatch => ' Start';
 
   @override
   String get enterDistance => 'Distanz eintragen';
-
-  @override
-  String rangeGoalDone(String goal) {
-    return '$goal geschafft';
-  }
-
-  @override
-  String rangeDone(Object goal) {
-    return '$goal geschafft · nächstes Mal schwerer';
-  }
-
-  @override
-  String rangeIncreaseAt(Object goal) {
-    return 'Steigerung bei $goal';
-  }
-
-  @override
-  String rangeAllTop(Object goal) {
-    return 'Steigerung bei $goal · bisher alle oben';
-  }
-
-  @override
-  String rangeMissingReps(Object goal, Object n) {
-    return 'Steigerung bei $goal · noch $n Wdh.';
-  }
-
-  @override
-  String rangeMissingSeconds(Object goal, Object n) {
-    return 'Steigerung bei $goal · noch $n s';
-  }
 
   @override
   String weightBetween(Object min, Object max) {
@@ -3288,11 +3255,6 @@ class L10nDe extends L10n {
   }
 
   @override
-  String lastTime(Object summary) {
-    return 'Letztes Mal · $summary';
-  }
-
-  @override
   String lastSet(int n, Object result) {
     return 'Satz $n: $result';
   }
@@ -3351,9 +3313,6 @@ class L10nDe extends L10n {
   @override
   String get cueNoPlan =>
       'Nur für Übungen aus dem Plan: getauschte oder hinzugefügte haben keinen Hinweis.';
-
-  @override
-  String get upNext => 'ALS NÄCHSTES';
 
   @override
   String semSetOpen(int n, int total, Object target) {
@@ -3732,4 +3691,25 @@ class L10nDe extends L10n {
   String nextRepsTotal(int n) {
     return '$n Wdh.';
   }
+
+  @override
+  String get fieldPerSide => 'Pro Seite';
+
+  @override
+  String get fieldLast => 'Letztes Mal';
+
+  @override
+  String get fieldNext => 'Nächstes Mal';
+
+  @override
+  String get fieldHold => 'Halten';
+
+  @override
+  String get platesNotLoadableBrief => 'geht nicht auf';
+
+  @override
+  String get platesBarOnlyBrief => 'nur Stange';
+
+  @override
+  String get repsUnit => 'Wdh.';
 }
