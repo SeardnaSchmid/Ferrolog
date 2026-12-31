@@ -1942,43 +1942,10 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get now => 'NOW';
-
-  @override
   String get startStopwatch => ' Start';
 
   @override
   String get enterDistance => 'Enter distance';
-
-  @override
-  String rangeGoalDone(String goal) {
-    return '$goal done';
-  }
-
-  @override
-  String rangeDone(Object goal) {
-    return '$goal done · heavier next time';
-  }
-
-  @override
-  String rangeIncreaseAt(Object goal) {
-    return 'Increase at $goal';
-  }
-
-  @override
-  String rangeAllTop(Object goal) {
-    return 'Increase at $goal · all at the top so far';
-  }
-
-  @override
-  String rangeMissingReps(Object goal, Object n) {
-    return 'Increase at $goal · $n reps to go';
-  }
-
-  @override
-  String rangeMissingSeconds(Object goal, Object n) {
-    return 'Increase at $goal · $n s to go';
-  }
 
   @override
   String weightBetween(Object min, Object max) {
@@ -3327,11 +3294,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String lastTime(Object summary) {
-    return 'Last time · $summary';
-  }
-
-  @override
   String lastSet(int n, Object result) {
     return 'Set $n: $result';
   }
@@ -3419,9 +3381,6 @@ class L10nEn extends L10n {
   @override
   String get cueNoPlan =>
       'Only for exercises from the plan: swapped or added ones have no cue.';
-
-  @override
-  String get upNext => 'UP NEXT';
 
   @override
   String semSetOpen(int n, int total, Object target) {
@@ -3717,4 +3676,25 @@ class L10nEn extends L10n {
   String nextReserveOpenShort(String target, String reserve) {
     return 'Reserve open · $target with $reserve';
   }
+
+  @override
+  String get fieldPerSide => 'Per side';
+
+  @override
+  String get fieldLast => 'Last time';
+
+  @override
+  String get fieldNext => 'Next time';
+
+  @override
+  String get fieldHold => 'Hold';
+
+  @override
+  String get platesNotLoadableBrief => 'no match';
+
+  @override
+  String get platesBarOnlyBrief => 'bar only';
+
+  @override
+  String get repsUnit => 'reps';
 }

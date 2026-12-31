@@ -1559,63 +1559,8 @@
       }
     }
   },
-  "now": "JETZT",
   "startStopwatch": " Start",
   "enterDistance": "Distanz eintragen",
-  "rangeGoalDone": "{goal} geschafft",
-  "@rangeGoalDone": {
-    "placeholders": {
-      "goal": {
-        "type": "String"
-      }
-    }
-  },
-  "rangeDone": "{goal} geschafft · nächstes Mal schwerer",
-  "@rangeDone": {
-    "placeholders": {
-      "goal": {
-        "type": "Object"
-      }
-    }
-  },
-  "rangeIncreaseAt": "Steigerung bei {goal}",
-  "@rangeIncreaseAt": {
-    "placeholders": {
-      "goal": {
-        "type": "Object"
-      }
-    }
-  },
-  "rangeAllTop": "Steigerung bei {goal} · bisher alle oben",
-  "@rangeAllTop": {
-    "placeholders": {
-      "goal": {
-        "type": "Object"
-      }
-    }
-  },
-  "rangeMissingReps": "Steigerung bei {goal} · noch {n} Wdh.",
-  "@rangeMissingReps": {
-    "placeholders": {
-      "goal": {
-        "type": "Object"
-      },
-      "n": {
-        "type": "Object"
-      }
-    }
-  },
-  "rangeMissingSeconds": "Steigerung bei {goal} · noch {n} s",
-  "@rangeMissingSeconds": {
-    "placeholders": {
-      "goal": {
-        "type": "Object"
-      },
-      "n": {
-        "type": "Object"
-      }
-    }
-  },
   "weightBetween": "Gewicht zwischen {min} und {max}",
   "@weightBetween": {
     "placeholders": {
@@ -2936,14 +2881,6 @@
       }
     }
   },
-  "lastTime": "Letztes Mal · {summary}",
-  "@lastTime": {
-    "placeholders": {
-      "summary": {
-        "type": "Object"
-      }
-    }
-  },
   "lastSet": "Satz {n}: {result}",
   "@lastSet": {
     "placeholders": {
@@ -3042,7 +2979,6 @@
     }
   },
   "cueNoPlan": "Nur für Übungen aus dem Plan: getauschte oder hinzugefügte haben keinen Hinweis.",
-  "upNext": "ALS NÄCHSTES",
   "semSetOpen": "Satz {n} von {total}, Ziel {target}, offen",
   "@semSetOpen": {
     "placeholders": {
@@ -3462,5 +3398,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "fieldPerSide": "Pro Seite",
+  "fieldLast": "Letztes Mal",
+  "fieldNext": "Nächstes Mal",
+  "fieldHold": "Halten",
+  "platesNotLoadableBrief": "geht nicht auf",
+  "platesBarOnlyBrief": "nur Stange",
+  "repsUnit": "Wdh."
 }

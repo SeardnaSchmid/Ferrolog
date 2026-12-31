@@ -5,6 +5,10 @@ extension StatsColors on ColorScheme {
 
   Color get personalGoal => _darkStats ? const Color(0xFF89D6A3) : const Color(0xFF276749);
   Color get referenceGreen => _darkStats ? const Color(0xFF84BE9A) : const Color(0xFF35684D);
+
+  /// A done exercise in the running training: its check, and the card behind it.
+  Color get doneGreen => personalGoal;
+  Color get doneCard => Color.alphaBlend(personalGoal.withValues(alpha: _darkStats ? .22 : .16), surfaceContainerLow);
   Color get referenceAmber => _darkStats ? const Color(0xFFC4A67D) : const Color(0xFF785C35);
   Color get balanceBand => referenceGreen.withValues(alpha: .17);
 

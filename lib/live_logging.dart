@@ -52,6 +52,22 @@ String lastSummary(ExerciseLog log) {
   ].join(' · ');
 }
 
+/// The previous result in a word or two for the small field: the load, without one the results per set.
+String lastBrief(ExerciseLog log) {
+  if (log.cardio) return lastSummary(log);
+  final kg = [for (final s in log.liftedSets) s.kg];
+  if (kg.any((w) => w != 0)) return _loads(kg);
+  return '${[for (final r in log.reps) r == null || r <= 0 ? '–' : '$r'].join('/')}${log.timed ? ' s' : ''}';
+}
+
+/// What an exercise asks for, in one line: "70 kg · 5×5", "10 Min" for cardio.
+String targetSummary(ExerciseLog log) => log.cardio
+    ? cardioLabel(log.targetReps, log.targetKm)
+    : [
+        if (log.weights.any((w) => w != 0)) _loads(log.weights),
+        setsLabel(log.targets, log.maxReps, seconds: log.timed),
+      ].join(' · ');
+
 /// One load, or the span of them when the sets differed ("75–80 kg"); the single sets are in [lastDetail].
 String _loads(List<double> kg) {
   final lo = kg.reduce((a, b) => a < b ? a : b), hi = kg.reduce((a, b) => a > b ? a : b);
