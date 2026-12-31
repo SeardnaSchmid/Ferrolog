@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart' show NumberFormat;
+
 import 'package:flutter/foundation.dart';
 
 import 'language.dart';
@@ -88,6 +90,12 @@ String volumeLabel(double kg) {
   final k = decimal((v / 1000).toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '')); // 10,0 t → 10 t
   return unit.value == WeightUnit.kg ? '$k t' : '${k}k lb';
 }
+
+/// A volume to the kilo or pound: "1.230 kg", where [volumeLabel] would round two apart to the same.
+String volumeExact(double kg) => '${NumberFormat.decimalPattern(appLocale.languageCode).format(shown(kg).round())} $unitLabel';
+
+/// "2,5", "5": a number without a unit, decimal mark by language.
+String decimalNum(double v) => decimal(v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString());
 
 /// "48 Min", "1:05 h".
 String durationLabel(Duration d) =>

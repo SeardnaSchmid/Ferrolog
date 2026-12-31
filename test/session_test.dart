@@ -966,7 +966,7 @@ void main() {
       addTearDown(tester.view.reset);
       final before = nextTargetLookups;
       await tester.pumpWidget(MaterialApp(home: SessionPage(s)));
-      const line = 'Nächstes Mal · 82,5 kg bei 3×5 · 2 Reserve';
+      const line = 'Nächstes Mal · 6/5/5 bei 3×5';
       expect(find.text(line), findsOneWidget);
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(seconds: 1));
@@ -979,7 +979,7 @@ void main() {
       expect(find.text('So würde sich der Plan bewegen – keine Vorhersage deiner Leistung.'), findsOneWidget);
       await tester.tap(find.text('0'));
       await tester.pump();
-      expect(find.text('Halten · beim letzten Satz keine Wdh. übrig'), findsOneWidget);
+      expect(find.text('Nächstes Mal · 6/5/5'), findsOneWidget, reason: 'nothing left changes nothing');
       await tester.tap(find.text('4+'));
       await tester.pump();
       expect(find.text('Nächstes Mal · 82,5 kg'), findsOneWidget);

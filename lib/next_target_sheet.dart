@@ -79,7 +79,7 @@ class _NextTargetSheetState extends State<_NextTargetSheet> {
             const SizedBox(height: 8),
             for (final line in next.details)
               Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(line, style: small)),
-            if (next.needsReserve) ...[
+            if (next.tryReserve) ...[
               const SizedBox(height: 8),
               Text(tr.nextExploreRir, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),

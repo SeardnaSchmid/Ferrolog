@@ -1,5 +1,7 @@
 # Wiederholungen in Reserve (RIR)
 
+> **Seit dem neuen Auto-Modus:** Die Reserve ist eine freiwillige Abkürzung und bremst nie, siehe [auto-modus-volumen.md](auto-modus-volumen.md).
+
 Stand der Umsetzung (WP6b der Improvement-Spec). Wird bei jedem Schritt fortgeschrieben.
 
 - Code: [lib/model.dart](../lib/model.dart) (`ExerciseLog.rir`, `rirLabel`, `format`), [lib/session.dart](../lib/session.dart) (`askRir`, `_rirQuestion` auf der Übungskarte, Anzeige auf der Karte), [lib/settings.dart](../lib/settings.dart) („Reserve abfragen“), [lib/edit_session.dart](../lib/edit_session.dart) (Chips „Gingen noch“), [lib/main.dart](../lib/main.dart) und [lib/recap.dart](../lib/recap.dart) (Verlauf und Zusammenfassung), [lib/findings.dart](../lib/findings.dart) (`_plateaus`), [lib/derived.dart](../lib/derived.dart) (`rirLast`), [lib/plan_import.dart](../lib/plan_import.dart) (`capabilities`), README, [tool/demo_server.py](../tool/demo_server.py)

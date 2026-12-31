@@ -14,113 +14,185 @@ Exercise _squat({double kg = 100}) => Exercise(name: 'Kniebeuge', weight: kg, se
 void main() {
   setUp(() => unit.value = WeightUnit.kg);
 
-  test('uses the last set reserve and the original target to choose weight or another rep', () {
-    final light = _squat(kg: 10)..reps = 6;
-    light.state = AutoState(bridgeFrom: 5);
-    final log = _log(10, [6, 6, 6], target: 6, rir: 2);
-    expect(light.applyResult(log, grid: .5), Progression.up);
-    expect((light.weight, light.reps, light.state!.bridgeFrom), (10.5, 5, null));
+  /// A squat-like exercise and what one training makes of it, as "weight reps/reps/reps".
+  String plan(Exercise e) =>
+      '${e.setWeights?.map((w) => w.toStringAsFixed(1)).join('/') ?? e.weight.toStringAsFixed(1)} ${e.repsPerSet.join('/')}';
 
-    final coarse = _squat(kg: 10)..reps = 6;
-    coarse.state = AutoState(bridgeFrom: 5);
-    expect(coarse.applyResult(_log(10, [6, 6, 6], target: 6), grid: 2.5), Progression.reserveNeeded);
-    expect(coarse.applyResult(_log(10, [6, 6, 6], target: 6, rir: 1), grid: 2.5), Progression.bridge);
-    expect((coarse.weight, coarse.reps, coarse.state!.bridgeFrom), (10, 7, 5));
-    expect(progressionLabel(Progression.bridge, coarse), 'Wiederholungsbrücke: Ziel 7, ursprünglich 5 Wdh.');
-    expect(coarse.applyResult(_log(10, [7, 7, 7], target: 7, rir: 2), grid: 2.5), Progression.bridge);
-    expect(coarse.applyResult(_log(10, [8, 8, 8], target: 8, rir: 4), grid: 2.5), Progression.stepTooLarge);
-    expect((coarse.weight, coarse.reps), (10, 8));
+  /// Trains [e] making every goal, [n] times; the plan after each.
+  List<String> climb(Exercise e, int n, {required double step, double percent = 2.5, double? bodyWeight, int? rir}) => [
+        for (var i = 0; i < n; i++)
+          () {
+            e.applyResult(
+                ExerciseLog(
+                    name: e.name, weight: e.weight, weights: e.weights, targetReps: e.reps, targets: e.repsPerSet,
+                    maxReps: e.maxReps, reps: List.of(e.repsPerSet), timed: e.timed, rir: rir),
+                grid: step, percent: percent, bodyWeight: bodyWeight);
+            return plan(e);
+          }(),
+      ];
+
+  Exercise lift(double kg, int sets, int reps, {int? top, bool timed = false}) =>
+      Exercise(name: 'Übung', weight: kg, sets: sets, reps: reps, maxReps: top, timed: timed, auto: true);
+
+  test('the examples of the plan document: weight first, else single reps spread over the sets', () {
+    expect(climb(lift(117.5, 3, 5), 1, step: 2.5), ['120.0 5/5/5']);
+    expect(climb(lift(80, 3, 5), 2, step: 2.5), ['80.0 6/5/5', '82.5 5/5/5']);
+    expect(climb(lift(140, 3, 5), 2, step: 10), ['140.0 6/5/5', '150.0 5/5/5']);
+    expect(climb(lift(45, 3, 6), 3, step: 5), ['45.0 7/6/6', '45.0 7/7/6', '50.0 6/6/6']);
+    final curls = climb(lift(10, 3, 10), 8, step: 2.5);
+    expect(curls.sublist(0, 3), ['10.0 11/10/10', '10.0 11/11/10', '10.0 11/11/11']);
+    expect(curls.sublist(6), ['10.0 13/12/12', '12.5 10/10/10']);
   });
 
-  test('a positive reserve supports one available step at the original goal', () {
-    for (final (kg, rir) in [(80.0, 2), (130.0, 1)]) {
-      final exercise = _squat(kg: kg);
-      expect(exercise.applyResult(_log(kg, [5, 5, 5], rir: rir), grid: 2.5), Progression.up);
-      expect((exercise.weight, exercise.reps), (kg + 2.5, 5));
+  test('no answer about the reserve, or none left, never holds; an answer is a shortcut of one step at most', () {
+    for (final rir in [null, 0]) {
+      expect(climb(lift(80, 3, 5), 2, step: 2.5, rir: rir), ['80.0 6/5/5', '82.5 5/5/5'], reason: '$rir');
     }
-    final atLimit = _squat(kg: 80);
-    expect(atLimit.applyResult(_log(80, [5, 5, 5], rir: 0)), Progression.limit);
-    expect((atLimit.weight, atLimit.reps), (80, 5));
-    expect(atLimit.applyResult(_log(80, [8, 8, 8])), Progression.reserveNeeded);
-    expect(atLimit.applyResult(_log(80, [7, 7, 7], rir: 0)), Progression.limit, reason: '82.5 kg for 5, but none to spare');
-    expect(atLimit.applyResult(_log(80, [8, 8, 8], rir: 0)), Progression.up, reason: '8 reps alone carry 82.5 kg for 6');
-    expect((atLimit.weight, atLimit.reps), (82.5, 5));
-    final range = Exercise(name: 'Curls', weight: 40, sets: 3, reps: 8, maxReps: 12, auto: true);
-    expect(range.applyResult(_log(40, [12, 12, 12], target: 8, maxReps: 12, rir: 0), grid: 2.5), Progression.up);
+    expect(climb(lift(45, 3, 6), 1, step: 5, rir: 2), ['50.0 6/6/6'], reason: '18 + 2 reps = 900 kg');
+    expect(climb(lift(45, 3, 6), 1, step: 5, rir: 1), ['45.0 7/7/6'], reason: 'one stage skipped');
+    expect(climb(lift(200, 3, 5), 1, step: 2.5, rir: 4), ['202.5 5/5/5'], reason: 'never two steps');
+    final e = lift(45, 3, 6);
+    expect(e.applyResult(_log(45, [6, 6, 5], target: 6, rir: 4), grid: 5), Progression.miss, reason: 'a miss: the reserve does not count');
+    expect(plan(e), '45.0 6/6/6');
+  });
+
+  test('more reps than asked count', () {
+    final e = lift(45, 3, 6);
+    expect(e.applyResult(_log(45, [8, 7, 6], target: 6), grid: 5), Progression.up);
+    expect(plan(e), '50.0 6/6/6');
+  });
+
+  test('the percent is adjustable', () {
+    expect(climb(lift(80, 3, 5), 1, step: 2.5, percent: 5), ['82.5 5/5/5']);
+    expect(climb(lift(117.5, 3, 5), 2, step: 2.5, percent: 1), ['117.5 6/5/5', '120.0 5/5/5']);
+  });
+
+  test('missed: the goal follows what was done, never above the old one, far below it one step down', () {
+    final e = lift(80, 3, 5);
+    expect(e.applyResult(_log(80, [5, 5, 4]), grid: 2.5), Progression.miss);
+    expect(plan(e), '80.0 5/5/5', reason: '14 reps + 2.5 % round up to the old goal');
+    expect(e.applyResult(_log(80, [5, 4, 4]), grid: 2.5), Progression.goalDown);
+    expect(plan(e), '80.0 5/5/4');
+    expect(e.baseReps, [5, 5, 5]);
+    expect(climb(e, 3, step: 2.5), ['80.0 5/5/5', '80.0 6/5/5', '82.5 5/5/5'], reason: 'and up again');
+
+    final interim = lift(45, 3, 6)..setGoal([7, 7, 6]);
+    expect(interim.applyResult(_log(45, [7, 6, 5], target: 7), grid: 5), Progression.goalDown);
+    expect(plan(interim), '45.0 7/6/6');
+
+    final far = lift(80, 3, 5);
+    expect(far.applyResult(_log(80, [4, 3, 2]), grid: 2.5), Progression.weightDown);
+    expect(plan(far), '77.5 5/5/5');
+    final bar = lift(72.5, 3, 5);
+    expect(bar.applyResult(_log(72.5, [3, 2, 2]), grid: 7.5, bar: BarbellSetup(20, const [20, 10, 5])), Progression.weightDown);
+    expect(bar.weight, 70, reason: 'what the plates can load');
+    final least = lift(2.5, 3, 5);
+    expect(least.applyResult(_log(2.5, [3, 2, 2]), grid: 2.5), Progression.goalDown, reason: 'nothing lighter with weight left');
+    expect(plan(least), '2.5 3/3/2');
+  });
+
+  test('never stuck: from any result the plan moves on, whatever the reserve', () {
+    for (final (kg, step) in [(2.0, 2.0), (8.0, 2.0), (40.0, 5.0), (100.0, 2.5)]) {
+      final e = lift(kg, 3, 8);
+      final seen = <String>{plan(e)};
+      for (final after in climb(e, 40, step: step)) {
+        expect(seen.add(after), isTrue, reason: '$kg kg: $after twice');
+      }
+      expect(e.weight, greaterThan(kg));
+    }
+  });
+
+  test('bad days hold the goal twice in a row, pain always', () {
+    final e = _squat();
+    for (final why in [Progression.badDay, Progression.badDay, Progression.goalDown]) {
+      expect(e.applyResult(_log(100, [5, 4, 4]), grid: 2.5, badDay: true), why);
+    }
+    expect(e.applyResult(_log(100, [5, 5, 5], rir: 4), grid: 2.5, pain: true), Progression.pain);
+    expect(plan(e), '100.0 5/5/4');
+  });
+
+  test('different sets: the volume of all, the next rep where least was added', () {
+    final e = Exercise(name: 'Curls', weight: 12, sets: 2, reps: 10, setReps: [10, 8], auto: true);
+    expect(climb(e, 3, step: 2).first, '12.0 11/8');
+    expect(e.baseReps, [10, 8]);
+    final top = Exercise(name: 'x', weight: 100, sets: 3, reps: 3, setWeights: [100, 70, 70], setReps: [3, 8, 8], auto: true);
+    expect(climb(top, 1, step: 2.5), ['100.0/70.0/70.0 4/8/8']);
+    expect(climb(top, 1, step: 2.5), ['102.5/72.5/72.5 3/8/8']);
+  });
+
+  test('a range: the goal climbs to its top, then the weight goes up whatever the step, and the range never grows', () {
+    final e = lift(8, 3, 10, top: 12);
+    expect(climb(e, 7, step: 4),
+        ['8.0 11/10/10', '8.0 11/11/10', '8.0 11/11/11', '8.0 12/11/11', '8.0 12/12/11', '8.0 12/12/12', '12.0 10/10/10']);
+    expect(e.maxReps, 12);
+    e.applyResult(_log(12, [12, 12, 11], target: 10, maxReps: 12, rir: 4), grid: 4);
+    expect(plan(e), '12.0 12/12/12', reason: 'the reserve shortens the climb, the weight waits for the top');
+    final last = Exercise(name: 'x', weight: 20, sets: 2, reps: 8, maxReps: 9, auto: true, loads: const [10, 20]);
+    expect(last.applyResult(_log(20, [9, 9], target: 8, maxReps: 9), grid: 10), Progression.limit);
+    expect(Exercise.fromJson(jsonDecode(jsonEncode((lift(8, 3, 10, top: 12)..setGoal([12, 12, 12])).toJson()))).maxReps, 12,
+        reason: 'a goal at the top is still a range');
+  });
+
+  test('holding times: five seconds in one set at a time', () {
+    expect(climb(lift(24, 3, 30, timed: true), 4, step: 2),
+        ['24.0 35/30/30', '24.0 35/35/30', '26.0 30/30/30', '26.0 35/30/30']);
+    expect(climb(lift(0, 3, 30, timed: true), 2, step: 2.5), ['0.0 35/30/30', '0.0 35/35/30']);
+    expect(climb(lift(48, 2, 40, top: 45, timed: true), 3, step: 2), ['48.0 45/40', '48.0 45/45', '50.0 40/40']);
+  });
+
+  test('without weight: reps without an upper limit, one hint on the way, a range is a limit', () {
+    final e = lift(0, 3, 19);
+    PlanDecision train() => decideExercise(
+        e,
+        ExerciseLog(name: e.name, weight: 0, targetReps: e.reps, targets: e.repsPerSet, reps: List.of(e.repsPerSet)),
+        (badDay: false, pain: false, step: 2.5, source: LoadSource.guess, bar: null, percent: 2.5, bodyWeight: null))!;
+    final first = train(), second = train();
+    expect([first.after.setReps, second.after.setReps], [[20, 20, 19], [21, 20, 20]]);
+    String label(PlanDecision d) => progressionLabel(d.outcome!, before: d.before, after: d.after);
+    expect(label(first), contains('Zusatzgewicht'));
+    expect(label(second), isNot(contains('Zusatzgewicht')), reason: 'only once');
+    final range = lift(0, 3, 8, top: 9);
+    expect(climb(range, 4, step: 2.5), ['0.0 9/8/8', '0.0 9/9/8', '0.0 9/9/9', '0.0 9/9/9']);
+    expect(range.applyResult(_log(0, [9, 9, 9], target: 9, maxReps: 9)), Progression.addWeight);
+  });
+
+  test('assistance: body weight less the help where known, else always one stage in between', () {
+    expect(climb(lift(-10, 3, 5), 3, step: 5, bodyWeight: 90), ['-10.0 6/5/5', '-5.0 5/5/5', '-5.0 6/5/5']);
+    expect(climb(lift(-10, 3, 5), 4, step: 5), ['-10.0 6/5/5', '-5.0 5/5/5', '-5.0 6/5/5', '0.0 5/5/5']);
+    expect(climb(lift(-10, 3, 5), 1, step: 5, rir: 1), ['-5.0 5/5/5'], reason: 'the reserve skips the stage');
+    expect(climb(lift(-2, 3, 5)..setGoal([6, 5, 5]), 1, step: 5), ['0.0 5/5/5'], reason: 'less than the least help is none');
+    final missed = lift(-10, 3, 5);
+    expect(missed.applyResult(_log(-10, [3, 2, 2]), grid: 5, bodyWeight: 90), Progression.weightDown);
+    expect(plan(missed), '-15.0 5/5/5');
+    final odd = lift(-100, 3, 5);
+    expect(odd.decide(_log(-100, [5, 5, 5]), grid: 5, bodyWeight: 90).$2!.bodyWeight, isNull, reason: 'more help than body weight');
+  });
+
+  test('a weight changed by hand: raised it starts at the base goal, lowered it keeps extra reps but no lowered goal', () {
+    Exercise at(List<int> goal) => lift(10, 3, 5)..setGoal(goal);
+    void all(Exercise e, double kg) => e.setPlanWeights({0: kg, 1: kg, 2: kg});
+    final up = at([7, 7, 6]);
+    all(up, 12.5);
+    expect((plan(up), up.state!.base), ('12.5 5/5/5', null));
+    final down = at([7, 7, 6]);
+    all(down, 7.5);
+    expect(plan(down), '7.5 7/7/6');
+    final low = at([5, 4, 4]);
+    all(low, 7.5);
+    expect(plan(low), '7.5 5/5/5');
+
+    final lifted = at([7, 7, 7]);
+    expect(lifted.applyResult(_log(12.5, [5, 5, 5], target: 7), grid: 2.5), Progression.moreReps);
+    expect(plan(lifted), '12.5 6/5/5', reason: 'heavier than planned at the base goal: that step is taken');
   });
 
   test('deload moves down by whole steps from the actual load', () {
     final e = _squat(kg: 101)..loadStep = 5;
-    for (final p in [Progression.miss, Progression.miss, Progression.deload]) {
-      expect(e.applyResult(_log(101, [5, 5, 3])), p);
-    }
-    expect(e.weight, 91);
+    expect(e.applyResult(_log(101, [3, 3, 2])), Progression.weightDown);
+    expect(e.weight, 96, reason: 'one step');
     expect(deloadTo(92, 5), 82);
     expect(deloadTo(12.5, 10), 2.5);
     expect(deloadTo(10, 10), 10);
-  });
-
-  test('bad days excuse twice in a row; pain holds everything', () {
-    final e = _squat();
-    expect(e.applyResult(_log(100, [5, 4, 4]), grid: 2.5, badDay: true), Progression.badDay);
-    expect(e.applyResult(_log(100, [5, 4, 4]), grid: 2.5, badDay: true), Progression.badDay);
-    expect(e.fails, 0);
-    expect(e.applyResult(_log(100, [5, 4, 4]), grid: 2.5, badDay: true), Progression.miss, reason: 'the third counts');
-    expect(e.fails, 1);
-    expect(e.applyResult(_log(100, [5, 5, 5], rir: 4), grid: 2.5, pain: true), Progression.pain);
-    expect((e.weight, e.fails), (100.0, 1));
-  });
-
-  test('the bridge keeps different set targets and a second miss ends it', () {
-    final e = Exercise(name: 'Curls', weight: 12, sets: 2, reps: 10, setReps: [10, 8], auto: true);
-    ExerciseLog done(double kg, List<int> targets, List<int> reps) =>
-        ExerciseLog(name: e.name, weight: kg, targetReps: targets.first, targets: targets, reps: reps, rir: 2);
-    expect(e.applyResult(done(12, [10, 8], [10, 8]), grid: 2), Progression.bridge);
-    expect(e.repsPerSet, [11, 9]);
-    final miss = done(12, [11, 9], [11, 7]);
-    expect(e.applyResult(miss, grid: 2), Progression.miss);
-    expect(e.applyResult(miss, grid: 2), Progression.reset);
-    expect(e.repsPerSet, [10, 8]);
-  });
-
-  test('the last set reserve does not raise a heavier set before it', () {
-    Exercise plan() => Exercise(
-        name: 'Bankdrücken', weight: 100, sets: 3, reps: 3, setWeights: [100, 70, 70], setReps: [3, 8, 8], auto: true);
-    ExerciseLog done(List<int> reps, int rir) => ExerciseLog(
-        name: 'Bankdrücken', weight: 100, targetReps: 3, targets: [3, 8, 8], reps: reps, rir: rir, weights: [100, 70, 70]);
-    final e = plan();
-    expect(e.applyResult(done([3, 8, 8], 4), grid: 2.5), Progression.bridge, reason: 'reserve 4 belongs to the light set');
-    expect(e.weights, [100, 70, 70]);
-    expect(plan().applyResult(done([5, 8, 8], 4), grid: 2.5), Progression.up, reason: 'extra reps on the heavy set count');
-
-    expect(plan().applyResult(done([3, 8, 8], 1), grid: 5), Progression.limit);
-    expect(plan().applyResult(done([4, 8, 8], 1), grid: 5), Progression.bridge);
-
-    final ramp = Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, setWeights: [90, 95, 100], auto: true);
-    final rampLog = ExerciseLog(
-        name: 'Kniebeuge', weight: 100, targetReps: 5, reps: [5, 5, 5], rir: 3, weights: [90, 95, 100]);
-    expect(ramp.applyResult(rampLog, grid: 2.5), Progression.up, reason: 'lighter earlier sets share the reserve');
-  });
-
-  test('a deliberate rep range stays in place, including at the top', () {
-    final range = Exercise(name: 'Curls', weight: 12, sets: 3, reps: 8, maxReps: 12, auto: true);
-    expect(range.applyResult(_log(12, [12, 11, 10], target: 8, maxReps: 12), grid: 2), Progression.range);
-    expect(range.applyResult(_log(12, [12, 12, 12], target: 8, maxReps: 12, rir: 1), grid: 2.5), Progression.bridge);
-    expect((range.weight, range.reps, range.maxReps), (12, 8, 13), reason: 'the top rises, the bottom stays');
-    expect(range.applyResult(_log(12, [12, 12, 12], target: 8, maxReps: 13, rir: 3), grid: .5), Progression.range);
-    expect(range.applyResult(_log(12, [13, 13, 13], target: 8, maxReps: 13, rir: 3), grid: .5), Progression.up);
-    expect((range.weight, range.reps, range.maxReps), (12.5, 8, 12));
-  });
-
-  test('at the top of a range the new weight is judged at the range bottom', () {
-    final rows = Exercise(name: 'Langhantelrudern', weight: 40, sets: 3, reps: 6, maxReps: 8, loadStep: 5, auto: true);
-    ExerciseLog done(int rir) =>
-        ExerciseLog(name: rows.name, weight: 40, targetReps: 6, maxReps: 8, reps: [8, 8, 8], rir: rir);
-    expect(rows.applyResult(done(2), grid: 5), Progression.bridge, reason: '40 kg × 8 + 2 fall short of 45 kg for 6');
-    rows.endBridge();
-    expect(rows.maxReps, 8);
-    expect(rows.applyResult(done(4), grid: 5), Progression.up, reason: '40 kg × 8 + 4 cover 45 kg for 6');
-    expect((rows.weight, rows.reps, rows.maxReps), (45, 6, 8));
   });
 
   group('a machine with uneven weights', () {
@@ -142,27 +214,27 @@ void main() {
       expect(nudgeWeight(-5, 2.5, 1, loads: loads), 0, reason: 'less than the least help is none');
     });
 
-    test('auto judges the real next weight, per set, and drops to the closest lighter one', () {
+    test('auto goes to the next one, per set, and one down', () {
       Exercise plan(double kg) => Exercise(name: 'Beinpresse', weight: kg, sets: 3, reps: 5, auto: true, loads: loads);
       final fits = plan(20);
-      expect(fits.applyResult(_log(20, [10, 10, 10], rir: 4), grid: 5), Progression.up);
+      expect(fits.applyResult(_log(20, [7, 6, 6]), grid: 5), Progression.up);
       expect(fits.weight, 25);
       final far = plan(12);
-      expect(far.applyResult(_log(12, [5, 5, 5], rir: 4), grid: 2.5), Progression.bridge, reason: '20 kg, not 14.5');
+      expect(far.applyResult(_log(12, [5, 5, 5], rir: 4), grid: 2.5), Progression.moreReps, reason: '20 kg, not 14.5');
       expect(far.weight, 12);
       final mixed = Exercise(name: 'x', weight: 25, sets: 2, reps: 5, setWeights: [20, 5], auto: true, loads: loads);
-      expect(mixed.applyResult(_log(20, [15, 15], weights: [20, 5], rir: 4), grid: 5), Progression.up);
+      expect(mixed.applyResult(_log(20, [15, 15], weights: [20, 5]), grid: 5), Progression.up);
       expect(mixed.weights, [25, 7]);
       final top = plan(25);
-      for (var i = 0; i < 3; i++) {
-        expect(top.applyResult(_log(25, List.filled(3, top.reps), rir: 4), grid: 5), Progression.bridge);
+      for (var i = 0; i < 9; i++) {
+        expect(top.applyResult(_log(25, List.of(top.repsPerSet)), grid: 5), Progression.moreReps, reason: 'no weight left');
       }
-      expect(top.applyResult(_log(25, [8, 8, 8], rir: 4), grid: 5), Progression.limit, reason: 'no weight left');
-      final down = plan(20)..fails = 2;
-      expect(down.applyResult(_log(20, [5, 5, 3]), grid: 5), Progression.deload);
+      expect([top.weight, top.repsPerSet], [25, [8, 8, 8]]);
+      final down = plan(20);
+      expect(down.applyResult(_log(20, [3, 3, 3]), grid: 5), Progression.weightDown);
       expect(down.weight, 12);
-      final least = plan(5)..fails = 2;
-      expect(least.applyResult(_log(5, [5, 5, 3]), grid: 5), Progression.deload);
+      final least = plan(5);
+      expect(least.applyResult(_log(5, [3, 3, 3]), grid: 5), Progression.goalDown);
       expect(least.weight, 5);
       final help = plan(-12);
       expect(help.applyResult(_log(-12, [5, 5, 5], rir: 2), grid: 5), Progression.up);
@@ -171,96 +243,22 @@ void main() {
 
     test('the fixed mode takes the next one too', () {
       final e = Exercise(name: 'x', weight: 12, sets: 3, reps: 5, loads: loads, down: true, decrement: 5);
-      expect(e.decide(_log(12, [5, 5, 5])), Progression.up);
+      expect(e.decide(_log(12, [5, 5, 5])).$1, Progression.up);
       expect(e.weight, 20);
       e.fails = 2;
-      expect(e.decide(_log(20, [5, 5, 4])), Progression.deload);
+      expect(e.decide(_log(20, [5, 5, 4])).$1, Progression.deload);
       expect(e.weight, 12, reason: 'closest to 15');
       e.weight = 25;
-      expect((e.decide(_log(25, [5, 5, 5])), e.weight), (Progression.limit, 25));
+      expect((e.decide(_log(25, [5, 5, 5])).$1, e.weight), (Progression.limit, 25));
     });
-  });
-
-  test('a range at a coarse step: up to three reps more, then the next weight unless it is far off', () {
-    ExerciseLog done(Exercise e, int rir) => ExerciseLog(
-        name: e.name, weight: e.weight, targetReps: e.reps, maxReps: e.maxReps, reps: List.filled(3, e.maxReps), rir: rir);
-    Exercise raises(double kg) => Exercise(name: 'Seitheben', weight: kg, sets: 3, reps: 10, maxReps: 12, auto: true);
-    final e = raises(8);
-    for (final top in [13, 14, 15]) {
-      expect(e.applyResult(done(e, 3), grid: 2), Progression.bridge);
-      expect((e.weight, e.reps, e.maxReps, e.state!.topFrom), (8, 10, top, 12));
-    }
-    expect(progressionLabel(Progression.bridge, e), 'Spanne verlängert: bis 15 Wdh., dann mehr Gewicht');
-    final back = Exercise.fromJson(jsonDecode(jsonEncode(e.toJson())));
-    expect((back.maxReps, back.state!.topFrom), (15, 12));
-    expect(e.copy().applyResult(done(e, 0), grid: 2), Progression.limit);
-    expect(e.copy().applyResult(done(e, 3), grid: 2), Progression.stepTooLarge, reason: '10 kg for about 8 reps');
-    expect(e.applyResult(done(e, 4), grid: 2), Progression.up, reason: '10 kg for about 9 reps');
-    expect((e.weight, e.reps, e.maxReps, e.state!.topFrom), (10, 10, 12, null));
-
-    final tiny = raises(2);
-    for (var i = 0; i < 3; i++) {
-      tiny.applyResult(done(tiny, 4), grid: 2);
-    }
-    expect(tiny.applyResult(done(tiny, 4), grid: 2), Progression.stepTooLarge, reason: 'twice the weight stays out of reach');
-  });
-
-  test('assistance: nothing left in reserve holds the help, no answer or some reserve takes a step', () {
-    for (final (rir, kg, why) in [(0, -20.0, Progression.limit), (1, -17.5, Progression.up), (null, -17.5, Progression.up)]) {
-      final dips = Exercise(name: 'Dips', weight: -20, sets: 3, reps: 8, auto: true);
-      expect(dips.applyResult(_log(-20, [8, 8, 8], target: 8, rir: rir), grid: 2.5), why);
-      expect(dips.weight, kg);
-    }
-  });
-
-  test('a weight raised by hand ends the bridge', () {
-    Exercise bridged() => _squat(kg: 10)
-      ..reps = 7
-      ..state = AutoState(bridgeFrom: 5);
-    final edited = bridged()..setPlanWeights({0: 12.5, 1: 12.5, 2: 12.5});
-    expect((edited.weight, edited.reps, edited.state!.bridgeFrom), (12.5, 5, null));
-    final lowered = bridged()..setPlanWeights({0: 7.5, 1: 7.5, 2: 7.5});
-    expect((lowered.weight, lowered.reps), (7.5, 7), reason: 'less weight is no step taken');
-
-    final lifted = bridged();
-    expect(lifted.applyResult(_log(12.5, [5, 5, 5], target: 7, rir: 1), grid: 2.5), Progression.bridge);
-    expect((lifted.weight, lifted.reps, lifted.state!.bridgeFrom), (12.5, 6, 5), reason: 'a new bridge from the original goal');
-    final missed = bridged();
-    expect(missed.applyResult(_log(12.5, [5, 5, 4], target: 7, rir: 0), grid: 2.5), Progression.miss);
-    expect((missed.weight, missed.reps), (10, 7));
   });
 
   test('a range without room is a fixed target', () {
     final e = Exercise(name: 'Kniebeuge', weight: 10, sets: 3, reps: 5, maxReps: 5, auto: true);
     expect(e.maxReps, isNull);
-    expect(e.applyResult(_log(10, [5, 5, 5], maxReps: 5, rir: 2), grid: 2.5), Progression.bridge);
-    expect(e.reps, 6);
+    expect(e.applyResult(_log(10, [5, 5, 5], maxReps: 5), grid: 2.5), Progression.moreReps);
+    expect(e.repsPerSet, [6, 5, 5]);
     expect(Exercise(name: 'x', sets: 2, reps: 10, setReps: [10, 8], maxReps: 10).maxReps, 10, reason: 'room above one set');
-  });
-
-  test('holding times: a small step goes up at once, a larger one first adds seconds', () {
-    ExerciseLog held(double kg, List<int> s, {int? maxReps}) =>
-        ExerciseLog(name: 'Farmers Walk', weight: kg, targetReps: s.first, maxReps: maxReps, reps: s, timed: true);
-    final heavy = Exercise(name: 'Farmers Walk', weight: 100, sets: 3, reps: 30, timed: true, auto: true);
-    expect(heavy.applyResult(held(100, [30, 30, 30]), grid: 2), Progression.up, reason: '2 kg is 2 % of 100 kg');
-
-    final walk = Exercise(name: 'Farmers Walk', weight: 48, sets: 3, reps: 30, timed: true, auto: true);
-    expect(walk.applyResult(held(48, [30, 30, 30]), grid: 2), Progression.bridge);
-    expect((walk.weight, walk.reps, walk.state!.bridgeFrom), (48, 35, 30));
-    expect(progressionLabel(Progression.bridge, walk), 'Zeitbrücke: Ziel 35 s, ursprünglich 30 s');
-    expect(walk.applyResult(held(48, [35, 35, 35]), grid: 2), Progression.up, reason: '35 s instead of 30 s pay for 4 %');
-    expect((walk.weight, walk.reps, walk.state!.bridgeFrom), (50, 30, null));
-
-    final big = Exercise(name: 'Farmers Walk', weight: 20, sets: 1, reps: 20, timed: true, auto: true);
-    for (final s in [20, 25]) {
-      expect(big.applyResult(held(20, [s]), grid: 12), Progression.bridge);
-    }
-    expect(big.applyResult(held(20, [30]), grid: 12), Progression.stepTooLarge, reason: 'at most half the goal on top');
-    expect(big.reps, 30);
-
-    final range = Exercise(name: 'Farmers Walk', weight: 48, sets: 3, reps: 30, maxReps: 45, timed: true, auto: true);
-    expect(range.applyResult(held(48, [45, 45, 45], maxReps: 45), grid: 2), Progression.up);
-    expect((range.weight, range.reps), (50, 30));
   });
 
   test('the fixed mode is untouched', () {
@@ -279,11 +277,6 @@ void main() {
     expect(deloadTo(72.5, 7.5, bar: bar), 70, reason: '65.25 is closest to 70 (25 a side), 65 can\'t be loaded');
     expect(deloadTo(30, 10, bar: bar), 20, reason: 'down to the bare bar');
     expect(deloadTo(15, 2.5, bar: bar), 12.5, reason: 'below the bar: another bar, plain steps');
-    final e = _squat(kg: 72.5);
-    for (var i = 0; i < 3; i++) {
-      e.applyResult(_log(72.5, [5, 5, 3]), grid: 7.5, bar: bar);
-    }
-    expect(e.weight, 70);
   });
 
   test('the step of the plates leads to the next load they can make', () {
@@ -311,9 +304,8 @@ void main() {
     expect((missedExtra.weight, missedExtra.fails), (102.5, 0));
 
     final easyExtra = _squat();
-    expect(easyExtra.applyResult(_log(100, [5, 5, 5, 5], rir: 4, weights: [100, 100, 100, 60])), isNot(Progression.up),
+    expect(easyExtra.decide(_log(100, [5, 5, 5, 5], rir: 4, weights: [100, 100, 100, 60])).$2!.reserve, 0,
         reason: 'the reserve of a light set says nothing about the heavy ones');
-    expect(easyExtra.weight, 100);
 
     final ramp = Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, setWeights: [90, 95, 100]);
     ramp.applyResult(_log(100, [5, 5, 5, 5], weights: [90, 95, 100, 60]));
@@ -362,7 +354,7 @@ void main() {
       expect(Exercise(name: 'x').toJson().containsKey('loads'), isFalse);
       final s = await train(DateTime(2026, 11, 2, 18), [5, 5, 5], rir: 4);
       final d = s.exercises[0].decision!;
-      expect((d.step, d.stepSource, d.outcome), (12, LoadSource.list, Progression.bridge));
+      expect((d.step, d.stepSource, d.outcome), (12, LoadSource.list, Progression.moreReps));
       expect(PlanDecision.fromJson(jsonDecode(jsonEncode(d.toJson())))!.stepSource, LoadSource.list);
     });
 
@@ -435,54 +427,136 @@ void main() {
       final s = store.startSession(w);
       s.exercises[0] = s.exercises[0].reshaped(squat.copy()..loadStep = 10)
         ..weights.setAll(0, [130, 130, 130])
-        ..reps.setAll(0, [5, 5, 5])
-        ..rir = 2;
+        ..reps.setAll(0, [5, 5, 5]);
       s.exercises[1] = s.exercises[1].reshaped(bench.copy()..loadStep = 5)
         ..reps.setAll(0, [5, 5, 5]);
       final saved = Session.fromJson(jsonDecode(jsonEncode(s.toJson())));
       await store.finishSession(saved);
-      expect((squat.weight, squat.reps, squat.state?.bridgeFrom), (130, 6, 5));
-      expect(saved.exercises[0].progression, Progression.bridge);
+      expect([squat.weight, squat.repsPerSet, squat.baseReps], [130, [6, 5, 5], [5, 5, 5]]);
+      expect(saved.exercises[0].progression, Progression.moreReps);
       expect(bench.weight, 60, reason: 'the fixed 2.5 kg increase does not fit');
       expect(squat.loadStep, isNull, reason: 'a training-only edit stays local');
       store.reapplyProgression(saved);
-      expect((squat.weight, squat.reps), (130, 6));
+      expect([squat.weight, squat.repsPerSet], [130, [6, 5, 5]]);
     });
 
-    test('one rep in reserve bridges, raises and replays from the previous plan', () async {
+    test('replays from the plan before: edited, put back and deleted', () async {
       final press = w.exercises.first..weight = 80;
-      final first = await train(DateTime(2026, 11, 2), [5, 5, 5], rir: 1);
-      expect(first.exercises.first.progression, Progression.bridge);
-      expect((press.weight, press.reps, press.state?.bridgeFrom), (80, 6, 5));
+      final first = await train(DateTime(2026, 11, 2), [5, 5, 5]);
+      expect(first.exercises.first.progression, Progression.moreReps);
+      expect([press.weight, press.repsPerSet, press.baseReps], [80, [6, 5, 5], [5, 5, 5]]);
 
-      final second = await train(DateTime(2026, 11, 4), [6, 6, 6], rir: 1);
+      final second = await train(DateTime(2026, 11, 4), [6, 5, 5]);
       expect(second.exercises.first.progression, Progression.up);
-      expect((press.weight, press.reps, press.state?.bridgeFrom), (82.5, 5, null));
+      expect([press.weight, press.repsPerSet, press.state?.base], [82.5, [5, 5, 5], null]);
       store.reapplyProgression(second);
       expect((press.weight, press.reps), (82.5, 5));
 
       final edited = second.copy();
-      edited.exercises.first.rir = 0;
+      edited.exercises.first.reps.setAll(0, [6, 4, 3]);
       await store.replaceSession(edited);
-      expect(edited.exercises.first.progression, Progression.limit);
-      expect((press.weight, press.reps, press.state?.bridgeFrom), (80, 6, 5));
+      expect(edited.exercises.first.progression, Progression.goalDown);
+      expect([press.weight, press.repsPerSet], [80, [5, 5, 4]]);
 
       await store.replaceSession(second);
       expect((press.weight, press.reps), (82.5, 5));
       await store.deleteSession(second);
-      expect((press.weight, press.reps, press.state?.bridgeFrom), (80, 6, 5));
+      expect([press.weight, press.repsPerSet, press.baseReps], [80, [6, 5, 5], [5, 5, 5]]);
     });
 
-    test('a training: auto takes one step, curls bridge, fixed progression still works', () async {
+    test('redone with the percent and body weight of then; a change counts from the next training on', () async {
+      final e = w.exercises.first..weight = -10;
+      e.loadStep = 5;
+      final weighed = await train(DateTime(2026, 11, 1), [5, 5, 5]);
+      expect(weighed.exercises.first.decision!.auto!.bodyWeight, isNull);
+      weighed.bodyWeight = 90;
+      final s = await train(DateTime(2026, 11, 3), [6, 5, 5]);
+      final math = s.exercises.first.decision!.auto!;
+      expect((math.percent, math.bodyWeight, math.volume, math.unit), (2.5, 90, 1280, VolumeUnit.kg));
+      expect(e.weight, -5);
+
+      await store.setAutoPercent(1);
+      weighed.bodyWeight = 60;
+      store.reapplyProgression(s);
+      expect(s.exercises.first.decision!.auto!, math);
+      expect(e.weight, -5);
+      expect(Store(await SharedPreferences.getInstance()).autoPercent, 1, reason: 'stored with the data');
+      expect(jsonDecode(store.exportJson())['autoPercent'], 1);
+      final next = await train(DateTime(2026, 11, 5), [5, 5, 5]);
+      expect((next.exercises.first.decision!.auto!.percent, next.exercises.first.decision!.auto!.bodyWeight), (1, 60));
+    });
+
+    test('version 1: bridges become base goals, extended ranges get their top back, the goal now stays', () async {
+      final old = {
+        'app': 'ferrolog',
+        'version': 1,
+        'workouts': [
+          {
+            'id': 'x',
+            'name': 'X',
+            'exercises': [
+              {...Exercise(name: 'Bankdrücken', weight: 80, sets: 3, reps: 6, auto: true).toJson(), 'autoState': {'bridgeFrom': 5}},
+              {
+                ...Exercise(name: 'Curls', weight: 10, sets: 2, reps: 9, setReps: [9, 7], auto: true).toJson(),
+                'autoState': {'bridgeFrom': 7, 'excused': 1},
+              },
+              {...Exercise(name: 'Seitheben', weight: 8, sets: 3, reps: 10, maxReps: 14, auto: true).toJson(), 'autoState': {'topFrom': 12}},
+            ],
+          },
+        ],
+        'sessions': [
+          {
+            'id': 's',
+            'workoutId': 'x',
+            'workoutName': 'X',
+            'date': '2026-11-01T18:00:00.000',
+            'planBefore': {
+              'Bankdrücken': {'weight': 80.0, 'fails': 0, 'auto': {'reps': 6, 'maxReps': null, 'state': {'bridgeFrom': 5}}},
+            },
+            'exercises': [
+              {
+                ...ExerciseLog(name: 'Bankdrücken', weight: 80, targetReps: 6, reps: [6, 6, 6]).toJson(),
+                'progression': 'reserveNeeded',
+                'decision': {
+                  'before': {'sets': 3, 'weight': 80, 'reps': 6, 'fails': 0, 'bridgeFrom': 5},
+                  'loadStep': 2.5,
+                  'loadStepSource': 'guess',
+                  'outcome': 'reserveNeeded',
+                  'after': {'sets': 3, 'weight': 80, 'reps': 6, 'fails': 0, 'bridgeFrom': 5},
+                },
+              },
+            ],
+          },
+        ],
+      };
+      final before = jsonEncode(old);
+      await store.importJson(old, merge: false);
+      expect(jsonEncode(old), before, reason: 'the file read is not touched');
+      final [bench, curls, raise] = store.workouts.single.exercises;
+      expect([bench.repsPerSet, bench.baseReps], [[6, 6, 6], [5, 5, 5]]);
+      expect([curls.repsPerSet, curls.baseReps, curls.state!.excused], [[9, 7], [7, 5], 1]);
+      expect((raise.maxReps, raise.reps), (12, 10));
+      final log = store.sessions.single.exercises.single;
+      expect([log.decision!.outcome, log.decision!.before.base], [Progression.reserveNeeded, [5, 5, 5]], reason: 'readable as it was');
+      expect(store.autoPercent, defaultAutoPercent);
+      expect(jsonDecode(store.exportJson())['version'], 2);
+      log.rir = 0;
+      store.reapplyProgression(store.sessions.single);
+      expect([bench.weight, bench.repsPerSet], [82.5, [5, 5, 5]], reason: '18 reps at 80 kg cover 82.5 kg for 15');
+      await store.deleteSession(store.sessions.single);
+      expect([bench.weight, bench.repsPerSet, bench.baseReps], [80, [6, 6, 6], [5, 5, 5]]);
+    });
+
+    test('a training: auto and fixed exercises side by side, deleting takes both back', () async {
       final s = await train(DateTime(2026, 11, 2, 18), [5, 5, 5], rir: 3);
       expect(w.exercises[0].weight, 102.5, reason: 'one available step');
       expect(s.exercises[0].progression, Progression.up);
       expect((w.exercises[1].weight, s.exercises[1].progression), (62.5, null));
-      expect((w.exercises[2].weight, w.exercises[2].reps), (12.0, 11));
-      expect(s.exercises[2].progression, Progression.bridge);
+      expect([w.exercises[2].weight, w.exercises[2].repsPerSet], [12.0, [11, 11, 11]], reason: '30 + 2 reps + 2.5 %');
+      expect(s.exercises[2].progression, Progression.moreReps);
 
       await store.deleteSession(s);
-      expect((w.exercises[0].weight, w.exercises[2].reps), (100.0, 10), reason: 'deleting takes the bridge back too');
+      expect([w.exercises[0].weight, w.exercises[2].repsPerSet], [100.0, [10, 10, 10]]);
       expect(w.exercises[2].state, isNull);
     });
 
@@ -516,7 +590,7 @@ void main() {
 
     test('after eight weeks two lighter trainings; a missed one is repeated and the third miss lowers the plan', () async {
       final e = w.exercises[0];
-      await train(DateTime(2026, 6, 1, 18), [5, 5, 5], rir: 0);
+      await train(DateTime(2026, 6, 1, 18), [5, 5, 4]);
       final first = await train(DateTime(2026, 9, 1, 18), [5, 5, 5], rir: 3);
       expect((first.exercises[0].backoff, first.exercises[0].weight), (20, 80));
       final second = await train(DateTime(2026, 9, 4, 18), [5, 5, 5], rir: 3);
@@ -524,7 +598,7 @@ void main() {
       expect(store.comebackOf(e, DateTime(2026, 9, 7)), isNull, reason: 'back at full weight');
       expect((e.weight, e.fails), (100, 0));
 
-      await train(DateTime(2026, 9, 7, 18), [5, 5, 5], rir: 0);
+      await train(DateTime(2026, 9, 7, 18), [5, 5, 4]);
       final missed = await train(DateTime(2026, 12, 1, 18), [5, 4, 3]);
       expect((missed.exercises[0].backoff, missed.exercises[0].progression, e.fails), (20, Progression.lighter, 1));
       final again = await train(DateTime(2026, 12, 4, 18), [5, 5, 4]);
@@ -536,51 +610,27 @@ void main() {
       expect((e.weight, e.fails), (100, 2));
     });
 
-    test('a range taken further goes back with its training', () async {
-      w.exercises[2].maxReps = 12;
-      final s = store.startSession(w, DateTime(2026, 11, 2));
-      s.exercises[2]
-        ..reps.setAll(0, [12, 12, 12])
-        ..rir = 1;
-      await store.finishSession(s, at: DateTime(2026, 11, 2, 19));
-      expect((w.exercises[2].maxReps, w.exercises[2].state!.topFrom), (13, 12));
-      store.reapplyProgression(s);
-      expect(w.exercises[2].maxReps, 13, reason: 'once, not twice');
-      await store.deleteSession(s);
-      expect((w.exercises[2].maxReps, w.exercises[2].state), (12, null));
-    });
-
-    test('lighter and incomplete sets retain an earlier miss; lower targets cannot trigger a raise', () {
-      final press = _squat(kg: 50);
-      expect(press.applyResult(_log(50, [5, 5, 4])), Progression.miss);
-      expect(press.applyResult(_log(50, [5, null, 4])), Progression.fewer);
-      expect(press.applyResult(_log(50, [5, 4, 4], weights: [52.5, 52.5, 45]), badDay: true), Progression.lighter);
-      expect((press.weight, press.fails), (50, 1));
-      expect(press.applyResult(_log(52.5, [4, 4, 4], target: 4, rir: 4)), Progression.miss);
-      expect((press.weight, press.fails), (50, 2));
-    });
-
     test('tags entered on the recap: a bad day excuses, pain holds, the mood doesn\'t count', () async {
       final s = await train(DateTime(2026, 11, 2, 18), [5, 5, 3]);
-      expect((w.exercises[0].fails, s.exercises[0].progression), (1, Progression.miss));
+      expect((w.exercises[0].repsPerSet.last, s.exercises[0].progression), (4, Progression.goalDown));
       s.tags = ['Stress'];
       await store.updateSession(s, replan: true);
-      expect((w.exercises[0].fails, s.exercises[0].progression), (0, Progression.badDay));
+      expect((w.exercises[0].repsPerSet.last, s.exercises[0].progression), (5, Progression.badDay));
       s
         ..tags = []
         ..mood = 1;
       await store.updateSession(s, replan: true);
-      expect((w.exercises[0].fails, s.exercises[0].progression), (1, Progression.miss));
+      expect((w.exercises[0].repsPerSet.last, s.exercises[0].progression), (4, Progression.goalDown));
       s.tags = ['Schmerzen'];
       await store.updateSession(s, replan: true);
-      expect((w.exercises[0].fails, s.exercises[0].progression), (0, Progression.pain));
+      expect((w.exercises[0].repsPerSet.last, s.exercises[0].progression), (5, Progression.pain));
     });
 
     test('stored and exported', () async {
       final s = await train(DateTime(2026, 10, 1, 18), [5, 5, 5], rir: 3);
       expect(Session.fromJson(jsonDecode(jsonEncode(s.toJson()))).exercises[0].progression, Progression.up);
       final back = Exercise.fromJson(jsonDecode(jsonEncode(w.exercises[2].toJson())));
-      expect((back.auto, back.reps, back.state?.bridgeFrom), (true, 11, 10));
+      expect([back.auto, back.repsPerSet, back.baseReps], [true, [11, 11, 11], [10, 10, 10]]);
       expect(w.exercises[1].toJson().keys, isNot(anyElement(startsWith('auto'))));
       final reopened = Store(await SharedPreferences.getInstance());
       expect(reopened.sessions.first.planBefore?['Kurzhantel-Curls']?.auto?['reps'], 10);
@@ -590,43 +640,6 @@ void main() {
       final format = jsonDecode(store.exportJson())['format'] as String;
       expect(format, allOf(contains('"auto": true'), contains('autoState'), contains('exercises[].backoff'),
           contains('exercises[].progression')));
-    });
-  });
-
-  group('without weight', () {
-    Exercise pullUps({int reps = 8, int? top, bool timed = false}) =>
-        Exercise(name: 'Klimmzüge', weight: 0, sets: 3, reps: reps, maxReps: top, auto: true, timed: timed);
-    ExerciseLog done(Exercise e, {int? rir, double kg = 0}) => ExerciseLog(
-        name: e.name, weight: kg, targetReps: e.reps, reps: List.filled(3, e.maxReps ?? e.reps), rir: rir, maxReps: e.maxReps, timed: e.timed);
-
-    test('a rep more per set with something in reserve, up to the limit', () {
-      final e = pullUps();
-      expect(e.applyResult(done(e)), Progression.reserveNeeded);
-      expect(e.applyResult(done(e, rir: 0)), Progression.limit);
-      expect(e.reps, 8);
-      expect(e.applyResult(done(e, rir: 1)), Progression.moreReps);
-      expect((e.reps, e.weight, e.state!.bridgeFrom), (9, 0, null));
-      e.setReps = [10, 9, 8];
-      e.reps = 10;
-      expect(e.applyResult(ExerciseLog(name: e.name, weight: 0, targetReps: 10, reps: [10, 9, 8], rir: 2)), Progression.moreReps);
-      expect(e.setReps, [11, 10, 9]);
-      final top = pullUps(reps: maxBodyweightReps);
-      expect((top.applyResult(done(top, rir: 4)), top.reps), (Progression.addWeight, maxBodyweightReps));
-    });
-
-    test('a range stays and suggests weight at its top; weight added on the day becomes the plan', () {
-      final e = pullUps(top: 11);
-      expect(e.applyResult(done(e, rir: 4)), Progression.addWeight);
-      expect((e.reps, e.maxReps, e.weight), (8, 11, 0));
-      e.applyResult(done(e, rir: 2, kg: 5));
-      expect(e.weight, 5);
-    });
-
-    test('holding times grow by seconds without a reserve', () {
-      final e = pullUps(reps: 30, timed: true);
-      expect((e.applyResult(done(e)), e.reps), (Progression.moreReps, 35));
-      final top = pullUps(reps: maxBodyweightSeconds, timed: true);
-      expect((top.applyResult(done(top)), top.reps), (Progression.addWeight, maxBodyweightSeconds));
     });
   });
 }

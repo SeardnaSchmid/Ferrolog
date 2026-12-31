@@ -88,7 +88,7 @@ class _SessionPageState extends State<SessionPage> {
   ExerciseLog? rirAsk;
 
   /// Whether the reserve is asked after an exercise's last set: a setting, off unless switched on, and
-  /// always for an exercise in auto mode, which steers by it; only where [rirEligible].
+  /// always for an exercise in auto mode, where an answer counts as reps (none changes nothing); only where [rirEligible].
   bool askRir(ExerciseLog log) =>
       ((prefs.getBool('session.askRir') ?? false) || autoRir(s, log)) && rirEligible(log);
 
@@ -1631,14 +1631,9 @@ class _SessionPageState extends State<SessionPage> {
                       Text(p, style: muted),
                     if (log.replaces case final r?)
                       Text(tr.insteadOf(r), style: muted),
-                    if ((log.cardio || log.maxReps != null
-                            ? null
-                            : planOf(log)?.state?.bridgeFrom)
-                        case final base? when log.targetReps > base)
-                      Text(
-                        bridgeLabel(log.targetReps, base, timed: log.timed),
-                        style: muted,
-                      ),
+                    // The auto mode's goal differs from the base goal: say which one comes back with the next weight.
+                    if (planOf(log) case final plan? when plan.offBase && log.maxReps == null)
+                      Text(tr.autoBaseGoal(setsLabel(plan.baseReps, null, seconds: log.timed)), style: muted),
                     if (log.rir case final r?) Text(rirLabel(r, timed: log.timed), style: muted),
                     if (planOf(log)?.cue case final cue?) _cueLine(log, cue, muted, c),
                     if (log.setsDone < log.reps.length || touched == log)

@@ -8,7 +8,7 @@ Bei StrongLifts und Starting Strength steht die Kniebeuge in A und B, das Gewich
 | # | Frage | Entscheidung |
 |---|---|---|
 | Q1 | Automatisch am Schema erkennen | Nein, Schalter pro Übung und Workout („Gewicht mit anderen Workouts teilen“). 5×5 schwer und 5×5 leicht sähen gleich aus. |
-| Q2 | Was wird geteilt | Gewicht und Fehlversuche. Bei gleichem Schema auch Ziel und Gedächtnis des Auto-Modus (Brücke), sonst endet eine Brücke mit dem Gewicht, für das sie galt. Sätze, Wdh. und Pausen bleiben je Workout. |
+| Q2 | Was wird geteilt | Gewicht und Fehlversuche. Bei gleichem Schema auch Ziel und Grundziel des Auto-Modus, sonst endet eine Zwischenstufe mit dem Gewicht, für das sie galt. Sätze, Wdh. und Pausen bleiben je Workout. |
 | Q3 | Ein- und ausschalten | Ein gilt für alle Workouts mit der Übung, Aus nur für dieses. Beim Einschalten zählt der Stand des letzten Trainings. |
 | Q4 | Vorlagen | StrongLifts und Starting Strength starten geteilt. |
 | Q5 | Bestehende Pläne | Eine Karte auf der Startseite fragt je Übung einmal, wenn sie in mehreren Workouts gleich geplant ist. „Getrennt lassen“ merkt sich das Gerät (`share.declined`). |

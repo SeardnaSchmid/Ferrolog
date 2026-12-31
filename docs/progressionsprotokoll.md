@@ -1,5 +1,7 @@
 # Progressionsprotokoll
 
+> **Geändert (Daten Version 2):** Statt `bridgeFrom` steht `base` (Grundziel je Satz), dazu `auto` mit Volumen, Ziel, Prozent und Körpergewicht. Siehe [auto-modus-volumen.md](auto-modus-volumen.md).
+
 Stand der Umsetzung. Wird bei jedem Schritt fortgeschrieben.
 
 - Code: [lib/model.dart](../lib/model.dart) (`PlanTarget`, `PlanDecision`, `ExerciseLog.decision`, `Exercise.decide`, `Store._progress`, `format` im Export), [lib/recap.dart](../lib/recap.dart) (Zeile „Nächstes Mal“), [lib/l10n/app_de.arb](../lib/l10n/app_de.arb) / [app_en.arb](../lib/l10n/app_en.arb), [tool/demo_server.py](../tool/demo_server.py)

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -6,10 +5,9 @@ import 'package:flutter/material.dart';
 import 'edit.dart';
 import 'edit_session.dart';
 import 'language.dart';
-import 'live_logging.dart';
 import 'main.dart';
 import 'model.dart';
-import 'next_target.dart' show planTargetLabel;
+import 'next_target.dart' show autoMathLabels, planTargetLabel;
 import 'pulse_chart.dart';
 import 'pulse_compare.dart';
 import 'pulse_reaction_card.dart';
@@ -37,9 +35,6 @@ class _RecapPageState extends State<RecapPage> {
 
   /// Exercises whose "next time" line is open: the plan before and the load step.
   final expanded = <String>{};
-
-  /// Exercises whose missing reserve was left unanswered here.
-  final rirLeftOpen = <int>{};
 
   @override
   void dispose() {
@@ -170,7 +165,7 @@ class _RecapPageState extends State<RecapPage> {
         (final d?, _)
             when !_noWeight(d.before) ||
                 !_noWeight(d.after) ||
-                const {Progression.moreReps, Progression.addWeight}.contains(d.outcome) =>
+                const {Progression.moreReps, Progression.addWeight, Progression.goalDown}.contains(d.outcome) =>
           (_targetLabel(d.after, timed: log!.timed), d.before.setWeights ?? List.filled(d.before.sets, d.before.weight), null),
         (null, (final l, final e)) => (
             weightLabel(e.weight),
@@ -217,7 +212,7 @@ class _RecapPageState extends State<RecapPage> {
                 ? lighterLabel
                 : p == Progression.deload && (kgBefore == null || kgAfter >= kgBefore)
                     ? tr.progDeloadNoChange(autoFails)
-                    : progressionLabel(p, planNow, d?.after),
+                    : progressionLabel(p, before: d?.before, after: d?.after, timed: l.timed),
         ].join(', ');
         final open = expanded.contains(name);
         final line = Text.rich(
@@ -248,7 +243,8 @@ class _RecapPageState extends State<RecapPage> {
                   // The plan before and the step it went by, only when asked for.
                   if (open) ...[
                     Text(tr.decisionBefore(_targetLabel(d.before, timed: l.timed)), style: small),
-                    Text(tr.decisionStep(weightLabel(d.step), _sourceLabel(d.stepSource)), style: small),
+                    for (final line in autoMathLabels(d, timed: l.timed)) Text(line, style: small),
+                    if (!_noWeight(d.before)) Text(tr.decisionStep(weightLabel(d.step), _sourceLabel(d.stepSource)), style: small),
                   ],
                 ]),
               );
@@ -353,21 +349,6 @@ class _RecapPageState extends State<RecapPage> {
             setPulse: (name) => switch (pulses[name]) { final p? => (sets: p.sets, dirs: p.dirs), null => null },
             actions: const [],
           ),
-          // The auto mode held for want of a reserve: it can be given here, never guessed.
-          for (final (i, l) in s.exercises.indexed)
-            if (l.rir == null &&
-                rirEligible(l) &&
-                (l.decision?.outcome ?? l.progression) == Progression.reserveNeeded &&
-                !rirLeftOpen.contains(i)) ...[
-              const SizedBox(height: 5),
-              _RirRecovery(
-                key: ValueKey('rir:${s.id}:$i'),
-                session: s,
-                index: i,
-                onLeaveOpen: () => setState(() => rirLeftOpen.add(i)),
-                onSaved: () => setState(() => s = store.sessions.where((x) => x.id == s.id).firstOrNull ?? s),
-              ),
-            ],
           if (figures.isNotEmpty) ...[
             const SizedBox(height: 5),
             Card(
@@ -470,134 +451,6 @@ class _RecapPageState extends State<RecapPage> {
             onPressed: () => Navigator.pop(context),
             child: Text(tr.done),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Asks after the fact how many reps were left after the exercise's last set, where the auto mode held for want of
-/// an answer: 0 to 4+, or left open. A choice is staged with what it would make of the plan, and saved only
-/// on "Apply". For the newest training of its workout, whose plan of this exercise is still as it left it, that
-/// exercise's progression is redone once from the plan before it, nothing else ([Store.replanExercise]); else only
-/// the history changes, and it says so.
-class _RirRecovery extends StatefulWidget {
-  final Session session;
-  final int index;
-  final VoidCallback onLeaveOpen, onSaved;
-  const _RirRecovery({super.key, required this.session, required this.index, required this.onLeaveOpen, required this.onSaved});
-
-  String get name => session.exercises[index].name;
-
-  @override
-  State<_RirRecovery> createState() => _RirRecoveryState();
-}
-
-class _RirRecoveryState extends State<_RirRecovery> {
-  int? choice;
-  bool busy = false;
-
-  /// The training as it was stored when the choice was made: a change meanwhile makes the draft stale.
-  String? base;
-
-  ({Session edited, bool replan, ({PlanTarget target, Progression? outcome})? preview})? draft;
-
-  void clear() {
-    choice = null;
-    draft = null;
-    base = null;
-  }
-
-  Session? get stored => store.sessions.where((x) => x.id == widget.session.id).firstOrNull;
-
-  void choose(int? n) {
-    final s = stored;
-    if (n == null || s == null || s.exercises.elementAtOrNull(widget.index)?.name != widget.name) {
-      setState(clear);
-      return;
-    }
-    final edited = s.copy();
-    edited.exercises[widget.index].rir = n;
-    final replan = store.planAsLeftBy(s, only: widget.name);
-    setState(() {
-      choice = n;
-      base = jsonEncode(s.toJson());
-      draft = (edited: edited, replan: replan, preview: replan ? store.previewReplan(edited, widget.name) : null);
-    });
-  }
-
-  Future<void> apply() async {
-    final d = draft, s = stored;
-    if (busy || d == null) return;
-    // Taps twice, a retry or a view behind the stored training: only once, and only on what was previewed.
-    if (s == null || jsonEncode(s.toJson()) != base || s.exercises[widget.index].rir != null) {
-      setState(clear);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr.rirRecoverStale)));
-      return;
-    }
-    busy = true;
-    try {
-      d.replan ? await store.replanExercise(d.edited, widget.name) : await store.replaceSession(d.edited, replan: false);
-    } finally {
-      busy = false;
-    }
-    if (mounted) widget.onSaved();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final small = TextStyle(fontSize: 12, color: c.onSurfaceVariant);
-    final log = widget.session.exercises[widget.index];
-    final d = draft;
-    final before = log.decision?.after;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(tr.rirRecoverWhy, style: small),
-            const SizedBox(height: 8),
-            Text(tr.rirRecoverQuestion),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final n in const [0, 1, 2, 3, 4])
-                ChoiceChip(
-                  showCheckmark: false,
-                  label: Text(n == 4 ? '4+' : '$n'),
-                  selected: choice == n,
-                  onSelected: busy ? null : (on) => choose(on ? n : null),
-                ),
-            ]),
-            if (d != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                switch ((d.replan, d.preview)) {
-                  (true, (:final target, outcome: _)) when before != null =>
-                    jsonEncode(planTargetToJson(target)) == jsonEncode(planTargetToJson(before))
-                        ? tr.rirRecoverSame(_targetLabel(target, timed: log.timed))
-                        : tr.rirRecoverPreview(_targetLabel(target, timed: log.timed), _targetLabel(before, timed: log.timed)),
-                  (true, (:final target, outcome: _)) => tr.rirRecoverSame(_targetLabel(target, timed: log.timed)),
-                  _ => tr.rirRecoverHistoryOnly,
-                },
-                style: small.copyWith(color: c.onSurface),
-              ),
-            ],
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(spacing: 8, children: [
-                if (d == null)
-                  TextButton(onPressed: widget.onLeaveOpen, child: Text(tr.rirLeaveOpen))
-                else ...[
-                  TextButton(onPressed: busy ? null : () => choose(null), child: Text(tr.cancel)),
-                  FilledButton.tonal(onPressed: busy ? null : apply, child: Text(tr.rirRecoverApply)),
-                ],
-              ]),
-            ),
-          ],
         ),
       ),
     );

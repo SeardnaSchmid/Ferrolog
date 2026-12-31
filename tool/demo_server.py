@@ -237,10 +237,8 @@ def demo_data():
             n += 1
         day += dt.timedelta(days=1)
 
-    # Learning rests: the bench press stalls for its last eight A trainings at one weight. Before set 5 it
-    # rested about 3 min or about 4 min; after 3 min it reached 5 reps once in four, after 4 min three times,
-    # so the recap suggests testing 4:00 (with "Pausen lernen" on). Like the curl swap, close enough: the
-    # fixed steps would have raised the weight after a full success.
+    # The bench press stalls for its last eight A trainings at one weight, with about 3 or 4 min of rest before
+    # set 5. Like the curl swap, close enough: the fixed steps would have raised the weight after a full success.
     rests = [(180, 4), (240, 5), (180, 4), (240, 5), (180, 5), (240, 4), (180, 4), (240, 5)]
     bench = [s for s in sessions if s['workoutId'] == 'wA'][-len(rests):]
     stall = bench[0]['planBefore']['Bankdrücken']['weight']
@@ -322,9 +320,11 @@ def demo_data():
                 'after': {**target, 'weight': after_kg, 'fails': after_fails},
             }
 
-    # 0.12: the newest Romanian deadlift (auto mode) went unanswered, so the auto mode held the weight for want
-    # of a reserve; its recap offers to add it (and, the newest of its workout, to redo the plan once).
+    # Auto mode in between two weights: the newest Romanian deadlift made 8/8/8 with no answer about the reserve,
+    # but 72,5 kg would be more than 2,5 % on top, so the next goal is 9/8/8 at the same weight. The training
+    # after that takes the next weight.
     rdl = 'Rumänisches Kreuzheben'
+    interim = {}
     for s in reversed(sessions):
         e = next((e for e in s['exercises'] if e['name'] == rdl and 'decision' in e), None)
         if e is None:
@@ -332,11 +332,15 @@ def demo_data():
         if None not in e['reps'] and all(r >= e['targetReps'] for r in e['reps']) and \
                 s is next(x for x in reversed(sessions) if x['workoutId'] == s['workoutId']):
             e.pop('rir', None)
-            held = s['planBefore'][rdl]['weight']
-            e['decision']['outcome'] = e['progression'] = 'reserveNeeded'
-            e['decision']['after']['weight'] = held
-            e['decision']['after']['fails'] = e['decision']['before']['fails']
-            weight[rdl], fails[rdl] = held, e['decision']['before']['fails']
+            kg, base = s['planBefore'][rdl]['weight'], [e['targetReps']] * len(e['reps'])
+            goal = [base[0] + 1, *base[1:]]
+            volume = kg * sum(e['reps'])
+            e['decision'].update({'outcome': 'moreReps',
+                                  'auto': {'percent': 2.5, 'volume': volume, 'goal': volume * 1.025, 'unit': 'kg'}})
+            e['progression'] = 'moreReps'
+            e['decision']['after'].update({'weight': kg, 'fails': 0, 'reps': goal[0], 'setReps': goal, 'base': base})
+            weight[rdl], fails[rdl] = kg, 0
+            interim = {'reps': goal[0], 'setReps': goal, 'autoState': {'base': base}}
         break
 
     # 0.13: the overhead press of B has a 5 kg step set by hand while the plates saved for it go down to 1,25 kg
@@ -382,7 +386,7 @@ def demo_data():
             # The accessories run in auto mode (switched on lately: their history came from the fixed steps).
             plan('Langhantelrudern', 5, 5, weight['Langhantelrudern']),
             {**plan('Bizepscurls', 3, 8, weight['Bizepscurls'], top=12), 'auto': True},
-            {**plan('Rumänisches Kreuzheben', 3, 8, weight['Rumänisches Kreuzheben']), 'auto': True},
+            {**plan('Rumänisches Kreuzheben', 3, 8, weight['Rumänisches Kreuzheben']), 'auto': True, **interim},
             # An own exercise the app knows no muscles of: the workout card asks for them.
             {**plan('Atemübung', 1, 10, 0.0, 0.0), 'up': False, 'down': False}]},
         {'id': 'wB', 'name': 'StrongLifts B', 'exercises': [
@@ -411,8 +415,12 @@ def demo_data():
         if s['workoutId'] not in seen_workouts:
             seen_workouts.add(s['workoutId'])
             s['planBefore'] = {k: v for k, v in before.items() if k not in seen_lifts}
+            # The auto mode's goal before, so editing or deleting the training brings it back.
+            for name, top in (('Bizepscurls', 12), (rdl, None)):
+                if name in s['planBefore']:
+                    s['planBefore'][name]['auto'] = {'sets': 3, 'reps': 8, 'maxReps': top}
         seen_lifts.update(e['name'] for e in s['exercises'])
-    return {'app': 'ferrolog', 'version': 1, 'units': 'kg', 'workouts': workouts, 'sessions': sessions}
+    return {'app': 'ferrolog', 'version': 2, 'units': 'kg', 'autoPercent': 2.5, 'workouts': workouts, 'sessions': sessions}
 
 
 def pulse_samples(start, finished, exercises, rnd):

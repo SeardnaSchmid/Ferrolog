@@ -42,7 +42,7 @@
   "settingsShowWhenLocked": "Über dem Sperrbildschirm zeigen",
   "settingsShowWhenLockedHint": "Während des Trainings ohne Entsperren auf die Pause schauen",
   "settingsAskRir": "Reserve abfragen",
-  "settingsAskRirHint": "Nach dem letzten Satz einer Übung: Wie viele Wiederholungen gingen noch? Hilft bei Plateaus. Übungen im Auto-Modus fragen immer",
+  "settingsAskRirHint": "Nach dem letzten Satz einer Übung: Wie viele Wiederholungen gingen noch? Hilft bei Plateaus. Übungen im Auto-Modus fragen immer, antworten musst du nie",
   "settingsLeadIn": "Vorlauf bei Zeitübungen",
   "settingsLeadInHint": "Zeit zum Aufnehmen der Gewichte, bevor die Sekunden zählen",
   "settingsHome": "Startseite",
@@ -1330,11 +1330,9 @@
   "adjustWeight": "Gewicht und Steigerung",
   "autoRangeTitle": "Wiederholungs- oder Zeitspanne",
   "autoWeightTitle": "Gewicht steigern",
-  "autoBridgeTitle": "Mehr Wiederholungen bei gleichem Gewicht",
-  "autoDeloadTitle": "Gewicht senken",
+  "autoBridgeTitle": "Sonst mehr Wiederholungen",
+  "autoDeloadTitle": "Wenn es nicht klappt",
   "autoHelp": "So funktioniert Auto",
-  "autoHintReps": "Auto nutzt deine Wiederholungsreserve.",
-  "autoHintTimed": "Auto steigert das Gewicht in kleinen Schritten.",
   "automatic": "Automatisch",
   "fixed": "Fest",
   "increaseOnSuccess": "Steigerung bei Erfolg",
@@ -1443,14 +1441,7 @@
     }
   },
   "summaryFixed": "Gewicht wird nicht automatisch angepasst.",
-  "autoRuleRange": "Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen. Ist die nächste Stufe dann noch zu groß, verlängert Auto eine Wiederholungsspanne um bis zu drei Wiederholungen. Danach steigt das Gewicht auch, wenn du damit voraussichtlich eine Wiederholung unter der Spanne anfängst.",
-  "@autoRuleMiss": {
-    "placeholders": {
-      "n": {
-        "type": "Object"
-      }
-    }
-  },
+  "autoRuleRange": "Dein Ziel wächst Stück für Stück bis zum oberen Ende der Spanne. Schaffen es alle Sätze, steigt das Gewicht und es geht unten wieder los.",
   "own": "Eigene",
   "leftAbout": "noch {about}",
   "@leftAbout": {
@@ -2389,42 +2380,9 @@
       }
     }
   },
-  "progBridgeTarget": "Wiederholungsbrücke: Ziel {reps}, ursprünglich {base} Wdh.",
-  "@progBridgeTarget": {
-    "placeholders": {
-      "reps": {
-        "type": "int"
-      },
-      "base": {
-        "type": "int"
-      }
-    }
-  },
   "progReserveNeeded": "Gewicht gehalten · Wiederholungsreserve fehlt",
-  "progBridgeRange": "Spanne verlängert: bis {top} Wdh., dann mehr Gewicht",
-  "@progBridgeRange": {
-    "placeholders": {
-      "top": {
-        "type": "Object"
-      }
-    }
-  },
-  "progBridgeSeconds": "Zeitbrücke: Ziel {seconds} s, ursprünglich {base} s",
-  "@progBridgeSeconds": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      },
-      "base": {
-        "type": "int"
-      }
-    }
-  },
   "progStepTooLarge": "Gewicht gehalten · nächste Stufe zu groß",
-  "autoRuleDone": "Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve steigt das Gewicht nur, wenn die geschafften Wiederholungen allein dafür reichen und du eine mehr als nötig hast. Ohne Angabe bleibt alles gleich.",
-  "autoRuleBridge": "Ist die nächste Gewichtsstufe zu groß, kann Auto eine Wiederholung pro Satz ergänzen. Hast du genau eine in Reserve, musst du in jedem Satz mit mehr Gewicht oder höherem Ziel als im letzten schon eine zusätzliche Wiederholung geschafft haben. Das Ziel steigt um höchstens drei Wiederholungen. Bei mehr Gewicht gilt wieder das Grundziel.",
-  "autoRuleTimed": "Bei erfülltem Zeitziel steigt das Gewicht um eine Stufe, wenn der Schritt höchstens 2,5 % beträgt.",
-  "autoRuleMiss": "Nach {n} verfehlten Trainings in Folge sinkt das Gewicht um ungefähr 10 %, soweit der Gewichtsschritt das erlaubt.",
+  "autoRuleBridge": "Ist die nächste Stufe noch zu groß, kommen einzelne Wiederholungen dazu, zum Beispiel 6/5/5, dann 6/6/5. Mit dem nächsten Gewicht gilt wieder dein Grundziel.",
   "settingsRestWarning": "Countdown",
   "settingsRestWarningHint": "Doppelton bei 30 und 15 s, dann 3, 2, 1; im Vorlauf von Haltesätzen bei 10 s",
   "progSetLighter": "Satzgewicht reduziert",
@@ -2816,7 +2774,7 @@
   },
   "progOverride": "Nur heute geändert, Plan bleibt",
   "progPlanEdited": "Plan im Training geändert",
-  "progMoreReps": "Ziel erreicht, Ziel pro Satz erhöht",
+  "progMoreReps": "Ziel erreicht, nächstes Mal etwas mehr",
   "progAddWeight": "oben angekommen: Zusatzgewicht probieren",
   "nextHoldAddWeight": "oben angekommen, probiere Zusatzgewicht",
   "autoRepsTitle": "Wiederholungen automatisch steigern",
@@ -2835,11 +2793,8 @@
   "@shareOfferText": {"placeholders": {"names": {"type": "String"}, "weight": {"type": "String"}}},
   "shareOfferYes": "Teilen",
   "shareOfferNo": "Getrennt lassen",
-  "autoRepsRange": "Die Spanne bleibt. Schaffst du überall das obere Ende, schlägt Auto Zusatzgewicht vor.",
-  "autoRepsOn": "Alles geschafft und noch etwas in Reserve: eine Wiederholung mehr pro Satz, bis {top}. Danach schlägt Auto Zusatzgewicht vor.",
-  "@autoRepsOn": {"placeholders": {"top": {"type": "int"}}},
-  "autoSecondsOn": "Alles geschafft: {add} s mehr pro Satz, bis {top} s. Danach schlägt Auto Zusatzgewicht vor.",
-  "@autoSecondsOn": {"placeholders": {"add": {"type": "int"}, "top": {"type": "int"}}},
+  "autoRepsRange": "Dein Ziel wächst bis zum oberen Ende der Spanne. Schaffst du es überall, schlägt Auto Zusatzgewicht vor.",
+  "autoSecondsOn": "Alles geschafft: nächstes Mal in einem Satz {add} s mehr, ohne Obergrenze. Für eine Grenze stell eine Spanne ein.",
   "weightTodayOnly": "Nur heute",
   "weightUpdatePlan": "Plan dieses Workouts ändern",
   "weightPlanSummary": "Plan „{workout}“: {before} → {after}. Gilt ab dem Beenden, ohne Steigerung diesmal.",
@@ -3004,31 +2959,6 @@
       }
     }
   },
-  "rirRecoverQuestion": "Wie viele Wiederholungen hättest du noch geschafft?",
-  "rirRecoverWhy": "Ohne Antwort hat die Automatik das Gewicht gehalten.",
-  "rirLeaveOpen": "Offen lassen",
-  "rirRecoverPreview": "Nächstes Mal: {after} (bisher {before})",
-  "@rirRecoverPreview": {
-    "placeholders": {
-      "after": {
-        "type": "Object"
-      },
-      "before": {
-        "type": "Object"
-      }
-    }
-  },
-  "rirRecoverSame": "Nächstes Mal bleibt es bei {target}.",
-  "@rirRecoverSame": {
-    "placeholders": {
-      "target": {
-        "type": "Object"
-      }
-    }
-  },
-  "rirRecoverHistoryOnly": "Nur der Verlauf ändert sich, der Plan bleibt: Er wurde seitdem geändert, oder dies ist nicht das letzte Training dieses Workouts.",
-  "rirRecoverApply": "Übernehmen",
-  "rirRecoverStale": "Das Training wurde inzwischen geändert. Bitte noch einmal wählen.",
   "cue": "Hinweis",
   "cueHint": "Kurz, nur für dieses Workout, z. B. Aufbau oder Technik",
   "cueEdit": "Hinweis bearbeiten",
@@ -3137,28 +3067,6 @@
     }
   },
   "nextIfTargets": "alle Sätze ihr Ziel schaffen",
-  "nextWithReserve": "{goal}, mit {reserve}",
-  "@nextWithReserve": {
-    "placeholders": {
-      "goal": {
-        "type": "String"
-      },
-      "reserve": {
-        "type": "String"
-      }
-    }
-  },
-  "nextReserveOpen": "Reserve offen · {target} bei {reserve}, sonst halten",
-  "@nextReserveOpen": {
-    "placeholders": {
-      "target": {
-        "type": "String"
-      },
-      "reserve": {
-        "type": "String"
-      }
-    }
-  },
   "nextTodayOnly": "Nur heute · der Plan bleibt bei {target}",
   "@nextTodayOnly": {
     "placeholders": {
@@ -3178,7 +3086,6 @@
     }
   },
   "nextHoldAssistance": "weniger Unterstützung geht nicht",
-  "nextHoldNoReserve": "beim letzten Satz keine Wdh. übrig",
   "nextHoldOff": "Steigerung ist ausgeschaltet",
   "nextHoldRange": "erst mehr Wdh., bis {top}",
   "@nextHoldRange": {
@@ -3204,7 +3111,6 @@
   "nextHoldPain": "Schmerzen notiert, das Gewicht bleibt",
   "nextHoldLighter": "ein Satz war leichter als geplant",
   "nextHoldFewer": "nicht alle Sätze gemacht",
-  "nextHoldReserve": "bis die Reserve beantwortet ist",
   "nextHoldToday": "Gewicht nur für heute geändert",
   "nextHoldLimit": "kein nächster Schritt",
   "nextSheetTitle": "Nächstes Mal",
@@ -3233,14 +3139,6 @@
       }
     }
   },
-  "nextDetailReserveAssumed": "angenommen {reserve}",
-  "@nextDetailReserveAssumed": {
-    "placeholders": {
-      "reserve": {
-        "type": "String"
-      }
-    }
-  },
   "nextDetailReason": "Warum: {reason}",
   "@nextDetailReason": {
     "placeholders": {
@@ -3262,34 +3160,6 @@
   },
   "nextDetailTodayOnly": "Das Gewicht ist nur für heute geändert; der Plan bleibt unverändert.",
   "nextDetailNoPromise": "So würde sich der Plan bewegen – keine Vorhersage deiner Leistung.",
-  "nextEstimateAbove": "Geschätzte Last für {reps} Wdh.: {estimate} · {next} liegt darüber",
-  "@nextEstimateAbove": {
-    "placeholders": {
-      "reps": {
-        "type": "int"
-      },
-      "estimate": {
-        "type": "String"
-      },
-      "next": {
-        "type": "String"
-      }
-    }
-  },
-  "nextEstimateFits": "Geschätzte Last für {reps} Wdh.: {estimate} · {next} passt",
-  "@nextEstimateFits": {
-    "placeholders": {
-      "reps": {
-        "type": "int"
-      },
-      "estimate": {
-        "type": "String"
-      },
-      "next": {
-        "type": "String"
-      }
-    }
-  },
   "nextExploreRir": "Reserve durchspielen (wird nicht gespeichert)",
   "nextStepRepeated": "Zweimal in Folge vom Schritt {step} gehalten ({dates}), nicht von der Kraft.",
   "@nextStepRepeated": {
@@ -3386,14 +3256,6 @@
       }
     }
   },
-  "plateauCauseReserve": "Reserve in {n} der letzten 3 Trainings nicht beantwortet; der Automatik-Modus hält ohne sie.",
-  "@plateauCauseReserve": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "plateauCauseMissed": "Ziel in {n} der letzten 3 Trainings verfehlt.",
   "@plateauCauseMissed": {
     "placeholders": {
@@ -3405,7 +3267,6 @@
   "plateauCauseOff": "Die Steigerung ist für diese Übung ausgeschaltet.",
   "plateauCauseUnclear": "Die aufgezeichneten Trainings zeigen keinen klaren Grund.",
   "plateauAdviceStep": "Prüfe Schritt und Scheiben in der Übung. Gibt dein Studio nichts Kleineres her, lass den Plan so.",
-  "plateauAdviceReserve": "Beantworte nach dem letzten Satz, wie viele Wdh. noch gingen – der Automatik-Modus braucht das zum Steigern.",
   "plateauAdviceOff": "Absichtlich? Dann blende das aus. Sonst schalte die Steigerung in der Übung ein.",
   "plateauTitleOff": "{name} bleibt bei {weight}",
   "@plateauTitleOff": {
@@ -3452,14 +3313,172 @@
       }
     }
   },
-  "nextReserveOpenShort": "Reserve offen · {target} bei {reserve}",
-  "@nextReserveOpenShort": {
+  "autoHintReps": "Schaffst du alles, wächst dein Ziel um etwa {percent} %: am liebsten als mehr Gewicht, sonst als einzelne Wiederholungen. Den Wert änderst du in den Einstellungen.",
+  "@autoHintReps": {
     "placeholders": {
-      "target": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "autoHintTimed": "Schaffst du alles, wächst dein Ziel um etwa {percent} %: am liebsten als mehr Gewicht, sonst als ein paar Sekunden. Den Wert änderst du in den Einstellungen.",
+  "@autoHintTimed": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "autoRuleDone": "Gerechnet wird mit Gewicht × Wiederholungen. Passt die nächste Gewichtsstufe mit deinem Grundziel in das neue Ziel, steigt das Gewicht.",
+  "autoRuleTimed": "Gerechnet wird mit Gewicht × Sekunden. Passt die nächste Gewichtsstufe mit deinem Grundziel in das neue Ziel, steigt das Gewicht. Sonst kommen in einem Satz {seconds} s dazu.",
+  "@autoRuleTimed": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "autoRuleMiss": "Dein nächstes Ziel richtet sich nach dem, was du geschafft hast, und liegt nie höher als vorher. Fehlt mehr als ein Drittel des Grundziels, sinkt das Gewicht um eine Stufe.",
+  "autoRuleReserve": "Freiwillig: Gibst du nach dem letzten Satz an, wie viele Wiederholungen noch gingen, zählen sie mit und du steigst schneller. Ohne Angabe geht es normal weiter.",
+  "autoReserveTitle": "Reserve",
+  "autoRepsOn": "Alles geschafft: nächstes Mal einzelne Wiederholungen mehr, ohne Obergrenze. Für eine Grenze stell eine Spanne ein.",
+  "autoGoalNow": "Das ist dein Grundziel. Nächstes Mal: {goal}",
+  "@autoGoalNow": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "autoBaseGoal": "Grundziel {goal}",
+  "@autoBaseGoal": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "progMoreRepsHint": "Ziel erreicht, nächstes Mal etwas mehr. Zusatzgewicht würde die Übung wieder schwerer machen",
+  "progGoalDown": "nicht ganz geschafft, Ziel angepasst",
+  "progWeightDown": "deutlich unter dem Ziel, eine Stufe leichter",
+  "nextVolume": "Geschafft: {volume}, nächstes Ziel: {goal} (+{percent} %)",
+  "@nextVolume": {
+    "placeholders": {
+      "volume": {
         "type": "String"
       },
-      "reserve": {
+      "goal": {
         "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "nextVolumeMiss": "Geschafft: {volume}, nächstes Ziel danach: etwa {goal}",
+  "@nextVolumeMiss": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "nextVolumeReserve": "Darin zählen {n} Wdh. Reserve mit",
+  "@nextVolumeReserve": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nextVolumeBody": "Gerechnet mit {weight} Körpergewicht abzüglich Unterstützung",
+  "@nextVolumeBody": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "nextWeightFits": "{weight} mit {sets} sind {volume}: passt",
+  "@nextWeightFits": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "sets": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "nextWeightAbove": "{weight} mit {sets} wären {volume}: noch zu viel, erst mehr Wdh.",
+  "@nextWeightAbove": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "sets": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "nextRangeTop": "Das Gewicht steigt, sobald alle Sätze {top} schaffen",
+  "@nextRangeTop": {
+    "placeholders": {
+      "top": {
+        "type": "int"
+      }
+    }
+  },
+  "nextHelpStage": "Kein Körpergewicht eingetragen: erst eine Stufe mit mehr Wdh., dann weniger Unterstützung",
+  "settingsAutoPercent": "Steigerung im Auto-Modus",
+  "settingsAutoPercentHint": "So viel wächst dein Ziel nach einem geschafften Training. Gilt für alle Auto-Übungen ab dem nächsten Training.",
+  "settingsAutoCareful": "{percent} % vorsichtig",
+  "@settingsAutoCareful": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoStandard": "{percent} % Standard",
+  "@settingsAutoStandard": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoBrisk": "{percent} % zügig",
+  "@settingsAutoBrisk": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plateauAutoGoal": "Auto richtet das nächste Ziel nach dem, was du schaffst.",
+  "plateauAdviceAuto": "Du musst nichts umstellen. Achte auf saubere Technik und genug Pause.",
+  "@autoSecondsOn": {
+    "placeholders": {
+      "add": {
+        "type": "Object"
+      }
+    }
+  },
+  "nextRepsTotal": "{n} Wdh.",
+  "@nextRepsTotal": {
+    "placeholders": {
+      "n": {
+        "type": "int"
       }
     }
   }

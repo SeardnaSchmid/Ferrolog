@@ -362,7 +362,7 @@ void main() {
 
   group('0.13 plateau causes from the record', () {
     PlanDecision decided(Progression o, {double step = 5}) {
-      final t = (sets: 3, weight: 100.0, setWeights: null, reps: 5, setReps: null, maxReps: null, fails: 0, bridgeFrom: null);
+      final t = (sets: 3, weight: 100.0, setWeights: null, reps: 5, setReps: null, maxReps: null, fails: 0, base: null);
       return PlanDecision(before: t, after: t, step: step, stepSource: LoadSource.set, outcome: o);
     }
 
@@ -384,7 +384,7 @@ void main() {
     });
 
     test('old load-step outcomes without a decision do not invent the step or crash', () {
-      final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, auto: true)]);
+      final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5)]);
       final old = held(w, null);
       for (final s in old) {
         s.exercises.single.progression = Progression.stepTooLarge;
@@ -394,11 +394,15 @@ void main() {
       expect(f.advice, startsWith('Prüfe Schritt und Scheiben'));
     });
 
-    test('the reserve left open in the auto mode', () {
+    test('auto mode: old holds are no plateau, missed goals point to the goal that follows', () {
       final w = Workout(name: 'A', exercises: [Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, auto: true)]);
-      final f = plateau(held(w, Progression.reserveNeeded), w)!;
-      expect(f.why, contains('Reserve in 3 der letzten 3 Trainings nicht beantwortet'));
-      expect(f.advice, startsWith('Beantworte nach dem letzten Satz'));
+      expect(plateau(held(w, Progression.reserveNeeded), w), isNull);
+      expect(plateau(held(w, Progression.stepTooLarge), w), isNull);
+      final missed = held(w, Progression.miss);
+      for (final s in missed) {
+        s.exercises.single.reps[2] = 4;
+      }
+      expect(plateau(missed, w)!.why, isNot(contains('Deload')));
     });
 
     test('the increase switched off on purpose: its own title, ranked last, dismissable', () {

@@ -100,16 +100,15 @@ void main() {
     expect(edited.exercises.first.decision?.after.weight, 62.5, reason: 'what it decided then');
   });
 
-  test('auto: a bridge goes on in either workout, a tag redoes both', () async {
+  test('auto: the goal goes on in either workout, a tag redoes both', () async {
     await open(plan(kg: 20, auto: true), plan(kg: 20, auto: true));
-    await train(a, [5, 5, 5], rir: 2);
-    expect((squat(a).reps, squat(b).reps, squat(b).state?.bridgeFrom), (6, 6, 5));
-    final s = await train(b, [6, 6, 4]);
-    expect((at(a).$2, at(b).$2), (1, 1));
+    await train(a, [5, 5, 5]);
+    expect((squat(a).reps, squat(b).reps, '${squat(b).baseReps}'), (6, 6, '[5, 5, 5]'));
+    final s = await train(b, [6, 5, 3]);
+    expect([squat(a).repsPerSet, squat(b).repsPerSet], [[5, 5, 5], [5, 5, 5]]);
     s.tags = ['Krank'];
     await store.updateSession(s, replan: true);
-    expect((at(a).$2, at(b).$2), (0, 0));
-    expect(squat(a).reps, 6);
+    expect([squat(a).repsPerSet, squat(b).repsPerSet], [[6, 5, 5], [6, 5, 5]]);
   });
 
   test('another scheme shares the weight only', () async {

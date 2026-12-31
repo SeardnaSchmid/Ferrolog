@@ -81,7 +81,7 @@ class L10nEn extends L10n {
 
   @override
   String get settingsAskRirHint =>
-      'After the last set of an exercise: how many more reps could you have done? Helps with plateaus. Exercises in auto mode always ask';
+      'After the last set of an exercise: how many more reps could you have done? Helps with plateaus. Exercises in auto mode always ask, you never have to answer';
 
   @override
   String get settingsLeadIn => 'Lead-in for timed exercises';
@@ -1695,19 +1695,13 @@ class L10nEn extends L10n {
   String get autoWeightTitle => 'Increase the weight';
 
   @override
-  String get autoBridgeTitle => 'Add reps at the same weight';
+  String get autoBridgeTitle => 'Else more reps';
 
   @override
-  String get autoDeloadTitle => 'Reduce the weight';
+  String get autoDeloadTitle => 'When you don\'t make it';
 
   @override
   String get autoHelp => 'How Auto works';
-
-  @override
-  String get autoHintReps => 'Auto uses your reps in reserve.';
-
-  @override
-  String get autoHintTimed => 'Auto increases the weight in small steps.';
 
   @override
   String get automatic => 'Automatic';
@@ -1782,7 +1776,7 @@ class L10nEn extends L10n {
 
   @override
   String get autoRuleRange =>
-      'Auto checks for an increase once every set reaches the top of the range. If the next weight is still too heavy, Auto extends a rep range by up to three reps. After that the weight also goes up if you\'d likely start one rep below the range.';
+      'Your goal grows bit by bit up to the top of the range. Once every set makes it, the weight goes up and you start at the bottom again.';
 
   @override
   String get own => 'Own';
@@ -2818,42 +2812,14 @@ class L10nEn extends L10n {
   }
 
   @override
-  String progBridgeTarget(int reps, int base) {
-    return 'Rep bridge: goal $reps, original goal $base reps';
-  }
-
-  @override
   String get progReserveNeeded => 'Weight held · reps in reserve not recorded';
-
-  @override
-  String progBridgeRange(Object top) {
-    return 'Range extended: up to $top reps, then more weight';
-  }
-
-  @override
-  String progBridgeSeconds(int seconds, int base) {
-    return 'Time bridge: goal $seconds s, original goal $base s';
-  }
 
   @override
   String get progStepTooLarge => 'Weight held · next step too large';
 
   @override
-  String get autoRuleDone =>
-      'Once you complete every set, Auto uses your last set’s reserve to check whether the next weight fits your original rep goal. With zero reserve, the weight only goes up if the reps you did are enough on their own with one to spare. With no answer, everything stays the same.';
-
-  @override
   String get autoRuleBridge =>
-      'If the next weight step is too large, Auto can add one rep per set. With exactly one rep left, you must already have done an extra rep in each set with a heavier weight or higher target than the last. The goal can rise by up to three reps. It returns to the original goal when the weight goes up.';
-
-  @override
-  String get autoRuleTimed =>
-      'After meeting the time goal, the load increases one step if that step is no more than 2.5%.';
-
-  @override
-  String autoRuleMiss(Object n) {
-    return 'After $n missed workouts in a row, weight drops by about 10% in available steps.';
-  }
+      'If the next step is still too large, single reps are added, for example 6/5/5, then 6/6/5. With the next weight your base goal counts again.';
 
   @override
   String get settingsRestWarning => 'Countdown';
@@ -3152,7 +3118,7 @@ class L10nEn extends L10n {
   String get progPlanEdited => 'Plan changed during the workout';
 
   @override
-  String get progMoreReps => 'goal reached, goal per set raised';
+  String get progMoreReps => 'goal reached, a little more next time';
 
   @override
   String get progAddWeight => 'at the top: try added weight';
@@ -3205,16 +3171,11 @@ class L10nEn extends L10n {
 
   @override
   String get autoRepsRange =>
-      'The range stays. Once every set reaches its top, Auto suggests added weight.';
+      'Your goal grows up to the top of the range. Once every set makes it, Auto suggests added weight.';
 
   @override
-  String autoRepsOn(int top) {
-    return 'Every set done with something in reserve: one more rep per set, up to $top. After that Auto suggests added weight.';
-  }
-
-  @override
-  String autoSecondsOn(int add, int top) {
-    return 'Every set done: $add s more per set, up to $top s. After that Auto suggests added weight.';
+  String autoSecondsOn(Object add) {
+    return 'Every set done: $add s more in one set next time, with no upper limit. For a limit set a range.';
   }
 
   @override
@@ -3370,36 +3331,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get rirRecoverQuestion => 'How many more reps could you have done?';
-
-  @override
-  String get rirRecoverWhy => 'Without an answer, auto mode held the weight.';
-
-  @override
-  String get rirLeaveOpen => 'Leave unanswered';
-
-  @override
-  String rirRecoverPreview(Object after, Object before) {
-    return 'Next time: $after (now $before)';
-  }
-
-  @override
-  String rirRecoverSame(Object target) {
-    return 'Next time stays at $target.';
-  }
-
-  @override
-  String get rirRecoverHistoryOnly =>
-      'Only the history changes, the plan stays: it was changed since, or this isn\'t the latest training of this workout.';
-
-  @override
-  String get rirRecoverApply => 'Apply';
-
-  @override
-  String get rirRecoverStale =>
-      'The training changed meanwhile. Please choose again.';
-
-  @override
   String get cue => 'Cue';
 
   @override
@@ -3473,16 +3404,6 @@ class L10nEn extends L10n {
   String get nextIfTargets => 'all sets reach their target';
 
   @override
-  String nextWithReserve(String goal, String reserve) {
-    return '$goal, with $reserve';
-  }
-
-  @override
-  String nextReserveOpen(String target, String reserve) {
-    return 'Reserve open · $target with $reserve, else hold';
-  }
-
-  @override
   String nextTodayOnly(String target) {
     return 'Today only · the plan stays at $target';
   }
@@ -3501,9 +3422,6 @@ class L10nEn extends L10n {
 
   @override
   String get nextHoldAssistance => 'the assistance can\'t go lower';
-
-  @override
-  String get nextHoldNoReserve => 'no reps left on the last set';
 
   @override
   String get nextHoldOff => 'the increase is switched off';
@@ -3534,9 +3452,6 @@ class L10nEn extends L10n {
   String get nextHoldFewer => 'not all sets done';
 
   @override
-  String get nextHoldReserve => 'until the reserve is answered';
-
-  @override
   String get nextHoldToday => 'weight changed for today only';
 
   @override
@@ -3565,11 +3480,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String nextDetailReserveAssumed(String reserve) {
-    return 'assuming $reserve';
-  }
-
-  @override
   String nextDetailReason(String reason) {
     return 'Why: $reason';
   }
@@ -3586,16 +3496,6 @@ class L10nEn extends L10n {
   @override
   String get nextDetailNoPromise =>
       'How the plan would move, not a forecast of your performance.';
-
-  @override
-  String nextEstimateAbove(int reps, String estimate, String next) {
-    return 'Estimated load for $reps reps: $estimate · $next is above it';
-  }
-
-  @override
-  String nextEstimateFits(int reps, String estimate, String next) {
-    return 'Estimated load for $reps reps: $estimate · $next fits';
-  }
 
   @override
   String get nextExploreRir => 'Try a reserve (nothing is saved)';
@@ -3661,11 +3561,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String plateauCauseReserve(int n) {
-    return 'Reserve not answered in $n of the last 3 workouts; auto mode holds without it.';
-  }
-
-  @override
   String plateauCauseMissed(int n) {
     return 'Target missed in $n of the last 3 workouts.';
   }
@@ -3681,10 +3576,6 @@ class L10nEn extends L10n {
   @override
   String get plateauAdviceStep =>
       'Check the load step and plates in the exercise. If your gym has nothing smaller, keep the plan.';
-
-  @override
-  String get plateauAdviceReserve =>
-      'After the last set, answer how many reps were left – auto mode needs it to add weight.';
 
   @override
   String get plateauAdviceOff =>
@@ -3714,7 +3605,129 @@ class L10nEn extends L10n {
   }
 
   @override
-  String nextReserveOpenShort(String target, String reserve) {
-    return 'Reserve open · $target with $reserve';
+  String autoHintReps(String percent) {
+    return 'When you make every set, your goal grows by about $percent%: as more weight where possible, else as single reps. Change the value in the settings.';
+  }
+
+  @override
+  String autoHintTimed(String percent) {
+    return 'When you make every set, your goal grows by about $percent%: as more weight where possible, else as a few seconds. Change the value in the settings.';
+  }
+
+  @override
+  String get autoRuleDone =>
+      'It goes by weight × reps. When the next weight at your base goal fits the new goal, the weight goes up.';
+
+  @override
+  String autoRuleTimed(String seconds) {
+    return 'It goes by weight × seconds. When the next weight at your base goal fits the new goal, the weight goes up. Else one set gets $seconds s more.';
+  }
+
+  @override
+  String get autoRuleMiss =>
+      'Your next goal follows what you did and is never higher than before. With more than a third of the base goal missing, the weight goes down one step.';
+
+  @override
+  String get autoRuleReserve =>
+      'Optional: if you say how many reps were left after the last set, they count and you move up faster. Without an answer it goes on as usual.';
+
+  @override
+  String get autoReserveTitle => 'Reps in reserve';
+
+  @override
+  String get autoRepsOn =>
+      'Every set done: a rep or so more next time, with no upper limit. For a limit set a range.';
+
+  @override
+  String autoGoalNow(String goal) {
+    return 'This is your base goal. Next time: $goal';
+  }
+
+  @override
+  String autoBaseGoal(String goal) {
+    return 'Base goal $goal';
+  }
+
+  @override
+  String get progMoreRepsHint =>
+      'goal reached, a little more next time. Added weight would make it harder again';
+
+  @override
+  String get progGoalDown => 'not quite made, goal adjusted';
+
+  @override
+  String get progWeightDown => 'well below the goal, one step lighter';
+
+  @override
+  String nextVolume(String volume, String goal, String percent) {
+    return 'Done: $volume, next goal: $goal (+$percent%)';
+  }
+
+  @override
+  String nextVolumeMiss(String volume, String goal) {
+    return 'Done: $volume, next goal: about $goal';
+  }
+
+  @override
+  String nextVolumeReserve(int n) {
+    return 'That counts $n reps in reserve';
+  }
+
+  @override
+  String nextVolumeBody(String weight) {
+    return 'Going by $weight body weight less the assistance';
+  }
+
+  @override
+  String nextWeightFits(String weight, String sets, String volume) {
+    return '$weight at $sets is $volume: fits';
+  }
+
+  @override
+  String nextWeightAbove(String weight, String sets, String volume) {
+    return '$weight at $sets would be $volume: still too much, more reps first';
+  }
+
+  @override
+  String nextRangeTop(int top) {
+    return 'The weight goes up once every set reaches $top';
+  }
+
+  @override
+  String get nextHelpStage =>
+      'No body weight entered: one stage with more reps first, then less assistance';
+
+  @override
+  String get settingsAutoPercent => 'Auto mode increase';
+
+  @override
+  String get settingsAutoPercentHint =>
+      'How much your goal grows after a workout you made. For all auto exercises from the next workout on.';
+
+  @override
+  String settingsAutoCareful(String percent) {
+    return '$percent% careful';
+  }
+
+  @override
+  String settingsAutoStandard(String percent) {
+    return '$percent% standard';
+  }
+
+  @override
+  String settingsAutoBrisk(String percent) {
+    return '$percent% brisk';
+  }
+
+  @override
+  String get plateauAutoGoal => 'Auto sets the next goal by what you manage.';
+
+  @override
+  String get plateauAdviceAuto =>
+      'Nothing to change. Mind clean technique and enough rest.';
+
+  @override
+  String nextRepsTotal(int n) {
+    return '$n reps';
   }
 }

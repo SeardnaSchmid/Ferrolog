@@ -40,7 +40,8 @@ FerroLog closes the loop:
 ```
 
 - **It progresses for you.** After every workout FerroLog works out the weight for next time,
-  in fixed steps or in **auto mode**, which adapts to your reps in reserve.
+  in fixed steps or in **auto mode**, which grows your goal by a small, adjustable
+  percentage: more weight where it fits, single reps in between.
 - **The statistics speak up.** Instead of you hunting through charts, the home card tells you
   what stands out and shows where it got that from.
 - **Your data stays yours.** Everything is stored locally; optionally as one readable JSON file
@@ -202,6 +203,7 @@ After every workout the app writes `ferrolog.json` to the GitHub repo
 </details>
 
 **Progressive overload:** once all sets of an exercise are done, `weight` in the plan goes up
-by `increment`. In auto mode it rises by a share of the weight that adapts itself and follows
-the reps in reserve; steps that are too small are bridged with reps, a bad day
-doesn't count, and after a break you restart lighter (see [`docs/auto-modus.md`](docs/auto-modus.md)).
+by `increment`. In auto mode the goal grows by a small percentage of the volume done (1, 2.5 or 5 %,
+in the settings): the next weight if it fits, else single reps in between (6/5/5). After a missed set the goal
+follows what you did. Reps in reserve are an optional shortcut, a bad day
+doesn't count, and after a break you restart lighter (see [`docs/auto-modus-volumen.md`](docs/auto-modus-volumen.md)).

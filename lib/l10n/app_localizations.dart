@@ -208,7 +208,7 @@ abstract class L10n {
   /// No description provided for @settingsAskRirHint.
   ///
   /// In de, this message translates to:
-  /// **'Nach dem letzten Satz einer Übung: Wie viele Wiederholungen gingen noch? Hilft bei Plateaus. Übungen im Auto-Modus fragen immer'**
+  /// **'Nach dem letzten Satz einer Übung: Wie viele Wiederholungen gingen noch? Hilft bei Plateaus. Übungen im Auto-Modus fragen immer, antworten musst du nie'**
   String get settingsAskRirHint;
 
   /// No description provided for @settingsLeadIn.
@@ -2854,13 +2854,13 @@ abstract class L10n {
   /// No description provided for @autoBridgeTitle.
   ///
   /// In de, this message translates to:
-  /// **'Mehr Wiederholungen bei gleichem Gewicht'**
+  /// **'Sonst mehr Wiederholungen'**
   String get autoBridgeTitle;
 
   /// No description provided for @autoDeloadTitle.
   ///
   /// In de, this message translates to:
-  /// **'Gewicht senken'**
+  /// **'Wenn es nicht klappt'**
   String get autoDeloadTitle;
 
   /// No description provided for @autoHelp.
@@ -2868,18 +2868,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'So funktioniert Auto'**
   String get autoHelp;
-
-  /// No description provided for @autoHintReps.
-  ///
-  /// In de, this message translates to:
-  /// **'Auto nutzt deine Wiederholungsreserve.'**
-  String get autoHintReps;
-
-  /// No description provided for @autoHintTimed.
-  ///
-  /// In de, this message translates to:
-  /// **'Auto steigert das Gewicht in kleinen Schritten.'**
-  String get autoHintTimed;
 
   /// No description provided for @automatic.
   ///
@@ -2986,7 +2974,7 @@ abstract class L10n {
   /// No description provided for @autoRuleRange.
   ///
   /// In de, this message translates to:
-  /// **'Auto prüft eine Steigerung erst, wenn alle Sätze das obere Ziel der Spanne erreichen. Ist die nächste Stufe dann noch zu groß, verlängert Auto eine Wiederholungsspanne um bis zu drei Wiederholungen. Danach steigt das Gewicht auch, wenn du damit voraussichtlich eine Wiederholung unter der Spanne anfängst.'**
+  /// **'Dein Ziel wächst Stück für Stück bis zum oberen Ende der Spanne. Schaffen es alle Sätze, steigt das Gewicht und es geht unten wieder los.'**
   String get autoRuleRange;
 
   /// No description provided for @own.
@@ -4552,29 +4540,11 @@ abstract class L10n {
   /// **'Wähle {step} oder ein ganzzahliges Vielfaches.'**
   String fixedStepChoose(String step);
 
-  /// No description provided for @progBridgeTarget.
-  ///
-  /// In de, this message translates to:
-  /// **'Wiederholungsbrücke: Ziel {reps}, ursprünglich {base} Wdh.'**
-  String progBridgeTarget(int reps, int base);
-
   /// No description provided for @progReserveNeeded.
   ///
   /// In de, this message translates to:
   /// **'Gewicht gehalten · Wiederholungsreserve fehlt'**
   String get progReserveNeeded;
-
-  /// No description provided for @progBridgeRange.
-  ///
-  /// In de, this message translates to:
-  /// **'Spanne verlängert: bis {top} Wdh., dann mehr Gewicht'**
-  String progBridgeRange(Object top);
-
-  /// No description provided for @progBridgeSeconds.
-  ///
-  /// In de, this message translates to:
-  /// **'Zeitbrücke: Ziel {seconds} s, ursprünglich {base} s'**
-  String progBridgeSeconds(int seconds, int base);
 
   /// No description provided for @progStepTooLarge.
   ///
@@ -4582,29 +4552,11 @@ abstract class L10n {
   /// **'Gewicht gehalten · nächste Stufe zu groß'**
   String get progStepTooLarge;
 
-  /// No description provided for @autoRuleDone.
-  ///
-  /// In de, this message translates to:
-  /// **'Sind alle Sätze geschafft, prüft Auto mit deiner Reserve im letzten Satz, ob die nächste Gewichtsstufe zum Grundziel passt. Bei null Reserve steigt das Gewicht nur, wenn die geschafften Wiederholungen allein dafür reichen und du eine mehr als nötig hast. Ohne Angabe bleibt alles gleich.'**
-  String get autoRuleDone;
-
   /// No description provided for @autoRuleBridge.
   ///
   /// In de, this message translates to:
-  /// **'Ist die nächste Gewichtsstufe zu groß, kann Auto eine Wiederholung pro Satz ergänzen. Hast du genau eine in Reserve, musst du in jedem Satz mit mehr Gewicht oder höherem Ziel als im letzten schon eine zusätzliche Wiederholung geschafft haben. Das Ziel steigt um höchstens drei Wiederholungen. Bei mehr Gewicht gilt wieder das Grundziel.'**
+  /// **'Ist die nächste Stufe noch zu groß, kommen einzelne Wiederholungen dazu, zum Beispiel 6/5/5, dann 6/6/5. Mit dem nächsten Gewicht gilt wieder dein Grundziel.'**
   String get autoRuleBridge;
-
-  /// No description provided for @autoRuleTimed.
-  ///
-  /// In de, this message translates to:
-  /// **'Bei erfülltem Zeitziel steigt das Gewicht um eine Stufe, wenn der Schritt höchstens 2,5 % beträgt.'**
-  String get autoRuleTimed;
-
-  /// No description provided for @autoRuleMiss.
-  ///
-  /// In de, this message translates to:
-  /// **'Nach {n} verfehlten Trainings in Folge sinkt das Gewicht um ungefähr 10 %, soweit der Gewichtsschritt das erlaubt.'**
-  String autoRuleMiss(Object n);
 
   /// No description provided for @settingsRestWarning.
   ///
@@ -5029,7 +4981,7 @@ abstract class L10n {
   /// No description provided for @progMoreReps.
   ///
   /// In de, this message translates to:
-  /// **'Ziel erreicht, Ziel pro Satz erhöht'**
+  /// **'Ziel erreicht, nächstes Mal etwas mehr'**
   String get progMoreReps;
 
   /// No description provided for @progAddWeight.
@@ -5113,20 +5065,14 @@ abstract class L10n {
   /// No description provided for @autoRepsRange.
   ///
   /// In de, this message translates to:
-  /// **'Die Spanne bleibt. Schaffst du überall das obere Ende, schlägt Auto Zusatzgewicht vor.'**
+  /// **'Dein Ziel wächst bis zum oberen Ende der Spanne. Schaffst du es überall, schlägt Auto Zusatzgewicht vor.'**
   String get autoRepsRange;
-
-  /// No description provided for @autoRepsOn.
-  ///
-  /// In de, this message translates to:
-  /// **'Alles geschafft und noch etwas in Reserve: eine Wiederholung mehr pro Satz, bis {top}. Danach schlägt Auto Zusatzgewicht vor.'**
-  String autoRepsOn(int top);
 
   /// No description provided for @autoSecondsOn.
   ///
   /// In de, this message translates to:
-  /// **'Alles geschafft: {add} s mehr pro Satz, bis {top} s. Danach schlägt Auto Zusatzgewicht vor.'**
-  String autoSecondsOn(int add, int top);
+  /// **'Alles geschafft: nächstes Mal in einem Satz {add} s mehr, ohne Obergrenze. Für eine Grenze stell eine Spanne ein.'**
+  String autoSecondsOn(Object add);
 
   /// No description provided for @weightTodayOnly.
   ///
@@ -5332,54 +5278,6 @@ abstract class L10n {
   /// **'Satz {n} zurückgesetzt'**
   String undoSetCleared(int n);
 
-  /// No description provided for @rirRecoverQuestion.
-  ///
-  /// In de, this message translates to:
-  /// **'Wie viele Wiederholungen hättest du noch geschafft?'**
-  String get rirRecoverQuestion;
-
-  /// No description provided for @rirRecoverWhy.
-  ///
-  /// In de, this message translates to:
-  /// **'Ohne Antwort hat die Automatik das Gewicht gehalten.'**
-  String get rirRecoverWhy;
-
-  /// No description provided for @rirLeaveOpen.
-  ///
-  /// In de, this message translates to:
-  /// **'Offen lassen'**
-  String get rirLeaveOpen;
-
-  /// No description provided for @rirRecoverPreview.
-  ///
-  /// In de, this message translates to:
-  /// **'Nächstes Mal: {after} (bisher {before})'**
-  String rirRecoverPreview(Object after, Object before);
-
-  /// No description provided for @rirRecoverSame.
-  ///
-  /// In de, this message translates to:
-  /// **'Nächstes Mal bleibt es bei {target}.'**
-  String rirRecoverSame(Object target);
-
-  /// No description provided for @rirRecoverHistoryOnly.
-  ///
-  /// In de, this message translates to:
-  /// **'Nur der Verlauf ändert sich, der Plan bleibt: Er wurde seitdem geändert, oder dies ist nicht das letzte Training dieses Workouts.'**
-  String get rirRecoverHistoryOnly;
-
-  /// No description provided for @rirRecoverApply.
-  ///
-  /// In de, this message translates to:
-  /// **'Übernehmen'**
-  String get rirRecoverApply;
-
-  /// No description provided for @rirRecoverStale.
-  ///
-  /// In de, this message translates to:
-  /// **'Das Training wurde inzwischen geändert. Bitte noch einmal wählen.'**
-  String get rirRecoverStale;
-
   /// No description provided for @cue.
   ///
   /// In de, this message translates to:
@@ -5488,18 +5386,6 @@ abstract class L10n {
   /// **'alle Sätze ihr Ziel schaffen'**
   String get nextIfTargets;
 
-  /// No description provided for @nextWithReserve.
-  ///
-  /// In de, this message translates to:
-  /// **'{goal}, mit {reserve}'**
-  String nextWithReserve(String goal, String reserve);
-
-  /// No description provided for @nextReserveOpen.
-  ///
-  /// In de, this message translates to:
-  /// **'Reserve offen · {target} bei {reserve}, sonst halten'**
-  String nextReserveOpen(String target, String reserve);
-
   /// No description provided for @nextTodayOnly.
   ///
   /// In de, this message translates to:
@@ -5529,12 +5415,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'weniger Unterstützung geht nicht'**
   String get nextHoldAssistance;
-
-  /// No description provided for @nextHoldNoReserve.
-  ///
-  /// In de, this message translates to:
-  /// **'beim letzten Satz keine Wdh. übrig'**
-  String get nextHoldNoReserve;
 
   /// No description provided for @nextHoldOff.
   ///
@@ -5584,12 +5464,6 @@ abstract class L10n {
   /// **'nicht alle Sätze gemacht'**
   String get nextHoldFewer;
 
-  /// No description provided for @nextHoldReserve.
-  ///
-  /// In de, this message translates to:
-  /// **'bis die Reserve beantwortet ist'**
-  String get nextHoldReserve;
-
   /// No description provided for @nextHoldToday.
   ///
   /// In de, this message translates to:
@@ -5632,12 +5506,6 @@ abstract class L10n {
   /// **'Grundlage: {inputs}'**
   String nextDetailInputs(String inputs);
 
-  /// No description provided for @nextDetailReserveAssumed.
-  ///
-  /// In de, this message translates to:
-  /// **'angenommen {reserve}'**
-  String nextDetailReserveAssumed(String reserve);
-
   /// No description provided for @nextDetailReason.
   ///
   /// In de, this message translates to:
@@ -5661,18 +5529,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'So würde sich der Plan bewegen – keine Vorhersage deiner Leistung.'**
   String get nextDetailNoPromise;
-
-  /// No description provided for @nextEstimateAbove.
-  ///
-  /// In de, this message translates to:
-  /// **'Geschätzte Last für {reps} Wdh.: {estimate} · {next} liegt darüber'**
-  String nextEstimateAbove(int reps, String estimate, String next);
-
-  /// No description provided for @nextEstimateFits.
-  ///
-  /// In de, this message translates to:
-  /// **'Geschätzte Last für {reps} Wdh.: {estimate} · {next} passt'**
-  String nextEstimateFits(int reps, String estimate, String next);
 
   /// No description provided for @nextExploreRir.
   ///
@@ -5758,12 +5614,6 @@ abstract class L10n {
   /// **'{n} von 3 Mal gehalten, weil der nächste Schritt größer war, als das Ergebnis trägt. Kein Kraftverlust.'**
   String plateauCauseStepUnknown(int n);
 
-  /// No description provided for @plateauCauseReserve.
-  ///
-  /// In de, this message translates to:
-  /// **'Reserve in {n} der letzten 3 Trainings nicht beantwortet; der Automatik-Modus hält ohne sie.'**
-  String plateauCauseReserve(int n);
-
   /// No description provided for @plateauCauseMissed.
   ///
   /// In de, this message translates to:
@@ -5787,12 +5637,6 @@ abstract class L10n {
   /// In de, this message translates to:
   /// **'Prüfe Schritt und Scheiben in der Übung. Gibt dein Studio nichts Kleineres her, lass den Plan so.'**
   String get plateauAdviceStep;
-
-  /// No description provided for @plateauAdviceReserve.
-  ///
-  /// In de, this message translates to:
-  /// **'Beantworte nach dem letzten Satz, wie viele Wdh. noch gingen – der Automatik-Modus braucht das zum Steigern.'**
-  String get plateauAdviceReserve;
 
   /// No description provided for @plateauAdviceOff.
   ///
@@ -5830,11 +5674,179 @@ abstract class L10n {
   /// **'{line} bei {sets}'**
   String nextShortAt(String line, String sets);
 
-  /// No description provided for @nextReserveOpenShort.
+  /// No description provided for @autoHintReps.
   ///
   /// In de, this message translates to:
-  /// **'Reserve offen · {target} bei {reserve}'**
-  String nextReserveOpenShort(String target, String reserve);
+  /// **'Schaffst du alles, wächst dein Ziel um etwa {percent} %: am liebsten als mehr Gewicht, sonst als einzelne Wiederholungen. Den Wert änderst du in den Einstellungen.'**
+  String autoHintReps(String percent);
+
+  /// No description provided for @autoHintTimed.
+  ///
+  /// In de, this message translates to:
+  /// **'Schaffst du alles, wächst dein Ziel um etwa {percent} %: am liebsten als mehr Gewicht, sonst als ein paar Sekunden. Den Wert änderst du in den Einstellungen.'**
+  String autoHintTimed(String percent);
+
+  /// No description provided for @autoRuleDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerechnet wird mit Gewicht × Wiederholungen. Passt die nächste Gewichtsstufe mit deinem Grundziel in das neue Ziel, steigt das Gewicht.'**
+  String get autoRuleDone;
+
+  /// No description provided for @autoRuleTimed.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerechnet wird mit Gewicht × Sekunden. Passt die nächste Gewichtsstufe mit deinem Grundziel in das neue Ziel, steigt das Gewicht. Sonst kommen in einem Satz {seconds} s dazu.'**
+  String autoRuleTimed(String seconds);
+
+  /// No description provided for @autoRuleMiss.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein nächstes Ziel richtet sich nach dem, was du geschafft hast, und liegt nie höher als vorher. Fehlt mehr als ein Drittel des Grundziels, sinkt das Gewicht um eine Stufe.'**
+  String get autoRuleMiss;
+
+  /// No description provided for @autoRuleReserve.
+  ///
+  /// In de, this message translates to:
+  /// **'Freiwillig: Gibst du nach dem letzten Satz an, wie viele Wiederholungen noch gingen, zählen sie mit und du steigst schneller. Ohne Angabe geht es normal weiter.'**
+  String get autoRuleReserve;
+
+  /// No description provided for @autoReserveTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Reserve'**
+  String get autoReserveTitle;
+
+  /// No description provided for @autoRepsOn.
+  ///
+  /// In de, this message translates to:
+  /// **'Alles geschafft: nächstes Mal einzelne Wiederholungen mehr, ohne Obergrenze. Für eine Grenze stell eine Spanne ein.'**
+  String get autoRepsOn;
+
+  /// No description provided for @autoGoalNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Das ist dein Grundziel. Nächstes Mal: {goal}'**
+  String autoGoalNow(String goal);
+
+  /// No description provided for @autoBaseGoal.
+  ///
+  /// In de, this message translates to:
+  /// **'Grundziel {goal}'**
+  String autoBaseGoal(String goal);
+
+  /// No description provided for @progMoreRepsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel erreicht, nächstes Mal etwas mehr. Zusatzgewicht würde die Übung wieder schwerer machen'**
+  String get progMoreRepsHint;
+
+  /// No description provided for @progGoalDown.
+  ///
+  /// In de, this message translates to:
+  /// **'nicht ganz geschafft, Ziel angepasst'**
+  String get progGoalDown;
+
+  /// No description provided for @progWeightDown.
+  ///
+  /// In de, this message translates to:
+  /// **'deutlich unter dem Ziel, eine Stufe leichter'**
+  String get progWeightDown;
+
+  /// No description provided for @nextVolume.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschafft: {volume}, nächstes Ziel: {goal} (+{percent} %)'**
+  String nextVolume(String volume, String goal, String percent);
+
+  /// No description provided for @nextVolumeMiss.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschafft: {volume}, nächstes Ziel danach: etwa {goal}'**
+  String nextVolumeMiss(String volume, String goal);
+
+  /// No description provided for @nextVolumeReserve.
+  ///
+  /// In de, this message translates to:
+  /// **'Darin zählen {n} Wdh. Reserve mit'**
+  String nextVolumeReserve(int n);
+
+  /// No description provided for @nextVolumeBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerechnet mit {weight} Körpergewicht abzüglich Unterstützung'**
+  String nextVolumeBody(String weight);
+
+  /// No description provided for @nextWeightFits.
+  ///
+  /// In de, this message translates to:
+  /// **'{weight} mit {sets} sind {volume}: passt'**
+  String nextWeightFits(String weight, String sets, String volume);
+
+  /// No description provided for @nextWeightAbove.
+  ///
+  /// In de, this message translates to:
+  /// **'{weight} mit {sets} wären {volume}: noch zu viel, erst mehr Wdh.'**
+  String nextWeightAbove(String weight, String sets, String volume);
+
+  /// No description provided for @nextRangeTop.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Gewicht steigt, sobald alle Sätze {top} schaffen'**
+  String nextRangeTop(int top);
+
+  /// No description provided for @nextHelpStage.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Körpergewicht eingetragen: erst eine Stufe mit mehr Wdh., dann weniger Unterstützung'**
+  String get nextHelpStage;
+
+  /// No description provided for @settingsAutoPercent.
+  ///
+  /// In de, this message translates to:
+  /// **'Steigerung im Auto-Modus'**
+  String get settingsAutoPercent;
+
+  /// No description provided for @settingsAutoPercentHint.
+  ///
+  /// In de, this message translates to:
+  /// **'So viel wächst dein Ziel nach einem geschafften Training. Gilt für alle Auto-Übungen ab dem nächsten Training.'**
+  String get settingsAutoPercentHint;
+
+  /// No description provided for @settingsAutoCareful.
+  ///
+  /// In de, this message translates to:
+  /// **'{percent} % vorsichtig'**
+  String settingsAutoCareful(String percent);
+
+  /// No description provided for @settingsAutoStandard.
+  ///
+  /// In de, this message translates to:
+  /// **'{percent} % Standard'**
+  String settingsAutoStandard(String percent);
+
+  /// No description provided for @settingsAutoBrisk.
+  ///
+  /// In de, this message translates to:
+  /// **'{percent} % zügig'**
+  String settingsAutoBrisk(String percent);
+
+  /// No description provided for @plateauAutoGoal.
+  ///
+  /// In de, this message translates to:
+  /// **'Auto richtet das nächste Ziel nach dem, was du schaffst.'**
+  String get plateauAutoGoal;
+
+  /// No description provided for @plateauAdviceAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'Du musst nichts umstellen. Achte auf saubere Technik und genug Pause.'**
+  String get plateauAdviceAuto;
+
+  /// No description provided for @nextRepsTotal.
+  ///
+  /// In de, this message translates to:
+  /// **'{n} Wdh.'**
+  String nextRepsTotal(int n);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

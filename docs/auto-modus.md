@@ -1,5 +1,7 @@
 # Auto-Modus für die Steigerung
 
+> **Abgelöst:** Die Regeln für mehr Gewicht, mehr Wdh., Fehlversuche und Reserve stehen jetzt in [auto-modus-volumen.md](auto-modus-volumen.md). Weiter gültig: Lastschritte, schlechte Tage, Schmerz und Rückkehr nach einer Pause.
+
 Stand der Umsetzung (über die Improvement-Spec hinaus, baut auf WP6b auf). Wird bei jedem Schritt fortgeschrieben.
 
 - Code: [lib/model.dart](../lib/model.dart) (`Exercise.auto`, `Exercise.state`, `AutoState`, `applyResult`/`_auto`, `deloadTo`, `Progression`, `progressionLabel`, `badDayTags`, `painTag`, `isBarbell`; im `Store`: `loadStepOf`, `comebackOf`, `comebackWeights`, `startSession`, `_progress`, `revertProgression`, `updateSession(replan:)`; `PlanState.auto`; `format`), [lib/edit.dart](../lib/edit.dart) („Gewicht und Steigerung“: Automatisch / Fest, „Alle automatisch“ im Workout-Editor), [lib/session.dart](../lib/session.dart) (`autoRir`), [lib/edit_session.dart](../lib/edit_session.dart), [lib/main.dart](../lib/main.dart) (Workout-Karte, Start), [lib/recap.dart](../lib/recap.dart) (Grund am Pfeil, Neuberechnung bei geänderten Umständen), [lib/plan_import.dart](../lib/plan_import.dart), [lib/settings.dart](../lib/settings.dart), [tool/demo_server.py](../tool/demo_server.py)
