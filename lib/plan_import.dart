@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'language.dart';
 import 'main.dart';
 import 'model.dart';
@@ -29,8 +31,8 @@ final capabilities = {
         'unless weight should be added.',
     'loadStep (kg) is the smallest available total weight change for an exercise. Fixed increments and '
         'decrements must be multiples of a configured step.',
-    'Auto mode (auto true) uses logged reps and the last set’s reserve to decide whether to move to the next '
-        'weight or temporarily add repetitions. Leave autoState out: the app keeps it.',
+    'Auto mode (auto true) grows the goal by a small percentage of the volume done (weight × reps): as the next weight '
+        'where it fits, else as single reps in between. For a new goal set sets, reps, setReps and maxReps to the base goal; unchanged reps keep the current goal. Leave autoState out.',
     'Rest per exercise in seconds (restSeconds), optionally a different rest after a missed set (failRestSeconds).',
     'Own exercises with their muscles (muscles: primary, secondary), for names the app doesn\'t know.',
     'During a training the user can swap an exercise (machine taken), add one, add or take off sets and change '
@@ -49,8 +51,8 @@ final capabilities = {
     'Periodisation over weeks (waves, deload weeks, blocks): only the automatic steps above; a planned change '
         'has to be made by hand when it is due.',
     'A schedule (which workout on which day) or optional exercises: an exercise in the plan is planned every time.',
-    'More reps or seconds automatically, except in auto mode: rep bridges toward the next weight, and without weight '
-        'a rep per set (or $timedBridgeSeconds s) more up to $maxBodyweightReps reps ($maxBodyweightSeconds s); a range keeps its top.',
+    'More reps or seconds automatically, except in auto mode: single reps (or $timedGoalStep s) on the way to the next weight, and '
+        'without weight, where they keep growing; a range keeps its top.',
     'Distance or steps for carries: only seconds.',
   ],
 };
@@ -260,6 +262,17 @@ Exercise _exercise(Object? raw, String where, Workout? old, Map<String, String> 
     });
   } catch (x) {
     throw FormatException('$label: $x');
+  }
+  // The auto mode's goal goes on while the plan asks for the same: its current goal, as the export shows it, or its base
+  // goal. Other reps, another range or weights that end it are a new base goal.
+  if (prev != null && prev.offBase && e.auto) {
+    final goal = prev.repsPerSet, base = prev.baseReps, asked = e.repsPerSet;
+    e.state = AutoState(excused: prev.state?.excused ?? 0);
+    if (e.maxReps == prev.maxReps && (listEquals(asked, goal) || listEquals(asked, base))) {
+      final sameWeight = !goalEnds(before: prev.weights, now: e.weights, goal: goal, base: base);
+      e.setPlanReps(base);
+      if (sameWeight) e.setGoal(goal);
+    }
   }
   // The cue belongs to this workout: left out, it stays as it was here (never taken from another workout);
   // "" or null clears it.

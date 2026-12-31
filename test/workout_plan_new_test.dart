@@ -63,31 +63,28 @@ void main() {
       final session = Session.start(workout);
       for (final log in session.exercises) {
         log.reps.setAll(0, [5, 5, 5]);
-        log.rir = 2;
       }
       session.exercises.last.weights[2] =
           60; // A lighter set did not change the plan.
       await store.finishSession(session);
       await tester.pump();
       expect(find.text('57,5 kg', findRichText: true), findsOneWidget);
-      expect(find.text('6'), findsNWidgets(3));
-      expect(newLabel, findsNWidgets(4));
+      expect(find.text('6'), findsOneWidget, reason: 'a single rep in the first set');
+      expect(newLabel, findsNWidgets(2));
       final weight = tester.getCenter(find.text('57,5 kg', findRichText: true));
       expect(tester.getCenter(newLabel.at(0)).dx, closeTo(weight.dx, 1));
       expect(tester.getCenter(newLabel.at(0)).dy, greaterThan(weight.dy));
-      for (var i = 0; i < 3; i++) {
-        final reps = tester.getCenter(find.text('6').at(i));
-        final badge = tester.getCenter(newLabel.at(i + 1));
-        expect(badge.dx, closeTo(reps.dx, 1));
-        expect(badge.dy, greaterThan(reps.dy));
-      }
+      final reps = tester.getCenter(find.text('6'));
+      final badge = tester.getCenter(newLabel.at(1));
+      expect(badge.dx, closeTo(reps.dx, 1));
+      expect(badge.dy, greaterThan(reps.dy));
       expect(tester.takeException(), isNull);
 
       // GitHub export keeps the logged outcomes but omits the local undo snapshot.
       session.planBefore = null;
       await store.saveWorkout(workout);
       await tester.pump();
-      expect(newLabel, findsNWidgets(4));
+      expect(newLabel, findsNWidgets(2));
 
       final next = Session.start(workout);
       next.exercises.first.reps.setAll(0, [

@@ -90,7 +90,7 @@ class _SessionPageState extends State<SessionPage> {
   ExerciseLog? rirAsk;
 
   /// Whether the reserve is asked after an exercise's last set: a setting, off unless switched on, and
-  /// always for an exercise in auto mode, which steers by it; only where [rirEligible].
+  /// always for an exercise in auto mode, where an answer counts as reps (none changes nothing); only where [rirEligible].
   bool askRir(ExerciseLog log) =>
       ((prefs.getBool('session.askRir') ?? false) || autoRir(s, log)) && rirEligible(log);
 

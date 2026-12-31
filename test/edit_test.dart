@@ -36,12 +36,12 @@ void main() {
     await tester.pump();
     expect(find.text('Standardwerte für Bankdrücken übernommen'), findsOneWidget);
     expect(find.byTooltip('So funktioniert Auto'), findsOneWidget, reason: 'new ones start in auto mode');
-    expect(find.textContaining('Reserve im letzten Satz'), findsNothing);
+    expect(find.textContaining('Reserve'), findsNothing);
     await tester.tap(find.byTooltip('So funktioniert Auto'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Reserve im letzten Satz'), findsOneWidget);
-    expect(find.text('Mehr Wiederholungen bei gleichem Gewicht'), findsOneWidget);
-    expect(find.text('Gewicht senken'), findsOneWidget);
+    expect(find.text('Reserve'), findsOneWidget);
+    expect(find.text('Sonst mehr Wiederholungen'), findsOneWidget);
+    expect(find.text('Wenn es nicht klappt'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
@@ -227,13 +227,13 @@ void main() {
     ]);
   });
 
-  testWidgets('rep bridge: a weight or reps changed by hand end it, another set does not', (tester) async {
+  testWidgets('interim goal: a weight or reps changed by hand end it, another set does not', (tester) async {
     tester.view.physicalSize = const Size(500, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     Future<Exercise> edited(Future<void> Function() change) async {
       Exercise? result;
-      final e = Exercise(name: 'Curls', weight: 10, sets: 2, reps: 7, auto: true, loadStep: 2.5, state: AutoState(bridgeFrom: 5));
+      final e = Exercise(name: 'Curls', weight: 10, sets: 2, reps: 7, auto: true, loadStep: 2.5, state: AutoState(base: [5, 5]));
       await tester.pumpWidget(MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
@@ -264,16 +264,16 @@ void main() {
     }
 
     final same = await edited(() async {});
-    expect((same.reps, same.state!.bridgeFrom), (7, 5));
+    expect([same.repsPerSet, same.baseReps], [[7, 7], [5, 5]]);
     final heavier = await edited(() => inSheet(Icons.add, true));
-    expect((heavier.weight, heavier.reps, heavier.state!.bridgeFrom), (12.5, 5, null));
+    expect((heavier.weight, heavier.reps, heavier.offBase), (12.5, 5, false));
     final more = await edited(() => inSheet(Icons.add, false));
-    expect((more.weight, more.reps, more.state!.bridgeFrom), (10, 8, null), reason: 'the new goal is the original one');
+    expect((more.weight, more.reps, more.offBase), (10, 6, false), reason: 'the base goal is what is edited');
     final added = await edited(() async {
       await tester.tap(find.text('Satz').last);
       await tester.pump();
     });
-    expect((added.sets, added.reps, added.state!.bridgeFrom), (3, 7, 5));
+    expect([added.repsPerSet, added.baseReps], [[7, 7, 5], [5, 5, 5]], reason: 'the new set starts at the base goal');
   });
 
   testWidgets('uneven weights of a machine: typed once, then plus goes to the next one', (tester) async {
@@ -357,7 +357,7 @@ void main() {
     await tester.pumpAndSettle();
     final row = find.widgetWithText(SwitchListTile, 'Wiederholungen automatisch steigern');
     expect(tester.widget<SwitchListTile>(row).value, isTrue);
-    expect(find.textContaining('bis 20'), findsOneWidget);
+    expect(find.textContaining('bis 20'), findsNothing, reason: 'no upper limit');
     await tester.tap(row);
     await tester.pump();
     expect(find.text('Aus: Das Ziel bleibt, wie du es einstellst.'), findsOneWidget);

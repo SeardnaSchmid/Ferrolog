@@ -1,5 +1,7 @@
 # 0.13 Erklärbare Progression
 
+> **Geändert:** Im Auto-Modus gibt es keine geschätzte Last und kein „Reserve offen“ mehr; das Blatt zeigt geschafftes Volumen und nächstes Ziel (`autoMathLabels`). Die Ursache „Reserve fehlt“ bei Plateaus entfällt. Siehe [auto-modus-volumen.md](auto-modus-volumen.md).
+
 Stand der Umsetzung von [FerroLog-0.13-Progression](todo-ideas/FerroLog-0.13-Progression.md). Branch `release/0.13` (von `release/0.12`, nutzt deren Override-Regeln, `rirEligible` und `previewReplan`), am Ende ein Merge.
 
 ## Phasen

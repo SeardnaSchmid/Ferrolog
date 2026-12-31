@@ -1,6 +1,6 @@
 # Auto-Modus neu: Volumen als Grundlage
 
-Plan und Impact-Analyse vom 31.12.2026. Noch nichts umgesetzt. Löst danach die Regeln in [auto-modus.md](auto-modus.md) ab (Q3, Q4, Q6, Q7, Teile von Q14/Q15). Der feste Modus bleibt, wie er ist.
+Plan und Impact-Analyse vom 31.12.2026, umgesetzt (siehe [Phasen](#phasen)). Löst die Regeln in [auto-modus.md](auto-modus.md) ab (Q3, Q4, Q6, Q7, Teile von Q14/Q15). Der feste Modus bleibt, wie er ist.
 
 ## Regel
 
@@ -111,6 +111,11 @@ Entscheidung vom 31.12.2026: Das automatische Anpassen der Pausen fällt ganz we
 
 Idee für später: Startwert beim Anlegen einer Übung nach Wdh. (bis 5: 3 min, 6–12: 2 min, über 12: 1–1,5 min). Grobe Richtwerte, danach ändert sie nur der Nutzer.
 
+## Grenzen
+
+- **Zusatzgewicht bei Körpergewichtsübungen** (Klimmzüge mit +10 kg): Es zählt nur das Zusatzgewicht, nicht der Körper. Der nächste Schritt wirkt dadurch größer, als er ist, und braucht mehr Zwischenstufen.
+- **Neuer Satz während einer Zwischenstufe** startet beim Grundziel (7/7/5) und zieht danach nach.
+
 ## Risiken
 
 - **Grobe Sprünge:** Gleiches Volumen ist bei mehr Gewicht schwerer. Das erste Training nach Rudern 45 → 50 kg geht in der Simulation meist daneben (83–96 % in den Varianten mit gehaltenem Ziel). Regel 3 fängt das auf, verhindert es aber nicht.
@@ -123,10 +128,10 @@ Idee für später: Startwert beim Anlegen einer Übung nach Wdh. (bis 5: 3 min, 
 | Paket | Inhalt | Fertig, wenn | Stand |
 |---|---|---|---|
 | 0 | Intelligente Pausen entfernen (eigener PR) | keine Automatik mehr; alter Export lädt; Statistik und Pulsvergleich unverändert (Tests) | umgesetzt |
-| 1 | Rechenkern, Steigerung als gespeicherter Wert, `AutoState.base`, Migration, geteiltes Gewicht | neue Tests für jede Regel und jeden Sonderfall; alter Export lädt mit richtigem Grundziel; Bearbeiten/Löschen stellt den Plan zurück | offen |
-| 2 | Anzeige: Auswahl der Steigerung, „Nächstes Mal“, Rückblick, Editor, Reserve-Frage, Befunde, Texte de/en | Reserve-Frage überspringbar, kein Hinweis „Reserve fehlt“ mehr; Volumen als Begründung sichtbar | offen |
-| 3 | KI-Export, Demo-Daten, Doku | Demo zeigt beide Wege | offen |
-| 4 | Prüfung | alle Tests, Durchlauf mit dem Export vom 31.12.2026 und in der Demo | offen |
+| 1 | Rechenkern, Steigerung als gespeicherter Wert, `AutoState.base`, Migration, geteiltes Gewicht | neue Tests für jede Regel und jeden Sonderfall; alter Export lädt mit richtigem Grundziel; Bearbeiten/Löschen stellt den Plan zurück | umgesetzt |
+| 2 | Anzeige: Auswahl der Steigerung, „Nächstes Mal“, Rückblick, Editor, Reserve-Frage, Befunde, Texte de/en | Reserve-Frage überspringbar, kein Hinweis „Reserve fehlt“ mehr; Volumen als Begründung sichtbar | umgesetzt |
+| 3 | KI-Export, Demo-Daten, Doku | Demo zeigt beide Wege | umgesetzt |
+| 4 | Prüfung | alle Tests, Durchlauf mit dem Export vom 31.12.2026 und in der Demo | umgesetzt |
 
 Paket 0 kommt zuerst und allein. Pakete 1–3 gehören in **einen** PR: Mit Paket 1 allein stünden falsche Texte in der App.
 

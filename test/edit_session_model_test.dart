@@ -133,9 +133,6 @@ void main() {
     expect(store.planAsLeftBy(s), isTrue);
     final edited = s.copy();
     edited.exercises.first.reps.setAll(0, [5, 5, 5]);
-    final preview = store.previewReplan(edited, 'Kniebeuge')!;
-    expect(preview.target.weight, 102.5, reason: 'worked out on copies');
-    expect(squat().weight, 100, reason: 'nothing changed by the preview');
     expect(store.sessions.first.exercises.first.reps, [5, 5, 3]);
     await store.replaceSession(edited, replan: false);
     expect(squat().weight, 100);
@@ -154,16 +151,16 @@ void main() {
       l.reps.setAll(0, l.name == 'Kniebeuge' ? [5, 5, 5] : [5, 5, 3]);
     }
     await store.finishSession(s);
-    expect([for (final e in w.exercises) e.fails], [0, 1, 1]);
+    expect([for (final e in w.exercises) e.repsPerSet.last], [5, 4, 4]);
     squat().weight = 90; // by hand
     w.exercises[2].weight = 15;
     s.tags = ['Krank'];
     await store.updateSession(s, replan: true);
     final [a, b, c] = store.workouts.single.exercises;
     expect(a.weight, 90, reason: 'fixed, by hand');
-    expect((b.weight, b.fails), (50, 0), reason: 'the miss is excused');
+    expect((b.weight, b.repsPerSet.last), (50, 5), reason: 'the miss is excused');
     expect(s.exercises[1].progression, Progression.badDay);
-    expect((c.weight, c.fails), (15, 1), reason: 'auto, by hand');
+    expect((c.weight, c.repsPerSet.last), (15, 4), reason: 'auto, by hand');
     expect(circumstancesOf(['Koffein']), circumstancesOf([]));
   });
 

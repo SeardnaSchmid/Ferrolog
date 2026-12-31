@@ -221,7 +221,8 @@ class Exercise {
   /// without weight.
   bool timed;
 
-  /// Auto mode uses the last set’s reserve to decide whether to add weight or bridge with reps.
+  /// Auto mode: the goal grows by a few percent of the volume done, as more weight where the next one fits, else as
+  /// single reps ([_auto], docs/auto-modus-volumen.md).
   bool auto;
 
   /// The auto mode's memory; null in the fixed mode.
@@ -289,9 +290,9 @@ class Exercise {
     _dropEmptyRange();
   }
 
-  /// A range without room above any set (5–5) is a fixed target, rep bridge included.
+  /// A range without room above any set (5–5) is a fixed target; an auto goal grown to its top still has one.
   void _dropEmptyRange() {
-    if (maxReps case final top? when repsPerSet.every((r) => r >= top)) maxReps = null;
+    if (maxReps case final top? when baseReps.every((r) => r >= top)) maxReps = null;
   }
 
   /// A cardio exercise with a distance goal ([km]) or else a duration goal ([minutes]).
@@ -319,8 +320,9 @@ class Exercise {
   /// (e.g. the last set dropped back), so neither an increase nor a miss towards a deload.
   /// In [auto] mode see [_auto]; it returns what it did (null in the fixed mode).
   Progression? applyResult(ExerciseLog log,
-      {bool badDay = false, bool pain = false, double grid = 2.5, BarbellSetup? bar}) {
-    final why = decide(log, badDay: badDay, pain: pain, grid: grid, bar: bar);
+      {bool badDay = false, bool pain = false, double grid = 2.5, BarbellSetup? bar, double percent = defaultAutoPercent, double? bodyWeight}) {
+    final (why, _) =
+        decide(log, badDay: badDay, pain: pain, grid: grid, bar: bar, percent: percent, bodyWeight: bodyWeight);
     return auto ? why : null;
   }
 
@@ -329,9 +331,10 @@ class Exercise {
   /// fit the load step, [Progression.range], [Progression.miss], [Progression.deload], [Progression.lighter]
   /// and [Progression.fewer] as in the auto mode. Null for cardio. Only the planned sets count: sets added in the
   /// training are extra work, neither a miss nor a reason to go up. [bar]: the plates [grid] comes from, if it does.
-  Progression? decide(ExerciseLog log,
-      {bool badDay = false, bool pain = false, double grid = 2.5, BarbellSetup? bar}) {
-    if (cardio) return null; // cardio stays as planned
+  /// [percent] and [bodyWeight] are for the auto mode, which also returns what it reckoned with.
+  (Progression?, AutoMath?) decide(ExerciseLog log,
+      {bool badDay = false, bool pain = false, double grid = 2.5, BarbellSetup? bar, double percent = defaultAutoPercent, double? bodyWeight}) {
+    if (cardio) return (null, null); // cardio stays as planned
     _dropEmptyRange();
     final planned = weights;
     final lighter = [
@@ -340,32 +343,26 @@ class Exercise {
     ].isNotEmpty;
     // Skipped, removed or swapped sets hold the plan just like lighter sets do.
     if (lighter) {
-      return auto && log.backoff != null && !log.incomplete ? _comeback(log, badDay: badDay || pain) : Progression.lighter;
+      return (
+        auto && log.backoff != null && !log.incomplete ? _comeback(log, badDay: badDay || pain) : Progression.lighter,
+        null,
+      );
     }
-    if (log.reps.take(sets).whereType<int>().length < sets) return Progression.fewer;
+    if (log.reps.take(sets).whereType<int>().length < sets) return (Progression.fewer, null);
     final configuredStep = loads.isNotEmpty ? null : validLoadStep(loadStep) ?? validLoadStep(log.loadStep);
     final step = configuredStep ?? validLoadStep(grid) ?? 2.5;
-    var delta = 0.0;
-    Progression? done, why; // done: the auto mode's outcome, which also steers the weight below
-    final completed = log.reps.indexed.take(sets); // all done, see above
-    // Every set heavier than planned, at the original goal: the step the bridge led up to is taken.
-    bool heavierAt(int Function(int set) goal) => completed.every((entry) =>
-        log.weights[entry.$1] > planned[entry.$1] && entry.$2! >= goal(entry.$1));
-    if (switch (state) {
-      AutoState(:final bridgeFrom?) => heavierAt((i) => repsPerSet[i] - (reps - bridgeFrom)),
-      AutoState(:final topFrom?) => heavierAt((_) => topFrom),
-      _ => false,
-    }) {
-      endBridge();
+    if (auto) {
+      return _auto(log,
+          badDay: badDay, pain: pain, step: step, bar: configuredStep == null ? bar : null, percent: percent, bodyWeight: bodyWeight);
     }
+    var delta = 0.0;
+    final Progression why;
+    final completed = log.reps.indexed.take(sets); // all done, see above
     final plannedReps = repsPerSet;
     final succeeded = completed.every((entry) => entry.$2! >= plannedReps[entry.$1]);
     final top = maxReps;
     final reached = top == null ? succeeded : completed.every((entry) => entry.$2! >= top);
-    if (auto) {
-      (delta, done) = _auto(log, reached, succeeded: succeeded, badDay: badDay, pain: pain, grid: step);
-      if (done == Progression.pain || (!reached && done != Progression.deload)) return done;
-    } else if (reached) {
+    if (reached) {
       if (up && (configuredStep == null || fitsLoadStep(increment, step))) delta = increment;
       if (loads.isNotEmpty && log.weights.take(sets).every((w) => nextUp(w, step) == w)) delta = 0; // the last weight
       why = delta > 0 ? Progression.up : loads.isNotEmpty ? Progression.limit : up && increment > 0 ? Progression.stepTooLarge : Progression.limit;
@@ -381,13 +378,10 @@ class Exercise {
       why = Progression.miss;
     }
     double nextWeight(double kg) {
-      if (loads.isNotEmpty && (delta != 0 || done == Progression.deload)) {
+      if (loads.isNotEmpty && delta != 0) {
         if (delta > 0) return nextUp(kg, step);
         if (kg <= 0) return kg == 0 ? kg : nextLoad(kg, loads, -1) ?? kg;
-        return done == Progression.deload ? deloadTo(kg, step, loads: loads) : lighterLoad(kg, kg + delta, loads);
-      }
-      if (done == Progression.deload) {
-        return kg < 0 ? (kg - step >= minWeight ? kg - step : kg) : deloadTo(kg, step, bar: configuredStep == null ? bar : null);
+        return lighterLoad(kg, kg + delta, loads);
       }
       if (configuredStep != null && delta != 0) {
         if (kg > 0 && kg + delta <= 0) return kg;
@@ -395,17 +389,16 @@ class Exercise {
       }
       return _next(kg, delta);
     }
-    final useLifted = !auto || reached;
-    if (setWeights != null) {
-      // Keep the per-set shape; take what was lifted.
-      final base = useLifted ? log.weights.take(sets) : setWeights!;
-      setWeights = [for (final w in base) nextWeight(w)];
-      weight = setWeights!.reduce(max);
-    } else {
-      final lifted = completed.map((entry) => log.weights[entry.$1]).reduce(max);
-      weight = nextWeight(useLifted ? lifted : weight);
-    }
-    return done ?? why;
+    _takeWeights([for (final w in _shaped(log.weights.take(sets).toList())) nextWeight(w)]);
+    return (why, null);
+  }
+
+  /// [lifted] in the plan's shape: per set where it has set weights, else the heaviest for all.
+  List<double> _shaped(List<double> lifted) => setWeights != null ? lifted : List.filled(sets, lifted.reduce(max));
+
+  void _takeWeights(List<double> all) {
+    weight = all.reduce(max);
+    if (setWeights != null) setWeights = all;
   }
 
   /// A lighter training after a break doesn't move the plan, but one that misses its goal counts, and the [autoFails]th
@@ -415,163 +408,141 @@ class Exercise {
       fails = 0;
     } else if (!badDay && ++fails >= autoFails) {
       fails = 0;
-      endBridge();
+      toBaseGoal();
       setPlanWeights({for (var i = 0; i < sets; i++) i: log.weights[i]});
       return Progression.deload;
     }
     return Progression.lighter;
   }
 
-  /// Advance one available step, using the last set’s reported reserve.
-  (double, Progression) _auto(ExerciseLog log, bool reached,
-      {required bool succeeded, required bool badDay, required bool pain, required double grid}) {
+  /// The auto mode (docs/auto-modus-volumen.md): the volume done, [percent] more, is the next goal.
+  ///
+  /// Every set made: one weight step up when that weight at the base goal ([baseReps]) is within it, back at the base
+  /// goal; else single reps more at the same weight. A range goes up in weight once every set is at its top, and then
+  /// always. The reserve after the last set counts as reps done; no answer, or none left, changes nothing.
+  /// A set missed: the goal follows what was done, never above the old one; below two thirds of the base goal one
+  /// weight step down. A bad day holds it (twice in a row at most), pain always does.
+  (Progression, AutoMath?) _auto(ExerciseLog log,
+      {required bool badDay, required bool pain, required double step, BarbellSetup? bar, required double percent, double? bodyWeight}) {
+    if (pain) return (Progression.pain, null);
     final a = state ??= AutoState();
-    if (pain) return (0, Progression.pain);
-    if (!reached && succeeded) {
-      fails = a.excused = 0;
-      return (0, Progression.range);
+    final lifted = log.weights.take(sets).toList(), planned = weights;
+    final done = [for (final r in log.reps.take(sets)) r!];
+    // Every set heavier than planned, at the base goal: the step the extra reps led up to is taken.
+    if (done.indexed.every((r) => lifted[r.$1] > planned[r.$1] && r.$2 >= baseReps[r.$1])) toBaseGoal();
+    final targets = repsPerSet, base = baseReps, top = maxReps;
+    final made = done.indexed.every((r) => r.$2 >= targets[r.$1]);
+    if (!made && badDay && a.excused < 2) {
+      a.excused++;
+      return (Progression.badDay, null);
     }
-    if (!reached) {
-      if (badDay && a.excused < 2) {
-        a.excused++;
-        return (0, Progression.badDay);
-      }
-      a.excused = 0;
-      if (++fails >= autoFails) {
-        fails = 0;
-        endBridge();
-        return (0, Progression.deload);
-      }
-      if (fails == 2 && a.bridgeFrom != null) {
-        endBridge();
-        return (0, Progression.reset);
-      }
-      return (0, Progression.miss);
-    }
-
     fails = a.excused = 0;
-    if (noWeight) return (0, _autoBodyweight(log));
-    if (timed) return _autoTimed(log, grid);
 
-    if (log.assisted) {
-      // Assistance does not tell us the total load on the exercise, but nothing left in reserve means no less help yet.
-      if (log.rir == 0) return (0, Progression.limit);
-      return log.weights.take(sets).every((w) => nextUp(w, grid) <= 0 && nextUp(w, grid) > w) ? (grid, Progression.up) : (0, Progression.limit);
+    // What a set moves: its weight, with help the body weight less the help. Without weight, or with help and no
+    // body weight known, only the reps count.
+    final from = made ? _shaped(lifted) : planned;
+    final help = [...lifted, ...planned].any((w) => w < 0);
+    final body = help && bodyWeight != null && [...lifted, ...planned].every((w) => bodyWeight + w > 0) ? bodyWeight : null;
+    final byReps = from.every((w) => w == 0) || (help && body == null);
+    double load(double kg) => byReps ? 1 : max(0, kg + (body ?? 0));
+    double volume(List<double> kg, List<int> reps) => [for (final (i, r) in reps.indexed) load(kg[i]) * r].fold(0, (x, y) => x + y);
+    final unit = timed ? timedGoalStep : 1;
+    final loadsNow = [for (final w in from) load(w)];
+    AutoMath math(double volume, int reserve, double goal) => (
+          percent: percent,
+          bodyWeight: body,
+          volume: volume,
+          reserve: reserve,
+          goal: goal,
+          unit: timed ? VolumeUnit.seconds : byReps ? VolumeUnit.reps : VolumeUnit.kg,
+        );
+
+    if (!made) {
+      final before = volume(planned, targets), did = volume(lifted, done);
+      final goal = min(before, did * (1 + percent / 100));
+      final m = math(did, 0, goal);
+      if (goal < volume(planned, base) * 2 / 3 - 1e-6) {
+        final lighter = [for (final w in planned) _stepDown(w, step, bar)];
+        if (!listEquals(lighter, planned)) {
+          toBaseGoal();
+          _takeWeights(lighter);
+          return (Progression.weightDown, m);
+        }
+      }
+      final goals = _spread(loadsNow, base, goal, unit, null);
+      if (volume(planned, goals) >= before - 1e-6) return (Progression.miss, m);
+      setGoal(goals);
+      return (Progression.goalDown, m);
     }
 
-    final reserve = log.rir;
-    if (reserve == null) return (0, Progression.reserveNeeded);
-    final base = a.bridgeFrom ?? reps;
-    final targets = repsPerSet;
-    final top = maxReps;
-    final extra = top == null ? reps - base : top - (a.topFrom ?? top);
-    bool carries({int slack = 0}) {
-      final estimates = supportedLoads(log, reserve, slack: slack);
-      return estimates.indexed.every((entry) {
-        final (i, estimate) = entry;
-        final kg = log.weights[i];
-        final next = nextUp(kg, grid);
-        return kg > 0 && next > kg && next <= min(1000, estimate + 1e-8);
-      });
+    // The answer belongs to the last set done; an extra set lighter than the planned ones says nothing about them.
+    final last = log.reps.lastIndexWhere((r) => r != null);
+    final reserve = !timed && log.weights[last] >= lifted.last ? log.rir ?? 0 : 0;
+    final did = volume(lifted, done) + reserve * load(lifted.last);
+    final goal = did * (1 + percent / 100);
+    final m = math(did, reserve, goal);
+    final next = [for (final w in from) w < 0 ? min(0.0, nextUp(w, step)) : w > 0 ? nextUp(w, step) : w];
+    final canRaise = from.any((w) => w != 0) && from.indexed.every((w) => w.$2 == 0 || (next[w.$1] > w.$2 + 1e-9 && next[w.$1] <= 1000));
+    final atTop = top != null && done.every((r) => r >= top);
+    final fits = top != null
+        ? atTop
+        : help && body == null
+            // The weight moved is unknown: always one stage of extra reps in between.
+            ? done.fold(0, (x, y) => x + y) + reserve >= base.fold(0, (x, y) => x + y) + unit
+            : volume(next, base) <= goal + 1e-6;
+    if (canRaise && fits) {
+      toBaseGoal();
+      _takeWeights(next);
+      return (Progression.up, m);
     }
-
-    // With nothing in reserve only the reps done count ([supportedLoads]), and must carry a rep more than needed: right
-    // at the limit every second try would miss. A range taken to its limit gets the next
-    // weight even when it starts a little below the range: light weights with coarse steps would never move.
-    if (carries(slack: reserve == 0 ? -1 : 0) || (top != null && reserve > 0 && extra >= maxBridgeReps && carries(slack: rangeSlackReps))) {
-      endBridge();
-      return (grid, Progression.up);
-    }
-    if (reserve == 0) return (0, Progression.limit);
-    if (extra >= maxBridgeReps || targets.any((target) => (top ?? target) >= 50)) {
-      final last = log.weights.take(sets).any((w) => nextUp(w, grid) == w); // of the machine's weights
-      return (0, last ? Progression.limit : Progression.stepTooLarge);
-    }
-    if (!log.weights.take(sets).every((w) => w > 0)) return (0, Progression.limit);
-    if (reserve == 1 &&
-        targets.indexed.any((set) => !_coveredByReserve(log, set.$1) && log.reps[set.$1]! <= (top ?? set.$2))) {
-      return (0, Progression.limit);
-    }
-    if (top != null) {
-      a.topFrom ??= top;
-      maxReps = top + 1;
-      return (0, Progression.bridge);
-    }
-    a.bridgeFrom = base;
-    reps++;
-    if (setReps case final perSet?) setReps = [for (final target in perSet) target + 1];
-    return (0, Progression.bridge);
+    _takeWeights(from);
+    if (atTop) return (from.every((w) => w == 0) ? Progression.addWeight : Progression.limit, m);
+    setGoal(_spread(loadsNow, base, goal, unit, top));
+    return (Progression.moreReps, m);
   }
 
-  /// Without weight only the goal can grow: a rep more per set (seconds for holding times) with something in reserve.
-  /// A range's top is the limit, else [maxBodyweightReps] or [maxBodyweightSeconds]; there added weight is
-  /// suggested, never planned: not everyone has a belt. With weight added on the day the plan takes that weight.
-  Progression _autoBodyweight(ExerciseLog log) {
-    if (log.weights.take(sets).any((w) => w != 0)) return Progression.limit;
-    if (!timed) {
-      if (log.rir == null) return Progression.reserveNeeded;
-      if (log.rir == 0) return Progression.limit;
+  /// The reps per set that make [goal] with [load] per set: from [base] up, the next rep ([unit] seconds) for the set
+  /// with the least above its base, the first of them; [top] is a range's end. Below it, reps come off the last sets first, as
+  /// long as the goal still stands; a set keeps at least one.
+  static List<int> _spread(List<double> load, List<int> base, double goal, int unit, int? top) {
+    final reps = List.of(base);
+    double sum() => [for (final (i, r) in reps.indexed) load[i] * r].fold(0, (x, y) => x + y);
+    if (sum() < goal - 1e-6) {
+      while (sum() < goal - 1e-6) {
+        int? pick;
+        for (var i = 0; i < reps.length; i++) {
+          if (load[i] <= 0 || (top != null && reps[i] >= top)) continue;
+          if (pick == null || reps[i] - base[i] < reps[pick] - base[pick]) pick = i;
+        }
+        if (pick == null) break;
+        reps[pick] = top == null ? reps[pick] + unit : min(top, reps[pick] + unit);
+      }
+      return reps;
     }
-    if (maxReps != null || repsPerSet.reduce(max) >= (timed ? maxBodyweightSeconds : maxBodyweightReps)) {
-      return Progression.addWeight;
+    while (true) {
+      int? pick;
+      for (var i = 0; i < reps.length; i++) {
+        if (load[i] <= 0 || reps[i] <= unit) continue;
+        if (pick == null || reps[i] - base[i] >= reps[pick] - base[pick]) pick = i;
+      }
+      if (pick == null || sum() - load[pick] * unit < goal - 1e-6) return reps;
+      reps[pick] -= unit;
     }
-    // The goal itself moves, there is nothing to go back to as after a bridge.
-    state?.bridgeFrom = null;
-    final add = timed ? timedBridgeSeconds : 1;
-    reps += add;
-    if (setReps case final perSet?) setReps = [for (final target in perSet) target + add];
-    return Progression.moreReps;
   }
 
   /// [kg] one step up: by [step], or the next of the machine's weights ([loads]), [kg] itself after the last.
   double nextUp(double kg, double step) => loads.isEmpty ? kg + step : nextLoad(kg, loads, 1) ?? kg;
 
-  /// The report belongs to the last set done, an extra one included. It also covers sets no harder than that one
-  /// (same or less weight and target); a heavier set counts with no reserve, so only its own extra reps can carry the
-  /// shared step (a heavy triple is not raised on the reserve of a light set of eight after it).
-  bool _coveredByReserve(ExerciseLog log, int i) {
-    final targets = repsPerSet, last = log.reps.lastIndexWhere((r) => r != null);
-    final lastTarget = last < targets.length ? targets[last] : log.targets[last];
-    return log.weights[i] <= log.weights[last] && targets[i] <= lastTarget;
-  }
-
-  /// The auto mode's estimate, per set: the load each recorded result supports for the goal the next weight must
-  /// carry (a range starts again at its bottom, a bridge at its original reps), kg × (30 + reps + reserve) /
-  /// (30 + goal), the reserve only where it covers the set. Every set done; strength with a load. [slack]: for a goal
-  /// this many reps lower.
-  List<double> supportedLoads(ExerciseLog log, int reserve, {int slack = 0}) {
-    final extra = reps - (state?.bridgeFrom ?? reps);
-    return [
-      for (final (i, target) in repsPerSet.indexed)
-        log.weights[i] * (30 + log.reps[i]! + (_coveredByReserve(log, i) ? reserve : 0)) / (30 + max(1, target - extra - slack)),
-    ];
-  }
-
-  /// Holding times: seconds don't fit the rep formula, so the time held over the original goal pays for the
-  /// step (40 s instead of 30 s carry about a third more). A step of up to 2.5 % needs no extra time. If
-  /// the step needs more, the goal grows by [timedBridgeSeconds] up to half the original goal; a range
-  /// of seconds keeps its bounds.
-  (double, Progression) _autoTimed(ExerciseLog log, double grid) {
-    final a = state!;
-    final base = a.bridgeFrom ?? reps;
-    final extra = reps - base;
-    final targets = repsPerSet;
-    final canRaise = targets.indexed.every((entry) {
-      final (i, target) = entry;
-      final kg = log.weights[i];
-      final held = log.reps[i]! / (target - extra) - 1;
-      final step = nextUp(kg, grid) - kg;
-      return kg > 0 && step > 0 && step <= kg * max(.025, held) + 1e-8;
-    });
-    if (canRaise) {
-      endBridge();
-      return (grid, Progression.up);
+  /// [kg] one step down: the next of [loads], what [bar] can load, or by [step]; help (negative) grows. [kg] itself
+  /// where nothing is left: a weighted exercise never turns into one without weight.
+  double _stepDown(double kg, double step, BarbellSetup? bar) {
+    if (kg == 0) return kg;
+    if (loads.isNotEmpty) return nextLoad(kg, loads, -1) ?? kg;
+    if (kg < 0) return kg - step >= minWeight ? kg - step : kg;
+    if (bar != null && shown(kg) > bar.bar) {
+      return toKg(loadableTotals(bar, shown(kg)).where((t) => t < shown(kg) - 1e-3).reduce(max));
     }
-    if (maxReps != null || (extra + timedBridgeSeconds) * 2 > base) return (0, Progression.stepTooLarge);
-    a.bridgeFrom = base;
-    reps += timedBridgeSeconds;
-    if (setReps case final perSet?) setReps = [for (final target in perSet) target + timedBridgeSeconds];
-    return (0, Progression.bridge);
+    return kg - step > 1e-9 ? kg - step : kg;
   }
 
   /// What changing [o] during a training carries over to this exercise in every workout: how the weight
@@ -590,31 +561,28 @@ class Exercise {
     restSeconds = o.restSeconds;
     failRestSeconds = o.failRestSeconds;
     restPulse = o.restPulse;
-    if (!auto) endBridge();
+    if (!auto) toBaseGoal();
   }
 
   /// A weight corrected during a training: the sets by index take it; when all end up the same, one weight.
-  /// Raised by hand, it ends a rep bridge ([raisedFrom]).
+  /// Changed by hand, the goal starts over where it no longer fits ([goalEndsFrom]).
   void setPlanWeights(Map<int, double> bySet) {
     if (cardio || bySet.isEmpty) return;
     final before = weights;
     final all = [for (var i = 0; i < sets; i++) bySet[i] ?? setWeights?[min(i, setWeights!.length - 1)] ?? weight];
     weight = all.reduce(max);
     setWeights = all.toSet().length == 1 ? null : all;
-    if (raisedFrom(before)) endBridge();
+    if (goalEndsFrom(before)) toBaseGoal();
   }
 
-  /// Whether [o] asks for the same sets: kind, mode, sets, reps and range, a bridge of the auto mode aside.
-  bool sameScheme(Exercise o) {
-    List<int> base(Exercise e) => [for (final r in e.repsPerSet) r - (e.reps - (e.state?.bridgeFrom ?? e.reps))];
-    int? top(Exercise e) => e.maxReps == null ? null : e.state?.topFrom ?? e.maxReps;
-    return cardio == o.cardio && timed == o.timed && auto == o.auto && sets == o.sets && top(this) == top(o) &&
-        listEquals(base(this), base(o));
-  }
+  /// Whether [o] asks for the same sets: kind, mode, sets, base goal and range, whatever the auto mode's goal is now.
+  bool sameScheme(Exercise o) =>
+      cardio == o.cardio && timed == o.timed && auto == o.auto && sets == o.sets && maxReps == o.maxReps &&
+      listEquals(baseReps, o.baseReps);
 
   /// Takes the weights and misses of [o], the same exercise in another workout ([shared]). With [goal] (the same
-  /// scheme) its reps and the auto mode's memory too, so a bridge goes on in either; else a bridge ends with the
-  /// weight it was for. Weights that agree set by set stay as they are, however many sets each has.
+  /// scheme) its reps and the auto mode's memory too, so the goal goes on in either; else the goal starts over with
+  /// the weight it was for. Weights that agree set by set stay as they are, however many sets each has.
   void takeLoad(Exercise o, {required bool goal}) {
     final mine = weights, theirs = o.weights;
     final changed = [for (var i = 0; i < min(sets, o.sets); i++) mine[i] != theirs[i]].contains(true);
@@ -625,7 +593,7 @@ class Exercise {
       maxReps = o.maxReps;
       state = o.state == null ? null : AutoState.fromJson(o.state!.toJson());
     } else if (changed) {
-      endBridge();
+      toBaseGoal();
     }
     if (!changed) return;
     final all = [for (var i = 0; i < sets; i++) theirs[min(i, theirs.length - 1)]];
@@ -633,25 +601,36 @@ class Exercise {
     setWeights = all.toSet().length == 1 ? null : all;
   }
 
-  /// Whether the weights went up from [before] (as many sets, none lighter): the step a rep bridge led up to is taken.
-  bool raisedFrom(List<double> before) {
-    final now = weights;
-    return now.length == before.length &&
-        now.indexed.every((w) => w.$2 >= before[w.$1]) &&
-        now.indexed.any((w) => w.$2 > before[w.$1]);
+  /// Whether the auto mode's goal ends with the weights changed by hand from [before], see [goalEnds].
+  bool goalEndsFrom(List<double> before) => goalEnds(before: before, now: weights, goal: repsPerSet, base: baseReps);
+
+  /// The base goal per set: what the user set, before the auto mode's extra or fewer reps ([AutoState.base]).
+  List<int> get baseReps => switch (auto ? state?.base : null) {
+        // Sets added or taken off since: the last one's goal counts for more of them.
+        final b? when b.isNotEmpty => [for (var i = 0; i < sets; i++) b[min(i, b.length - 1)]],
+        _ => repsPerSet,
+      };
+
+  /// Whether the auto mode's goal differs from the base goal now.
+  bool get offBase => !listEquals(repsPerSet, baseReps);
+
+  /// The reps per set as planned, without touching the base goal ([setGoal]).
+  void setPlanReps(List<int> goal) {
+    reps = goal.first;
+    setReps = goal.toSet().length == 1 ? null : List.of(goal);
   }
 
-  /// Back to the reps, or the range's top, from before a bridge.
-  void endBridge() {
-    final a = state;
-    if (a?.bridgeFrom case final base?) {
-      final add = reps - base;
-      reps = base;
-      if (setReps case final r?) setReps = [for (final x in r) x - add];
-    }
-    a?.bridgeFrom = null;
-    if (a?.topFrom case final from? when maxReps != null && maxReps! > from) maxReps = from;
-    a?.topFrom = null;
+  /// [goal] per set for the auto mode, the base goal kept.
+  void setGoal(List<int> goal) {
+    final base = List.of(baseReps);
+    setPlanReps(goal);
+    (state ??= AutoState()).base = listEquals(goal, base) ? null : base;
+  }
+
+  /// Back to the base goal.
+  void toBaseGoal() {
+    if (state?.base case final b? when b.isNotEmpty) setPlanReps([for (var i = 0; i < sets; i++) b[min(i, b.length - 1)]]);
+    state?.base = null;
   }
 
   /// [w] moved by [delta]: added weight never drops below none, assistance (negative) moves freely, so
@@ -743,7 +722,16 @@ String? cleanCue(String? text) {
 
 /// What the progression of one exercise goes by, resolved as finishing does, see [Store.progressionInputs].
 /// [bar]: the plates the step comes from ([LoadSource.plates]), else null.
-typedef ProgressionInputs = ({bool badDay, bool pain, double step, LoadSource source, BarbellSetup? bar});
+/// [percent] and [bodyWeight]: for the auto mode, as recorded when the training was decided already.
+typedef ProgressionInputs = ({
+  bool badDay,
+  bool pain,
+  double step,
+  LoadSource source,
+  BarbellSetup? bar,
+  double percent,
+  double? bodyWeight,
+});
 
 /// A worked-out preview: the plan entry as it stands, a copy of it as finishing would leave it, the decision that
 /// finishing would record, and the (scenario) log it went by. See [Store.previewProgression].
@@ -757,6 +745,7 @@ PlanDecision? decideExercise(Exercise e, ExerciseLog log, ProgressionInputs inpu
   final before = planTargetOf(e);
   final set = e.loads.isNotEmpty ? null : validLoadStep(e.loadStep) ?? validLoadStep(log.loadStep);
   final Progression? why;
+  AutoMath? math;
   if (log.planWeights case final staged? when staged.length == e.sets) {
     // Changed on purpose: that change, once, and no step on top of it this time.
     e.setPlanWeights({for (final (i, kg) in staged.indexed) i: kg});
@@ -764,7 +753,13 @@ PlanDecision? decideExercise(Exercise e, ExerciseLog log, ProgressionInputs inpu
   } else if (log.weightOverride) {
     why = Progression.override; // today only: the plan stays as it was
   } else {
-    why = e.decide(log, badDay: inputs.badDay, pain: inputs.pain, grid: inputs.step, bar: inputs.bar);
+    (why, math) = e.decide(log,
+        badDay: inputs.badDay,
+        pain: inputs.pain,
+        grid: inputs.step,
+        bar: inputs.bar,
+        percent: inputs.percent,
+        bodyWeight: inputs.bodyWeight);
   }
   return PlanDecision(
     before: before,
@@ -773,6 +768,7 @@ PlanDecision? decideExercise(Exercise e, ExerciseLog log, ProgressionInputs inpu
     step: set ?? validLoadStep(inputs.step) ?? 2.5,
     stepSource: set != null ? LoadSource.set : inputs.source,
     outcome: why,
+    auto: math,
   );
 }
 
@@ -781,38 +777,74 @@ class AutoState {
   /// Misses in a row excused as a bad day; at most 2.
   int excused;
 
-  /// The original target before a rep bridge.
-  int? bridgeFrom;
+  /// The base goal per set while the current one differs from it; null when they're the same.
+  List<int>? base;
 
-  /// The top of a rep range before a bridge took it further.
-  int? topFrom;
-
-  AutoState({this.excused = 0, this.bridgeFrom, this.topFrom});
+  AutoState({this.excused = 0, this.base});
 
   Map<String, dynamic> toJson() => {
         if (excused > 0) 'excused': excused,
-        'bridgeFrom': ?bridgeFrom,
-        'topFrom': ?topFrom,
+        'base': ?base,
       };
 
   factory AutoState.fromJson(Map<String, dynamic> j) => AutoState(
         excused: j['excused'] ?? 0,
-        bridgeFrom: j['bridgeFrom'],
-        topFrom: j['topFrom'],
+        base: j['base'] == null ? null : List<int>.from(j['base']),
       );
 }
 
+/// What [AutoMath.volume] counts: weight × reps, or only the reps or seconds.
+enum VolumeUnit { kg, reps, seconds }
+
+/// What the auto mode reckoned with, kept on the decision so redoing it gives the same: the [volume] done with the
+/// [reserve] counted as reps, [percent] more ([goal]; after a miss never above the old goal), and with help the
+/// [bodyWeight] it went by (null when unknown). For a hold with weight the volume is weight × seconds.
+typedef AutoMath = ({double percent, double? bodyWeight, double volume, int reserve, double goal, VolumeUnit unit});
+
+Map<String, dynamic> autoMathToJson(AutoMath m) => {
+      'percent': m.percent,
+      'bodyWeight': ?m.bodyWeight,
+      'volume': m.volume,
+      if (m.reserve > 0) 'reserve': m.reserve,
+      'goal': m.goal,
+      'unit': m.unit.name,
+    };
+
+AutoMath? autoMathFromJson(Object? j) => j is Map
+    ? (
+        percent: (j['percent'] as num).toDouble(),
+        bodyWeight: (j['bodyWeight'] as num?)?.toDouble(),
+        volume: (j['volume'] as num).toDouble(),
+        reserve: j['reserve'] as int? ?? 0,
+        goal: (j['goal'] as num).toDouble(),
+        unit: VolumeUnit.values.asNameMap()[j['unit']] ?? VolumeUnit.kg,
+      )
+    : null;
+
+/// How much the auto mode's goal grows per training, in percent of the volume done: careful, standard, brisk.
+const autoPercents = [1.0, 2.5, 5.0];
+const defaultAutoPercent = 2.5;
+
+/// Lighter trainings after a break in a row that miss their goal until their weight is the plan.
 const autoFails = 3;
-const maxBridgeReps = 3;
 
-/// How far below its bottom a range may start with the next weight once its top was raised by [maxBridgeReps].
-const rangeSlackReps = 1;
+/// Whether an auto mode's [goal] ends with its weights changed by hand: raised (as many sets, none lighter) it's the step
+/// the extra reps led up to; a goal below the [base] was for the old weight either way.
+bool goalEnds({required List<double> before, required List<double> now, required List<int> goal, required List<int> base}) {
+  final sets = min(before.length, now.length);
+  if (listEquals(now.sublist(0, sets), before.sublist(0, sets))) return false;
+  var above = 0;
+  for (var i = 0; i < min(goal.length, base.length); i++) {
+    above += goal[i] - base[i];
+  }
+  return above < 0 || (now.length == before.length && now.indexed.every((w) => w.$2 >= before[w.$1]));
+}
 
-/// How much a holding time's bridge adds per step, in seconds.
-const timedBridgeSeconds = 5;
+/// The auto mode's goal for holding times grows by this many seconds in one set.
+const timedGoalStep = 5;
 
-/// Up to where the auto mode raises an exercise without weight and without a range.
-const maxBodyweightReps = 20, maxBodyweightSeconds = 120;
+/// From here on more reps or seconds without weight hardly make an exercise harder: a hint, no limit.
+const weightHintReps = 20, weightHintSeconds = 120;
 
 double? validLoadStep(double? kg) => kg != null && kg.isFinite && kg > 0 && kg <= 1000 ? kg : null;
 
@@ -853,37 +885,33 @@ enum Progression {
   up, up2, half, limit, bridge, range, miss, reset, badDay, pain, deload, lighter, fewer, reserveNeeded, stepTooLarge,
 
   /// The weight was changed for today only ([ExerciseLog.weightOverride]): the plan stays as it was, misses,
-  /// fails and rep bridges included.
+  /// fails and the auto mode's goal included.
   override,
 
   /// The plan was changed on purpose in the training ([ExerciseLog.planWeights]): that change instead of a step.
   planEdited,
 
-  /// Without weight: the goal went up by a rep per set, or by seconds.
+  /// The auto mode's goal went up by reps or seconds, the weight stays.
   moreReps,
 
-  /// Without weight, at the top: the plan holds, added weight would be next.
+  /// Without weight, at the top of its range: the plan holds, added weight would be next.
   addWeight,
+
+  /// The auto mode's goal followed a miss: fewer reps at the same weight.
+  goalDown,
+
+  /// Far below the goal in the auto mode: one weight step down, back at the base goal.
+  weightDown,
 }
 
-/// "Rep bridge: goal 7, original goal 5 reps", in seconds for a holding time.
-String bridgeLabel(int target, int base, {bool timed = false}) =>
-    timed ? tr.progBridgeSeconds(target, base) : tr.progBridgeTarget(target, base);
-
-/// For the recap, after next time's weight: "↑ 102,5 kg · viel Reserve". [e] is the plan after the training,
-/// for a bridge's reps.
-String progressionLabel(Progression p, [Exercise? e, PlanTarget? after]) => switch (p) {
+/// For the recap, after next time's weight: "↑ 102,5 kg · Ziel erreicht". [before] and [after]: the plan around the
+/// decision, for the reps it moved; [timed]: they are seconds.
+String progressionLabel(Progression p, {PlanTarget? before, PlanTarget? after, bool timed = false}) => switch (p) {
       Progression.up => tr.progUp,
       Progression.up2 => tr.progUp2,
       Progression.half => tr.progHalf,
       Progression.limit => tr.progLimit,
-      Progression.bridge => switch (after?.bridgeFrom ?? e?.state?.bridgeFrom) {
-          final base? => bridgeLabel(after?.reps ?? e!.reps, base, timed: e?.timed ?? false),
-          null => switch (after?.maxReps ?? e?.maxReps) {
-              final top? => tr.progBridgeRange(top),
-              null => tr.progBridge,
-            },
-        },
+      Progression.bridge => tr.progBridge,
       Progression.reserveNeeded => tr.progReserveNeeded,
       Progression.stepTooLarge => tr.progStepTooLarge,
       Progression.range => tr.progRange,
@@ -896,9 +924,20 @@ String progressionLabel(Progression p, [Exercise? e, PlanTarget? after]) => swit
       Progression.fewer => tr.progFewer,
       Progression.override => tr.progOverride,
       Progression.planEdited => tr.progPlanEdited,
-      Progression.moreReps => tr.progMoreReps,
+      Progression.moreReps => before != null && after != null && _crossesHint(before, after, timed: timed)
+          ? tr.progMoreRepsHint
+          : tr.progMoreReps,
+      Progression.goalDown => tr.progGoalDown,
+      Progression.weightDown => tr.progWeightDown,
       Progression.addWeight => tr.progAddWeight,
     };
+
+/// Whether a goal without weight just got so long that added weight is worth a hint, shown this once.
+bool _crossesHint(PlanTarget before, PlanTarget after, {required bool timed}) {
+  final from = timed ? weightHintSeconds : weightHintReps;
+  int longest(PlanTarget t) => (t.setReps ?? [t.reps]).reduce(max);
+  return after.weight == 0 && longest(before) < from && longest(after) >= from;
+}
 
 /// Tags after a training that excuse a miss in the auto mode (twice in a row at most). The mood doesn't:
 /// it comes after the training, and a miss makes it bad.
@@ -1310,8 +1349,8 @@ String tagLabel(String tag) => switch (tag) {
 typedef PlanState = ({double weight, List<double>? setWeights, int fails, Map<String, dynamic>? auto});
 
 /// What the plan asks of an exercise: sets, weight and reps, per set when they differ ([setWeights],
-/// [setReps]), the top of a rep range, the misses in a row and, in the auto mode, the reps a bridge started
-/// from. Taken from the plan before and right after a training's progression, see [PlanDecision].
+/// [setReps]), the top of a rep range, the misses in a row and, in the auto mode, the base goal per set
+/// while the current one differs from it. Taken from the plan before and right after a training's progression, see [PlanDecision].
 typedef PlanTarget = ({
   int sets,
   double weight,
@@ -1320,7 +1359,7 @@ typedef PlanTarget = ({
   List<int>? setReps,
   int? maxReps,
   int fails,
-  int? bridgeFrom,
+  List<int>? base,
 });
 
 PlanTarget planTargetOf(Exercise e) => (
@@ -1331,7 +1370,7 @@ PlanTarget planTargetOf(Exercise e) => (
       setReps: e.setReps == null ? null : List.unmodifiable(e.setReps!),
       maxReps: e.maxReps,
       fails: e.fails,
-      bridgeFrom: e.auto ? e.state?.bridgeFrom : null,
+      base: e.offBase ? List.unmodifiable(e.baseReps) : null,
     );
 
 Map<String, dynamic> planTargetToJson(PlanTarget t) => {
@@ -1342,7 +1381,7 @@ Map<String, dynamic> planTargetToJson(PlanTarget t) => {
       'setReps': ?t.setReps,
       'maxReps': ?t.maxReps,
       'fails': t.fails,
-      'bridgeFrom': ?t.bridgeFrom,
+      'base': ?t.base,
     };
 
 PlanTarget planTargetFromJson(Map j) => (
@@ -1353,7 +1392,7 @@ PlanTarget planTargetFromJson(Map j) => (
       setReps: j['setReps'] == null ? null : List<int>.from(j['setReps']),
       maxReps: j['maxReps'] as int?,
       fails: j['fails'] as int? ?? 0,
-      bridgeFrom: j['bridgeFrom'] as int?,
+      base: j['base'] == null ? null : List<int>.from(j['base']),
     );
 
 /// What FerroLog decided for an exercise when a training was finished, recorded at that moment (and again
@@ -1366,7 +1405,11 @@ class PlanDecision {
   final LoadSource stepSource;
   final Progression? outcome;
 
-  const PlanDecision({required this.before, required this.after, required this.step, required this.stepSource, this.outcome});
+  /// What the auto mode reckoned with; null in the fixed mode, where it held for another reason, and before 0.20.
+  final AutoMath? auto;
+
+  const PlanDecision(
+      {required this.before, required this.after, required this.step, required this.stepSource, this.outcome, this.auto});
 
   Map<String, dynamic> toJson() => {
         'before': planTargetToJson(before),
@@ -1374,6 +1417,7 @@ class PlanDecision {
         'loadStepSource': stepSource.name,
         'outcome': ?outcome?.name,
         'after': planTargetToJson(after),
+        if (auto case final m?) 'auto': autoMathToJson(m),
       };
 
   static PlanDecision? fromJson(Object? j) => j is Map
@@ -1383,6 +1427,7 @@ class PlanDecision {
           step: (j['loadStep'] as num).toDouble(),
           stepSource: LoadSource.values.asNameMap()[j['loadStepSource']] ?? LoadSource.guess,
           outcome: Progression.values.asNameMap()[j['outcome']],
+          auto: autoMathFromJson(j['auto']),
         )
       : null;
 }
@@ -1578,7 +1623,7 @@ class Session {
 const pulseSampleSeconds = 5;
 
 /// Version of the stored JSON (and of the export) this app writes and reads.
-const dataVersion = 1;
+const dataVersion = 2;
 
 /// The one entry point for reading FerroLog JSON that didn't come from this install's own save: checks
 /// it's ours and brings an older version up to [dataVersion], step by step as versions are added.
@@ -1592,9 +1637,54 @@ Map<String, dynamic> migrate(Object? j) {
   if (version > dataVersion) {
     throw FormatException(tr.fileTooNew(version, dataVersion));
   }
-  // Steps go here: if (j['version'] == 1) j = _v1to2(j); ...
   if (j['workouts'] is! List || j['sessions'] is! List) throw FormatException(tr.fileNoData);
-  return j;
+  if (version == dataVersion) return j;
+  try {
+    return _v1to2(jsonDecode(jsonEncode(j)) as Map<String, dynamic>);
+  } catch (e) {
+    throw FormatException(tr.fileBroken(e));
+  }
+}
+
+/// Version 2: the auto mode's goal per set. A rep bridge (the same extra reps in every set over autoState.bridgeFrom)
+/// becomes the base goal per set, a range the auto mode had extended gets its own top back; the goal itself stays.
+Map<String, dynamic> _v1to2(Map<String, dynamic> j) {
+  List<int> baseOf(Map x, int from, int sets) => [
+        for (final r in (x['setReps'] as List?) ?? List.filled(sets, x['reps'] as int)) max(1, (r as int) - ((x['reps'] as int) - from)),
+      ];
+  void state(Map x, String key, int sets) {
+    final s = x[key];
+    if (s is! Map) return;
+    if (s.remove('bridgeFrom') case final int from when from != x['reps']) s['base'] = baseOf(x, from, sets);
+    if (s.remove('topFrom') case final int top when x['maxReps'] != null) x['maxReps'] = top;
+  }
+
+  final setsOf = <String, int>{};
+  for (final w in j['workouts'] as List) {
+    for (final e in (w['exercises'] as List)) {
+      final sets = e['sets'] as int;
+      setsOf['${w['id']}|${e['name']}'] = sets;
+      state(e as Map, 'autoState', sets);
+    }
+  }
+  for (final s in j['sessions'] as List) {
+    if (s['planBefore'] case final Map before) {
+      for (final MapEntry(:key, :value) in before.entries) {
+        final auto = value['auto'];
+        if (auto is Map) state(auto, 'state', setsOf['${s['workoutId']}|$key'] ?? 1);
+      }
+    }
+    for (final e in s['exercises'] as List) {
+      if (e['decision'] case final Map d) {
+        for (final t in [d['before'], d['after']]) {
+          if (t is Map && t.containsKey('bridgeFrom')) {
+            if (t.remove('bridgeFrom') case final int from when from != t['reps']) t['base'] = baseOf(t, from, t['sets'] as int);
+          }
+        }
+      }
+    }
+  }
+  return j..['version'] = 2;
 }
 
 /// The plan entry [log] trains in [w]. Replacements and additions have no plan entry. An exercise
@@ -1619,6 +1709,10 @@ class Store extends ChangeNotifier {
   /// Muscle groups the user picked for an exercise, by name: {"primary": [...], "secondary": [...]}.
   /// Read through musclesOf in muscles.dart.
   Map<String, dynamic> muscles = {};
+
+  /// How much the auto mode's goal grows per training, in percent ([autoPercents]): with the data, not the device, so
+  /// phone and web reckon alike. A change counts from the next finished training on.
+  double autoPercent = defaultAutoPercent;
 
   /// The session currently being trained, persisted so it survives the app being killed.
   Session? active;
@@ -1661,17 +1755,24 @@ class Store extends ChangeNotifier {
     workouts = [for (final w in j['workouts']) Workout.fromJson(w)];
     sessions = [for (final s in j['sessions']) Session.fromJson(s)];
     muscles = Map.of(j['muscles'] ?? const {});
+    autoPercent = switch (j['autoPercent']) { final num p when p > 0 && p <= 20 => p.toDouble(), _ => defaultAutoPercent };
+  }
+
+  Future<void> setAutoPercent(double percent) {
+    autoPercent = percent;
+    return _save();
   }
 
   /// Takes the data of a file from elsewhere (the GitHub copy): only plans, trainings and muscles, never
   /// the export-only blocks or the running training. [merge] keeps what's only here: trainings join by id
   /// (ours win, they're the same training), plans by id (the side with the newer training of that plan wins, its
-  /// weights carry the progression; else theirs, see [planSides]), muscles by name (theirs win). Without [merge] the three are replaced.
+  /// weights carry the progression; else theirs, see [planSides]), muscles by name and
+  /// the auto mode's percent (theirs win). Without [merge] all are replaced.
   /// Nothing changes if the file is refused. [beforeSave] runs once the file is accepted, before the save
   /// triggers [onSaved]: sync takes the file as its own there, so the push after it isn't a conflict.
   Future<void> importJson(Object? json, {required bool merge, Future<void> Function()? beforeSave}) async {
     final j = migrate(json);
-    final before = (workouts, sessions, muscles);
+    final before = (workouts, sessions, muscles, autoPercent);
     final Store other;
     try {
       other = Store._empty(_prefs).._load(j);
@@ -1698,6 +1799,7 @@ class Store extends ChangeNotifier {
         sessions = other.sessions..sort((a, b) => b.date.compareTo(a.date)); // files needn't be in order
         muscles = other.muscles;
       }
+      autoPercent = other.autoPercent;
       if (!await _prefs.setString(_key, jsonEncode(toJson()))) {
         throw StateError('Storage rejected the write');
       }
@@ -1711,6 +1813,7 @@ class Store extends ChangeNotifier {
       workouts = before.$1;
       sessions = before.$2;
       muscles = before.$3;
+      autoPercent = before.$4;
       notifyListeners();
       throw FormatException(tr.restoreSaveFailed(e));
     }
@@ -1826,31 +1929,30 @@ class Store extends ChangeNotifier {
             'planned holds the weight (no increase, no miss), an exercise skipped entirely changes nothing, sets done on top of the planned ones don\'t count for it. "auto": true = auto mode '
             'instead of increment/up/down/failsToDeload. "loadStep" is the smallest available change in total weight '
             'in kg for both modes. A step set in the plan takes precedence. A step set only in the training applies '
-            'to that result when the plan has no step. "loads" = the weights a machine with uneven steps has, in kg: every change goes to the next of them, loadStep and increment don\'t count. "barbell": true = loaded with a bar and plates, false = not (machine, dumbbells, cable), missing = by the name. Fixed changes must be whole multiples of an explicitly configured step. Auto checks '
-            'whether recorded reps and the last set’s repetitions in reserve support the next available weight at the '
-            'original rep goal (the bottom of a rep range). A missing reserve holds the current weight and rep goal, a reserve of zero too unless the reps done alone support the next weight with a rep to spare; '
-            'with assistance only a reserve of zero holds. A weight raised by hand ends a rep bridge. '
-            'If the step is too large, Auto can add one rep per set. With exactly one rep in reserve, each set heavier '
-            'or with a higher target than the last must already have exceeded its target. The rep goal can rise '
-            'up to three above the original goal (autoState.bridgeFrom); in a rep range its top rises instead (autoState.topFrom = the original top) and the '
-            'next weight then may start $rangeSlackReps rep below the range. Holding times '
-            'go up at once by a step of up to 2.5 %; a larger step needs proportionally more seconds over the original goal, '
-            'so the goal grows by $timedBridgeSeconds s at a time up to half the original goal (also autoState.bridgeFrom). Two misses end a bridge, $autoFails in a row '
-            'reduce the weight by about 10 percent in available steps. Tags '
+            'to that result when the plan has no step. "loads" = the weights a machine with uneven steps has, in kg: every change goes to the next of them, loadStep and increment don\'t count. "barbell": true = loaded with a bar and plates, false = not (machine, dumbbells, cable), missing = by the name. Fixed changes must be whole multiples of an explicitly configured step. Auto '
+            'grows the goal by "autoPercent" (top level, percent, one value for all auto exercises) of the volume done (weight × reps over '
+            'the planned sets): when every set is made and the next available weight at the base goal is within that, the weight goes up one step '
+            'and the reps return to the base goal; else single reps are added at the same weight, spread over the sets (6/5/5, then 6/6/5). '
+            'autoState.base = the base goal per set while the current goal differs from it. In a rep range (maxReps) the goal climbs from the bottom '
+            'and the weight goes up once every set reaches the top. exercises[].rir is optional: reps in reserve count as reps done, no answer or zero changes nothing. '
+            'After a missed set the goal follows the volume done, never above the old goal; below two thirds of the base goal the '
+            'weight goes down one step. Holding times (seconds) grow by $timedGoalStep s in one set at a time. Without weight only reps or seconds grow, with no limit unless a range is set. '
+            'Assistance (negative weight) goes by body weight minus assistance; without a body weight entered there is always one stage of an extra rep before less assistance. '
+            'A weight raised by hand returns to the base goal. Tags '
             '${badDayTags.map((t) => '"$t"').join(', ')} excuse a miss (2 in a row at most), "$painTag" holds everything. '
             'After 14 days without the exercise a training starts 5 % lighter, 28 days 10 %, 56 days 20 % and the one after it 10 % '
             '(exercises[].backoff), without reducing the plan or changing the rep targets; a lighter training that missed its goal is '
-            'repeated, and the ${autoFails}rd miss makes its weight the plan; exercises[].progression describes the outcome. '
+            'repeated, and the ${autoFails}rd miss in a row makes its weight the plan; exercises[].progression describes the outcome. '
             'exercises[].decision = what FerroLog decided for the next training when this one was finished (recorded '
             'then, not taken from today\'s plan, which may have been edited since): "before" and "after" = the plan '
             'right before and right after (sets, weight, setWeights/setReps per set if they differ, reps, maxReps, '
-            'fails = misses in a row, bridgeFrom = auto mode rep bridge), "loadStep" = the step in kg it went by and '
+            'fails = misses in a row, base = auto mode base goal per set where the goal differs), "loadStep" = the step in kg it went by and '
             '"loadStepSource" where that came from (set = set for the exercise or training, plates = next load the plates can make on '
             'the barbell setup, learned = from the weights used so far, list = next of "loads", guess = default), "outcome" = the reason, '
-            'the same values as progression but also in the fixed mode. "limit" means no progression increase was applied. '
-            'In fixed mode an increase may be disabled or zero. In Auto, the next weight or an extra rep may not fit '
-            'the recorded performance and reserve, or the exercise may have reached a load or assistance limit. Other outcomes '
-            'include up, stepTooLarge, range, miss, deload, lighter, fewer, reserveNeeded, bridge, override and planEdited; absent for cardio, '
+            'the same values as progression but also in the fixed mode, "auto" = what auto mode reckoned with (volume done with the reserve counted, '
+            'goal, percent, bodyWeight if used, unit kg = weight × reps, reps or seconds). "limit" means no progression increase was applied. '
+            'In fixed mode an increase may be disabled or zero. Other outcomes '
+            'include up, moreReps, goalDown (goal followed a miss), weightDown, stepTooLarge, range, miss, deload, lighter, fewer, override and planEdited; older trainings also bridge, reset and reserveNeeded; absent for cardio, '
             'exercises skipped entirely or outside the plan, and older trainings. '
             'sessions = completed trainings, '
             'newest first; exercises[].reps holds reps done per set, null = set skipped (targets = target per set when '
@@ -1868,7 +1970,7 @@ class Store extends ChangeNotifier {
             'fall no heart makes), leave them out. pulseSensors = the sensors it came from: "at" = second it took over, '
             '"name", "id" = end of its Bluetooth address. '
             'exercises[].weightOverride = a weight was changed in the training for today only: the plan was held '
-            '(outcome "override", no step, misses, fails and rep bridges unchanged). exercises[].planWeights = the plan\'s set '
+            '(outcome "override", no step, misses and goal unchanged). exercises[].planWeights = the plan\'s set '
             'weights as the user changed them on purpose in the training, applied to this workout only when it was finished '
             '(outcome "planEdited", no step on top). '
             'workouts[].exercises[].shareWeight = true: its weight and misses in a row move together with the same exercise in '
@@ -1879,6 +1981,7 @@ class Store extends ChangeNotifier {
             'only asked if switched on, missing = not answered). '
             'muscles = muscle groups the user set for an exercise (primary; secondary count half); other exercises '
             'use a built-in list.',
+        'autoPercent': autoPercent,
         'workouts': workouts.map((w) => w.toJson()).toList(),
         'sessions': sessions.map((s) => s.toJson()).toList(),
         if (muscles.isNotEmpty) 'muscles': muscles,
@@ -2101,7 +2204,7 @@ class Store extends ChangeNotifier {
               weight: e.weight,
               setWeights: e.setWeights == null ? null : List.of(e.setWeights!),
               fails: e.fails,
-              auto: e.auto ? {'reps': e.reps, 'setReps': ?e.setReps, 'maxReps': e.maxReps, 'state': ?e.state?.toJson()} : null,
+              auto: e.auto ? {'sets': e.sets, 'reps': e.reps, 'setReps': ?e.setReps, 'maxReps': e.maxReps, 'state': ?e.state?.toJson()} : null,
             ),
       };
       // A shared exercise moves with this training now: an older one of another workout can't take it back anymore.
@@ -2126,12 +2229,13 @@ class Store extends ChangeNotifier {
     for (final log in s.exercises) {
       final e = planEntryOf(w, s.exercises, log);
       if (only != null && e != null && !only.contains(e.name)) continue;
+      final redo = log.decision;
       log.progression = null;
       log.decision = null;
       // Skipped entirely (no time, no bar): not a miss, the plan stays.
       if (e == null || log.setsDone == 0) continue;
       final alike = _alike(w, e);
-      final d = decideExercise(e, log, progressionInputs(s, e, log));
+      final d = decideExercise(e, log, progressionInputs(s, e, log, redo: redo));
       _handOn(w, e, alike: alike);
       log.progression = e.auto ? d?.outcome : null;
       log.decision = d;
@@ -2139,11 +2243,25 @@ class Store extends ChangeNotifier {
   }
 
   /// What the progression of [e] goes by in [s], resolved as finishing does: a bad day and pain from the tags, the
-  /// load step from the weights lifted in [log] and where it comes from ([loadStepOf]).
-  ProgressionInputs progressionInputs(Session s, Exercise e, ExerciseLog log) {
+  /// load step from the weights lifted in [log] and where it comes from ([loadStepOf]). Decided before ([redo], default
+  /// what's on the log), the percent and the body weight stay those of then.
+  ProgressionInputs progressionInputs(Session s, Exercise e, ExerciseLog log, {PlanDecision? redo}) {
     final (step, source) = loadStepOf(e, from: log.weights.take(e.sets));
-    return (badDay: isBadDay(s), pain: s.tags.contains(painTag), step: step, source: source, bar: _barOf(e, source));
+    final then = (redo ?? log.decision)?.auto;
+    return (
+      badDay: isBadDay(s),
+      pain: s.tags.contains(painTag),
+      step: step,
+      source: source,
+      bar: _barOf(e, source),
+      percent: then?.percent ?? autoPercent,
+      bodyWeight: then == null ? _bodyWeightAt(s) : then.bodyWeight,
+    );
   }
+
+  /// The body weight last entered up to [s].
+  double? _bodyWeightAt(Session s) =>
+      s.bodyWeight ?? sessions.where((x) => x.bodyWeight != null && !x.date.isAfter(s.date)).firstOrNull?.bodyWeight;
 
   /// What finishing [s] would make of [log]'s plan entry right now, worked out on deep copies by the same
   /// calculation finishing runs ([decideExercise]) with the same inputs ([progressionInputs]). Nothing here changes:
@@ -2284,7 +2402,8 @@ class Store extends ChangeNotifier {
         ..setWeights = before.setWeights == null ? null : List.of(before.setWeights!)
         ..fails = before.fails;
       // The auto mode's reps and memory, unless the mode or the sets were changed in the plan since.
-      if (before.auto case final a? when e.auto && (a['setReps'] as List?)?.length == e.setReps?.length) {
+      final sets = before.auto?['sets'] ?? (before.auto?['setReps'] as List?)?.length;
+      if (before.auto case final a? when e.auto && (sets == null || sets == e.sets)) {
         e
           ..reps = a['reps']
           ..setReps = a['setReps'] == null ? null : List<int>.from(a['setReps'])
@@ -2316,14 +2435,15 @@ class Store extends ChangeNotifier {
     return _save();
   }
 
-  /// Redoes the progression of [names] alone from the plan before [s], worked out on copies as [previewReplan] does:
+  /// Redoes the progression of [names] alone from the plan before [s], worked out on copies:
   /// only their plan entries and decisions are taken over. [s] may be an edited copy of the stored training.
   void _redo(Session s, List<String> names) {
     if (names.isEmpty) return;
     final scratch = Store._empty(_prefs)
       ..workouts = [for (final w in workouts) w.copy()]
       ..sessions = [for (final x in sessions) x.id == s.id ? s.copy() : x]
-      ..muscles = muscles;
+      ..muscles = muscles
+      ..autoPercent = autoPercent;
     final copy = scratch.sessions.firstWhere((x) => x.id == s.id);
     scratch.reapplyProgression(copy);
     final w = _workoutOf(s)!;
@@ -2387,35 +2507,6 @@ class Store extends ChangeNotifier {
       if (e == null || jsonEncode(planTargetToJson(planTargetOf(e))) != jsonEncode(planTargetToJson(d.after))) return false;
     }
     return true;
-  }
-
-  /// What redoing the progression of [edited] (an edited copy of a stored training) would make of [name]'s plan
-  /// and why, worked out on copies: nothing here changes. Null when it isn't in the plan.
-  ({PlanTarget target, Progression? outcome})? previewReplan(Session edited, String name) {
-    final scratch = Store._empty(_prefs)
-      ..workouts = [for (final w in workouts) w.copy()]
-      ..sessions = [for (final x in sessions) x.id == edited.id ? edited.copy() : x]
-      ..muscles = muscles;
-    final copy = scratch.sessions.firstWhere((x) => x.id == edited.id);
-    scratch.reapplyProgression(copy);
-    final log = copy.exercises.where((l) => l.name == name).firstOrNull;
-    final e = log == null ? null : planEntryOf(scratch._workoutOf(copy), copy.exercises, log);
-    if (log == null || e == null) return null;
-    return (target: planTargetOf(e), outcome: log.decision?.outcome);
-  }
-
-  /// Saves [edited] (an edited copy of a stored training) and redoes the progression of [name] alone, once, from
-  /// the plan before the training: worked out as [previewReplan] does, then only that exercise's plan entry and
-  /// its decision are taken over. Every other exercise keeps its plan and its recorded decision. Falls back to
-  /// the history only when that can't be trusted ([planAsLeftBy]).
-  Future<void> replanExercise(Session edited, String name) {
-    final i = sessions.indexWhere((x) => x.id == edited.id);
-    if (i < 0) return Future.value();
-    final stored = sessions[i];
-    if (!planAsLeftBy(stored, only: name)) return replaceSession(edited, replan: false);
-    _redo(edited, [name]);
-    sessions[i] = edited;
-    return _save();
   }
 
   /// Removes a training; the newest of its workout takes its progression back with it.

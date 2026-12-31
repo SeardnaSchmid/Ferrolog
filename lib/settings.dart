@@ -290,6 +290,33 @@ class _SyncSettingsState extends State<SyncSettings> {
           ),
         ListTile(
           contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.trending_up),
+          title: Text(tr.settingsAutoPercent),
+          subtitle: Text(tr.settingsAutoPercentHint),
+          trailing: DropdownButton<double>(
+            key: const Key('autoPercent'),
+            value: store.autoPercent,
+            items: [
+              for (final p in {...autoPercents, store.autoPercent}.toList()..sort())
+                DropdownMenuItem(
+                  value: p,
+                  child: Text(switch (p) {
+                    1.0 => tr.settingsAutoCareful(decimalNum(p)),
+                    2.5 => tr.settingsAutoStandard(decimalNum(p)),
+                    5.0 => tr.settingsAutoBrisk(decimalNum(p)),
+                    _ => '${decimalNum(p)} %',
+                  }),
+                ),
+            ],
+            onChanged: (v) async {
+              if (v == null) return;
+              await store.setAutoPercent(v);
+              setState(() {});
+            },
+          ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.hourglass_top),
           title: Text(tr.settingsLeadIn),
           subtitle: Text(tr.settingsLeadInHint),

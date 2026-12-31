@@ -1,5 +1,7 @@
 # 0.12 Live-Logging
 
+> **Entfernt:** Paket 12C (fehlende Reserve im Rückblick nachtragen, `previewReplan`, `replanExercise`). Der Auto-Modus wartet nicht mehr auf die Reserve, siehe [auto-modus-volumen.md](auto-modus-volumen.md).
+
 Stand der Umsetzung von [FerroLog-0.12-Live-Logging](todo-ideas/FerroLog-0.12-Live-Logging.md). Branch `release/0.12` (von `release/0.11`, baut auf dessen Override-Semantik und `liftedSets` auf), am Ende ein Merge.
 
 ## Phasen

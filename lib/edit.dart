@@ -360,10 +360,13 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   late final Exercise e = widget.initial ?? Exercise(name: '', auto: true); // new ones start in auto mode
   late final nameField = TextEditingController(text: e.name);
   late List<double> ws = List.of(e.noWeight ? List.filled(e.sets, 20.0) : e.weights); // kg, one per set
-  late List<int> rs = List.of(e.repsPerSet); // reps, one per set
+  late List<int> rs = List.of(e.baseReps); // reps, one per set: the base goal, see [goalNow]
   late bool noWeight = e.noWeight;
-  late final weightsBefore = List.of(e.weights); // a weight raised by hand ends the bridge too
-  late final repsBefore = List.of(e.repsPerSet); // reps changed by hand end an auto mode's rep bridge
+  late final weightsBefore = List.of(e.weights); // a weight changed by hand can end the auto mode's goal too
+  late final repsBefore = List.of(e.baseReps); // reps changed by hand end the auto mode's goal
+
+  /// The auto mode's goal per set while it differs from the base goal edited here; kept unless reps, range or weight change.
+  late final List<int>? goalNow = e.offBase ? List.of(e.repsPerSet) : null;
   late final topBefore = e.maxReps;
   late int? maxReps = e.maxReps; // rep range top, null = fixed reps
   late bool byDistance = e.cardio && e.km != null; // cardio goal
@@ -377,6 +380,12 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   /// Reps changed by hand; a set more or less with the same goal is none.
   bool get repsChanged => rs.indexed.any((s) => s.$2 != repsBefore[min(s.$1, repsBefore.length - 1)]);
 
+  /// The auto mode's goal goes on after this edit, as far as reps and range go.
+  bool get keepsGoal => !repsChanged && maxReps == topBefore && e.state != null;
+
+  /// Whether the weights changed so that the auto mode's [goal] ends, see [Exercise.goalEndsFrom].
+  bool changedWeight(List<int> goal) => goalEnds(before: weightsBefore, now: e.weights, goal: goal, base: repsBefore);
+
   @override
   void initState() {
     super.initState();
@@ -384,6 +393,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     repsBefore;
     weightsBefore;
     topBefore;
+    goalNow;
   }
 
   @override
@@ -409,7 +419,8 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     final x = knownExercise(name);
     final planned = store.workouts.any((w) => w.exercises.any((y) => y.name == name));
     final keepTargets = widget.forTraining && widget.initial != null && !e.cardio && !x.cardio && e.timed == x.timed;
-    final targets = keepTargets ? rs : x.repsPerSet;
+    final targets = keepTargets ? rs : x.baseReps;
+    if (!keepTargets) e.state = null; // the goal was the other exercise's
     setState(() {
       e
         ..name = name
@@ -486,11 +497,9 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         ..up = false
         ..down = false;
     }
-    if (maxReps != topBefore) e.state?.topFrom = null; // set by hand
-    if (repsChanged || (maxReps != null && e.state?.topFrom == null)) {
-      e.state?.bridgeFrom = null;
-    } else if (!e.auto || noWeight || e.raisedFrom(weightsBefore)) {
-      e.endBridge();
+    e.state?.base = null;
+    if (goalNow case final goal? when e.auto && keepsGoal && e.noWeight == weightsBefore.every((w) => w == 0) && !changedWeight(goal)) {
+      e.setGoal([for (var i = 0; i < e.sets; i++) i < goal.length ? goal[i] : rs[i]]);
     }
     return e;
   }
@@ -947,6 +956,10 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
               if (rs.length < 12) SizedBox(width: w, child: DashedAddButton(tr.set, addSet, height: noWeight ? 56 : 94)),
             ]);
           }),
+          if (goalNow case final goal? when e.auto && keepsGoal) ...[
+            const SizedBox(height: 8),
+            Text(tr.autoGoalNow(setsLabel(goal, null, seconds: e.timed)), style: muted),
+          ],
           const SizedBox(height: 10),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -984,7 +997,8 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                 Row(children: [
                   Text(tr.adjustWeight, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.primary)),
                   if (e.auto)
-                    infoButton(tr.autoHelp, e.timed ? tr.autoHintTimed : tr.autoHintReps, autoRules),
+                    infoButton(
+                        tr.autoHelp, (e.timed ? tr.autoHintTimed : tr.autoHintReps)(decimalNum(store.autoPercent)), autoRules),
                 ]),
                 loadStepPicker(muted),
                 if (!e.timed) platesPicker(),
@@ -1005,16 +1019,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                       }),
                     ),
                   ),
-                  if (e.auto) ...[
-                    if (e.state?.bridgeFrom case final base? when rs.first > base) ...[
-                      const SizedBox(height: 10),
-                      Text(bridgeLabel(rs.first, base, timed: e.timed), style: muted),
-                    ],
-                    if ((e.state?.topFrom, maxReps) case (_?, final top?) when top == topBefore) ...[
-                      const SizedBox(height: 10),
-                      Text(tr.progBridgeRange(top), style: muted),
-                    ],
-                  ] else ...[
+                  if (!e.auto) ...[
                     const SizedBox(height: 4),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -1079,8 +1084,8 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                   : maxReps != null
                       ? tr.autoRepsRange
                       : e.timed
-                          ? tr.autoSecondsOn(timedBridgeSeconds, maxBodyweightSeconds)
-                          : tr.autoRepsOn(maxBodyweightReps)),
+                          ? tr.autoSecondsOn(timedGoalStep)
+                          : tr.autoRepsOn),
               value: e.auto,
               onChanged: (on) => setState(() => e.auto = on),
             ),
@@ -1191,9 +1196,10 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
 
   List<(String, String)> get autoRules => [
         if (maxReps != null) (tr.autoRangeTitle, tr.autoRuleRange),
-        (tr.autoWeightTitle, e.timed ? tr.autoRuleTimed : tr.autoRuleDone),
+        (tr.autoWeightTitle, e.timed ? tr.autoRuleTimed('$timedGoalStep') : tr.autoRuleDone),
         if (!e.timed && maxReps == null) (tr.autoBridgeTitle, tr.autoRuleBridge),
-        (tr.autoDeloadTitle, tr.autoRuleMiss(autoFails)),
+        (tr.autoDeloadTitle, tr.autoRuleMiss),
+        if (!e.timed) (tr.autoReserveTitle, tr.autoRuleReserve),
       ];
 
   /// Fixed changes are total weight changes, not the weight of a single plate.

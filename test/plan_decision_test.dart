@@ -64,7 +64,7 @@ void main() {
     expect(jsonEncode(reopened.toJson()), jsonEncode(squat.toJson()), reason: 'stored');
   });
 
-  test('auto mode: held without a reserve, a rep added at the same weight, per-set targets kept', () async {
+  test('auto mode: a rep added without a reserve at the same weight, per-set targets kept', () async {
     await open([
       Exercise(name: 'Kniebeuge', weight: 100, sets: 3, reps: 5, auto: true),
       Exercise(name: 'Curls', weight: 10, sets: 3, reps: 6, auto: true, loadStep: 2.5),
@@ -72,12 +72,12 @@ void main() {
     ]);
     final s = await train(24, [[5, 5, 5], [6, 6, 6], [5, 5, 8]], rir: [null, 2, 3]);
     final squat = s.exercises[0].decision!;
-    expect((squat.outcome, squat.before.weight, squat.after.weight), (Progression.reserveNeeded, 100.0, 100.0));
+    expect((squat.outcome, squat.before.weight, squat.after.weight), (Progression.up, 100.0, 102.5));
 
     final curls = s.exercises[1].decision!;
-    expect(curls.outcome, Progression.bridge);
-    expect((curls.before.reps, curls.after.reps, curls.after.weight, curls.after.bridgeFrom), (6, 7, 10.0, 6));
-    expect(progressionLabel(curls.outcome!, null, curls.after), 'Wiederholungsbrücke: Ziel 7, ursprünglich 6 Wdh.');
+    expect(curls.outcome, Progression.moreReps);
+    expect([curls.before.reps, curls.after.reps, curls.after.weight, curls.after.base], [6, 7, 10.0, [6, 6, 6]]);
+    expect(progressionLabel(curls.outcome!, before: curls.before, after: curls.after), 'Ziel erreicht, nächstes Mal etwas mehr');
 
     final row = s.exercises[2].decision!;
     expect(row.before.setWeights, [70.0, 70.0, 60.0]);
@@ -98,7 +98,7 @@ void main() {
     edited.exercises[0].reps.setAll(0, [5, 5, 3]);
     await st.replaceSession(edited);
     final redone = st.sessions.first.exercises[0].decision!;
-    expect((redone.before.weight, redone.outcome, redone.after.weight), (102.5, Progression.miss, 102.5));
+    expect((redone.before.weight, redone.outcome, redone.after.weight), (102.5, Progression.goalDown, 102.5));
     expect(older.exercises[0].decision!.after.weight, 102.5, reason: 'an older training keeps its record');
 
     // Pain tagged on the recap: the auto mode looks again.
@@ -124,9 +124,8 @@ void main() {
     w.exercises[0].weight = 90;
     await train(26, [[5, 5, 5]], rir: [2]);
     await tester.pumpWidget(MaterialApp(home: RecapPage(s)));
-    expect(find.textContaining(RegExp(r'3×5\s+mit\s+80\s+kg'), findRichText: true), findsOneWidget);
-    expect(find.textContaining('Wiederholungsreserve fehlt', findRichText: true), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_forward), findsOneWidget);
+    expect(find.textContaining(RegExp(r'6/5/5\s+mit\s+80\s+kg'), findRichText: true), findsOneWidget);
+    expect(find.textContaining('Ziel erreicht, nächstes Mal etwas mehr', findRichText: true), findsOneWidget);
     expect(find.textContaining('Schritt:'), findsNothing);
     await tester.tap(find.textContaining('Nächstes Mal:', findRichText: true));
     await tester.pump();

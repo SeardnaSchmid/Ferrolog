@@ -18,6 +18,6 @@ Grundsatz: **oben schauen, unten tippen.** Code: `_exerciseCard` in [lib/session
 - **Haltezeit und Cardio** haben keine Reserve-Frage und klappen direkt zu. Cardio ohne Distanz bleibt offen, damit man sie eintragen kann.
 - **Weggefallen:** „JETZT“, „ALS NÄCHSTES“, Schema bei der aktuellen Übung, Spannen-Fortschritt, erhöhtes Wdh.-Ziel, „statt X“, gebrauchte Zeit am Ende.
 - Eine Übung mit laufender Haltezeit oder Stoppuhr bleibt offen, auch wenn eine andere aktuell ist.
-- Automodus unverändert.
+- Weicht das Auto-Ziel vom Grundziel ab, steht das Grundziel im Blatt „Nächstes Mal“, siehe [auto-modus-volumen.md](auto-modus-volumen.md).
 
 Tests: [test/session_card_test.dart](../test/session_card_test.dart), dazu `session_test`, `session_scroll_test`, `rir_test`, `plates_test`.
