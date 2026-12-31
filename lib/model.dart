@@ -9,7 +9,6 @@ import 'loading.dart'
     show BarbellSetup, barbellSetupsFromJson, barbellSetupsToJson, cleanLoads, lighterLoad, loadableTotals, nextLoad, platesStep;
 import 'pulse_quality.dart';
 import 'pulse_rest.dart';
-import 'rest_learning.dart';
 import 'timing.dart' show median;
 import 'units.dart';
 
@@ -244,21 +243,8 @@ class Exercise {
   /// Plates per side and their step make sense: chosen for the exercise, else a barbell lift by its name.
   bool get usesPlates => !cardio && !timed && (barbell ?? isBarbell(name));
 
-  /// Smart rests (rest_learning.dart): the rests are starting values, the recap suggests tests of shorter
-  /// or longer rests before each set, and confirmed ones apply. Off: the fixed rests apply as set.
-  bool learnRest;
-
   /// With a heart rate sensor, extend the rest while the pulse is high (pulse_rest.dart).
   bool restPulse;
-
-  /// Learned rests: seconds before a set (by index) instead of [restSeconds], confirmed after tests.
-  Map<int, int> setRests;
-
-  /// A longer rest the user agreed to test once, see rest_learning.dart; null when none is pending.
-  RestTrial? restTrial;
-
-  /// When a rest suggestion was last turned down: the same one waits for newer trainings.
-  DateTime? restDeclined;
 
   /// Moves its weight and misses together with the same exercise in the other workouts that share it (the squat of
   /// StrongLifts A and B): see [Store.sharersOf].
@@ -296,15 +282,10 @@ class Exercise {
     this.loads = const [],
     this.barbellSetups = const {},
     this.barbell,
-    this.learnRest = false,
     this.restPulse = true,
     this.shared = false,
-    Map<int, int>? setRests,
-    this.restTrial,
-    this.restDeclined,
     String? cue,
-  })  : setRests = setRests ?? {},
-        _cue = cleanCue(cue) {
+  }) : _cue = cleanCue(cue) {
     _dropEmptyRange();
   }
 
@@ -317,10 +298,8 @@ class Exercise {
   Exercise.cardio({required this.name, required int minutes, this.km})
       : barbellSetups = const {},
         loads = const [],
-        learnRest = false,
         restPulse = true,
         shared = false,
-        setRests = {},
         weight = 0,
         sets = 1,
         reps = km == null ? minutes : 0,
@@ -596,7 +575,7 @@ class Exercise {
   }
 
   /// What changing [o] during a training carries over to this exercise in every workout: how the weight
-  /// moves and the rests. Sets, reps and learned rests per set stay with each workout.
+  /// moves and the rests. Sets and reps stay with each workout.
   void takeSettings(Exercise o) {
     auto = o.auto;
     up = o.up;
@@ -610,7 +589,6 @@ class Exercise {
     barbell = o.barbell;
     restSeconds = o.restSeconds;
     failRestSeconds = o.failRestSeconds;
-    learnRest = o.learnRest;
     restPulse = o.restPulse;
     if (!auto) endBridge();
   }
@@ -716,12 +694,8 @@ class Exercise {
         if (loads.isNotEmpty) 'loads': loads,
         if (barbellSetups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(barbellSetups),
         'barbell': ?barbell,
-        if (learnRest) 'learnRest': true,
         if (!restPulse) 'restPulse': false,
         if (shared) 'shareWeight': true,
-        if (setRests.isNotEmpty) 'setRests': {for (final MapEntry(:key, :value) in setRests.entries) '$key': value},
-        if (restTrial case final t?) 'restTrial': restTrialToJson(t),
-        if (restDeclined case final d?) 'restDeclined': d.toIso8601String(),
         'cue': ?cue,
       };
 
@@ -751,15 +725,8 @@ class Exercise {
         loads: cleanLoads([for (final kg in (j['loads'] as List?) ?? const []) (kg as num).toDouble()]),
         barbellSetups: barbellSetupsFromJson(j['barbellSetups']),
         barbell: j['barbell'] is bool ? j['barbell'] : null,
-        learnRest: j['learnRest'] == true,
         restPulse: j['restPulse'] != false,
         shared: j['shareWeight'] == true,
-        setRests: {
-          for (final MapEntry(:key, :value) in ((j['setRests'] as Map?) ?? const {}).entries)
-            int.parse(key as String): value as int,
-        },
-        restTrial: restTrialFromJson(j['restTrial']),
-        restDeclined: j['restDeclined'] == null ? null : DateTime.parse(j['restDeclined']),
         cue: j['cue'] is String ? j['cue'] : null,
       );
 }
@@ -882,23 +849,6 @@ double deloadTo(double kg, double grid, {double share = .9, BarbellSetup? bar, L
 enum LoadSource { set, plates, learned, guess, list }
 
 /// What the auto mode did with an exercise after a training, kept on its log for the recap and the export.
-/// A longer rest before [set] (index) the user agreed to test once, at the load and target it was
-/// suggested for; [since] is when, so the next training after it runs the test.
-typedef RestTrial = ({int set, int seconds, double kg, int target, DateTime since});
-
-Map<String, dynamic> restTrialToJson(RestTrial t) =>
-    {'set': t.set, 'seconds': t.seconds, 'kg': t.kg, 'target': t.target, 'since': t.since.toIso8601String()};
-
-RestTrial? restTrialFromJson(Object? j) => j is Map
-    ? (
-        set: j['set'] as int,
-        seconds: j['seconds'] as int,
-        kg: (j['kg'] as num).toDouble(),
-        target: j['target'] as int,
-        since: DateTime.parse(j['since']),
-      )
-    : null;
-
 enum Progression {
   up, up2, half, limit, bridge, range, miss, reset, badDay, pain, deload, lighter, fewer, reserveNeeded, stepTooLarge,
 
@@ -1063,7 +1013,7 @@ class ExerciseLog {
   /// exercise not in the plan or skipped entirely, and for trainings from before this was recorded.
   PlanDecision? decision;
 
-  /// A rest test ran in this training: [trialSeconds] before set [trialSet] (index), see [RestTrial].
+  /// From older versions, which tested rests: [trialSeconds] was given before set [trialSet] (index).
   int? trialSet, trialSeconds;
 
   /// A weight was changed in the training for today only: finishing holds the plan ([Progression.override]),
@@ -1357,9 +1307,7 @@ String tagLabel(String tag) => switch (tag) {
 
 /// What progression changes on a planned exercise, as it was before a training.
 /// [auto] is the auto mode's part: reps, setReps and [AutoState], as JSON; null in the fixed mode.
-/// [rests]: the learned rests and when smart rests last changed one ('setRests', 'declined'); null in data from
-/// before it was kept, then the rests stay as they are.
-typedef PlanState = ({double weight, List<double>? setWeights, int fails, Map<String, dynamic>? auto, Map<String, dynamic>? rests});
+typedef PlanState = ({double weight, List<double>? setWeights, int fails, Map<String, dynamic>? auto});
 
 /// What the plan asks of an exercise: sets, weight and reps, per set when they differ ([setWeights],
 /// [setReps]), the top of a rep range, the misses in a row and, in the auto mode, the reps a bridge started
@@ -1566,7 +1514,7 @@ class Session {
         if (planBefore case final p?)
           'planBefore': {
             for (final MapEntry(:key, :value) in p.entries)
-              key: {'weight': value.weight, 'setWeights': ?value.setWeights, 'fails': value.fails, 'auto': ?value.auto, 'learned': ?value.rests},
+              key: {'weight': value.weight, 'setWeights': ?value.setWeights, 'fails': value.fails, 'auto': ?value.auto},
           },
         if (pulse.isNotEmpty) 'pulse': [for (final (t, bpm) in pulse) [t, bpm]],
         if (pulseSensors.isNotEmpty) 'pulseSensors': [for (final p in pulseSensors) {'at': p.at, 'name': p.name, 'id': p.id}],
@@ -1613,7 +1561,6 @@ class Session {
                   setWeights: value['setWeights'] == null ? null : [for (final w in value['setWeights']) (w as num).toDouble()],
                   fails: value['fails'] as int? ?? 0,
                   auto: value['auto'],
-                  rests: value['learned'],
                 ),
             },
           _ => null,
@@ -2155,10 +2102,6 @@ class Store extends ChangeNotifier {
               setWeights: e.setWeights == null ? null : List.of(e.setWeights!),
               fails: e.fails,
               auto: e.auto ? {'reps': e.reps, 'setReps': ?e.setReps, 'maxReps': e.maxReps, 'state': ?e.state?.toJson()} : null,
-              rests: {
-                'setRests': {for (final MapEntry(:key, :value) in e.setRests.entries) '$key': value},
-                'declined': ?e.restDeclined?.toIso8601String(),
-              },
             ),
       };
       // A shared exercise moves with this training now: an older one of another workout can't take it back anymore.
@@ -2204,7 +2147,7 @@ class Store extends ChangeNotifier {
 
   /// What finishing [s] would make of [log]'s plan entry right now, worked out on deep copies by the same
   /// calculation finishing runs ([decideExercise]) with the same inputs ([progressionInputs]). Nothing here changes:
-  /// no plan, no misses, no auto memory, no rest test, no save, no sync. [reps] and [rir] replace the log's for a
+  /// no plan, no misses, no auto memory, no save, no sync. [reps] and [rir] replace the log's for a
   /// scenario ([rir] only with [setRir]); [plan] stands in for the plan entry (equipment previews). Null for an
   /// exercise outside the plan and for cardio.
   ProgressionPreview? previewProgression(Session s, ExerciseLog log,
@@ -2313,12 +2256,6 @@ class Store extends ChangeNotifier {
       if (comebackOf(e, now) case final pct?) {
         final log = s.exercises[i] = ExerciseLog.fromPlan(e, backoff: pct);
         log.weights.setAll(0, comebackWeights(e, pct));
-        continue; // a comeback is no training to test a rest on
-      }
-      if (pendingTrial(sessions, e) case final t?) {
-        s.exercises[i]
-          ..trialSet = t.set
-          ..trialSeconds = t.seconds;
       }
     }
     return s;
@@ -2332,16 +2269,10 @@ class Store extends ChangeNotifier {
       };
 
   /// Puts the plan back to before [s] (see [movesPlan]). An exercise whose per-set weights were changed
-  /// in the plan since (another count, or uniform now) stays as it is. With [rests], a rest smart rests
-  /// changed after [s] goes back too. Doesn't save.
-  void revertProgression(Session s, {bool rests = true}) {
+  /// in the plan since (another count, or uniform now) stays as it is. Doesn't save.
+  void revertProgression(Session s) {
     final w = _workoutOf(s);
     if (w == null || !movesPlan(s)) return;
-    if (rests) {
-      for (final e in w.exercises) {
-        if (_restsBefore(s, e) case final before?) _putRestsBack(e, before);
-      }
-    }
     for (final MapEntry(key: name, value: before) in s.planBefore!.entries) {
       final e = w.exercises.where((x) => x.name == name).firstOrNull;
       // A plan changed on purpose in the training may have changed its shape; that change goes back too.
@@ -2366,37 +2297,13 @@ class Store extends ChangeNotifier {
   }
 
   /// The plan as if [s] had been finished as it is now: back to before it, then its progression again.
-  /// A rest smart rests changed after it is worked out again too, unless that change was undone.
   /// Doesn't save.
   void reapplyProgression(Session s) {
     if (!movesPlan(s)) return;
-    revertProgression(s, rests: false);
+    revertProgression(s);
     final w = _workoutOf(s)!;
     _progress(w, s, only: s.planBefore!.keys.toSet()); // a shared one trained elsewhere since isn't this training's
-    for (final e in w.exercises) {
-      final before = _restsBefore(s, e);
-      if (before == null || mapEquals(before.setRests, e.setRests)) continue;
-      _putRestsBack(e, before);
-      autoRestStep(sessions, e, s.date);
-    }
   }
-
-  /// The rests of [e] before [s], if [s] is where smart rests last changed one (null otherwise, or unknown).
-  ({Map<int, int> setRests, DateTime? declined})? _restsBefore(Session s, Exercise e) {
-    final r = s.planBefore?[e.name]?.rests;
-    if (r == null) return null;
-    final declined = r['declined'] == null ? null : DateTime.parse(r['declined']);
-    if (e.restDeclined == declined) return null; // nothing changed after it
-    return (
-      setRests: {for (final MapEntry(:key, :value) in ((r['setRests'] as Map?) ?? const {}).entries) int.parse(key): value as int},
-      declined: declined,
-    );
-  }
-
-  void _putRestsBack(Exercise e, ({Map<int, int> setRests, DateTime? declined}) before) => e
-    ..setRests = Map.of(before.setRests)
-    ..restDeclined = before.declined
-    ..restTrial = null;
 
   /// Saves changes made in place to a stored session (body weight, note). With [replan] (a tag that counts changed,
   /// see [circumstancesOf]) the auto mode looks at the training again: a bad day doesn't count a miss. An exercise

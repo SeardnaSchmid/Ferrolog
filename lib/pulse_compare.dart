@@ -5,7 +5,7 @@ import 'main.dart' show dateLabel;
 import 'model.dart';
 import 'pulse_chart.dart' show pulseGap;
 import 'pulse_quality.dart';
-import 'rest_learning.dart' show Preload, preloadOf;
+import 'preload.dart' show Preload, preloadOf;
 import 'timing.dart';
 import 'units.dart';
 

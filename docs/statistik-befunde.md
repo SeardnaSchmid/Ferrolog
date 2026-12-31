@@ -30,7 +30,7 @@ Vorher: simuliert ohne echten Effekt, je 200.000 Durchläufe, ein einzelner Verg
 
 | # | Regel | Fehlalarme vorher | Stand |
 |---|---|---|---|
-| S1 | Längere Satzpause ([rest_learning.dart](../lib/rest_learning.dart)), je 3 Trainings, wird automatisch übernommen | 9 % / 17 % / 30 % bei 80 / 70 / 50 % Erfolgsquote | ✅ Unterschied darf höchstens zu 10 % Zufall sein (Fisher-Test, `chanceOfGap`): 0–2 % nach 6, 3–7 % nach 12 Trainings. Preis: ein echter Effekt (40 → 90 %) fällt nach 12 Trainings in 58 statt 95 % der Fälle auf |
+| S1 | Längere Satzpause (`rest_learning.dart`, am 31.12.2026 entfernt), je 3 Trainings, wird automatisch übernommen | 9 % / 17 % / 30 % bei 80 / 70 / 50 % Erfolgsquote | ✅ Unterschied darf höchstens zu 10 % Zufall sein (Fisher-Test, `chanceOfGap`): 0–2 % nach 6, 3–7 % nach 12 Trainings. Preis: ein echter Effekt (40 → 90 %) fällt nach 12 Trainings in 58 statt 95 % der Fälle auf |
 | S2 | Kürzere Satzpause nach 3 von 3 geschafften Trainings | wahre Fehlquote könnte noch bis 63 % betragen (95-%-Obergrenze) | ✅ 5 statt 3 Trainings seit dem letzten Fehlversuch (Obergrenze 45 %), auch für den Versuch ohne Vorbild (vorher 4). Dazu Rücknahme auf den Startwert nach 2 Fehlversuchen in 3 Trainings (`RestChange.back`) |
 | S3 | Puls höher/niedriger ([pulse_compare.dart](../lib/pulse_compare.dart)), Streuung 5 bpm | 33 % bei 3 Vergleichen, 24 % bei 5 | ✅ Abstand mindestens das Doppelte der eigenen Streuung (`pulseClearBpm`, Startwert 8 bpm), bis zu 8 statt 5 Vergleiche. Etwa 5 % an gewöhnlichen Tagen; bei 3 Vergleichen braucht es rund 15 bpm |
 

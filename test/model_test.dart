@@ -519,14 +519,30 @@ void main() {
   });
 
   test('settings changed in the training: steps, progression and rests, not sets', () {
-    final plan = Exercise(name: 'Kniebeuge', weight: 100, sets: 5, reps: 5, setRests: {2: 150});
+    final plan = Exercise(name: 'Kniebeuge', weight: 100, sets: 5, reps: 5);
     final edited = Exercise(name: 'Kniebeuge', weight: 90, sets: 2, reps: 8, increment: 5, loadStep: 2.5,
-        restSeconds: 180, failRestSeconds: 300, learnRest: true, restPulse: false, down: true);
+        restSeconds: 180, failRestSeconds: 300, restPulse: false, down: true);
     plan.takeSettings(edited);
-    expect((plan.increment, plan.loadStep, plan.restSeconds, plan.failRestSeconds, plan.learnRest, plan.restPulse, plan.down),
-        (5.0, 2.5, 180, 300, true, false, true));
+    expect((plan.increment, plan.loadStep, plan.restSeconds, plan.failRestSeconds, plan.restPulse, plan.down),
+        (5.0, 2.5, 180, 300, false, true));
     expect((plan.weight, plan.sets, plan.reps), (100.0, 5, 5));
-    expect(plan.setRests, {2: 150});
+  });
+
+  test('data from versions that learned rests: loads, the set rest applies, an old test stays readable', () {
+    final old = Exercise.fromJson({
+      ...Exercise(name: 'Kniebeuge', weight: 100, sets: 5, reps: 5, restSeconds: 180).toJson(),
+      'learnRest': true,
+      'setRests': {'2': 150},
+      'restTrial': {'set': 4, 'seconds': 240, 'kg': 100, 'target': 5, 'since': '2026-11-01T18:00:00.000'},
+      'restDeclined': '2026-11-01T18:00:00.000',
+    });
+    expect(old.restSeconds, 180);
+    expect(old.toJson().keys, isNot(anyElement(isIn(['learnRest', 'setRests', 'restTrial', 'restDeclined']))));
+    final log = ExerciseLog.fromJson({
+      ...ExerciseLog(name: 'Kniebeuge', weight: 100, targetReps: 5, reps: [5, 5, 5, 5, 5]).toJson(),
+      'restTrial': {'set': 4, 'seconds': 240},
+    });
+    expect(log.toJson()['restTrial'], {'set': 4, 'seconds': 240});
   });
 
   test('the training rests follow the editor', () {

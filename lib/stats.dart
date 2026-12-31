@@ -14,7 +14,7 @@ import 'main.dart';
 import 'model.dart';
 import 'muscles.dart';
 import 'pulse_compare.dart';
-import 'rest_learning.dart' show preloadOf;
+import 'preload.dart' show preloadOf;
 import 'stats_colors.dart';
 import 'timing.dart' show median;
 import 'units.dart';

@@ -393,15 +393,13 @@ class _SessionPageState extends State<SessionPage> {
   );
 
   /// Rest after set [set] of [log]: the plan's, else what came with a swapped-in or added exercise.
-  /// After a miss its own rest comes first; else a rest test or a rest learned for the next set.
+  /// After a miss its own rest comes first.
   int restAfter(ExerciseLog log, int set, {required bool missed}) {
     final plan = planOf(log);
     final rest = plan?.restSeconds ?? log.restSeconds ?? 120;
     final fail = plan != null ? plan.failRestSeconds : log.failRestSeconds;
     if (missed && fail != null) return fail;
-    if ((log.trialSet, log.trialSeconds) case (final t?, final seconds?) when t == set + 1) return seconds;
-    // Learned rests only with smart rests; fixed ones apply as set.
-    return (plan != null && plan.learnRest ? plan.setRests[set + 1] : null) ?? rest;
+    return rest;
   }
 
   /// Puts [next] where [old] was. Logs are replaced, never resized in place, and the page keys its

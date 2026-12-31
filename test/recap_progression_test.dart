@@ -155,7 +155,7 @@ void main() {
         outcome: Progression.limit,
       );
       stored.exercises.add(squat);
-      stored.planBefore!['Kniebeuge'] = (weight: 100, setWeights: null, fails: 0, auto: null, rests: {'setRests': {}});
+      stored.planBefore!['Kniebeuge'] = (weight: 100, setWeights: null, fails: 0, auto: null);
       await store.saveWorkout(w);
       await tester.pumpWidget(MaterialApp(home: RecapPage(stored)));
       await tester.tap(find.widgetWithText(ChoiceChip, '2'));
