@@ -1,7 +1,7 @@
 import 'package:ferrolog/main.dart';
 import 'package:ferrolog/model.dart';
 import 'package:ferrolog/pulse_compare.dart';
-import 'package:ferrolog/rest_learning.dart' show Preload;
+import 'package:ferrolog/preload.dart' show Preload;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

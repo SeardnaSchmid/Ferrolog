@@ -269,7 +269,7 @@ def demo_data():
 
     # Machines taken: in every third B training of the last two months the deadlift came first, before the
     # squats. Only the timestamps change, not the plan's order, like in the gym: the squats then come after
-    # a set sharing the glutes, the deadlift without the five squat sets before it (rest_learning.dart preload).
+    # a set sharing the glutes, the deadlift without the five squat sets before it (lib/preload.dart).
     b_timed = [s for s in sessions if s['workoutId'] == 'wB' and all('doneAt' in e for e in s['exercises'])]
     for s in b_timed[::3]:
         ex = [e for e in s['exercises'] if e.get('doneAt') and None not in e['doneAt']]
@@ -365,8 +365,6 @@ def demo_data():
     def plan(name, sets, reps, w, step=2.5, cardio=False, timed=False, top=None):
         e = {'name': name, 'weight': w, 'sets': sets, 'reps': reps, 'increment': step, 'up': True, 'decrement': 10.0,
              'down': True, 'failsToDeload': 3, 'fails': fails.get(name, 0), 'restSeconds': 180 if sets == 5 else 90}
-        if sets == 5:
-            e['learnRest'] = True  # like heavy lifts in the app: the bench press recap shows a rest test
         if cardio:
             e.update({'type': 'cardio', 'up': False})
         if timed:

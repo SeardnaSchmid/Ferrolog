@@ -1,5 +1,7 @@
 # Arbeitsanweisung für adaptive Pausen und Progression in FerroLog
 
+> **Überholt:** Die intelligenten Pausen sind seit dem 31.12.2026 ganz entfernt, siehe [auto-modus-volumen.md](auto-modus-volumen.md#intelligente-pausen-entfernen). Der Text bleibt als Protokoll.
+
 **Ziel:** Finde für jede Pause zwischen zwei Arbeitssätzen eine Dauer, mit der die Person das Ziel der gesamten Übung zuverlässig erreicht. Bei 5×5 kommen alle vier Pausen infrage. Frühe und späte Sätze dürfen unterschiedliche Pausen haben. Der Plan bestimmt Last und Wiederholungsziel.
 
 **Umsetzungsstand 27.11.2026:** Abschnitte 1–4 umgesetzt für normale Pausen (Modus Intelligent/Fest pro Übung, alle Satzpositionen, länger/kürzer/Kürzer-Versuch, Bewertung über die ganze Übung, Übernahme nach 2 Erfolgen), Details in [puls.md](puls.md) Reihenfolge 3.4. Offen: eigenes Lernen der Fehlversuchspause, Abschnitt 5 (Puls-Lernen).
