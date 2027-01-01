@@ -1451,9 +1451,10 @@ String dayLabel(DateTime d) => DateFormat.MMMMEEEEd(appLocale.languageCode).form
 /// "November" / "November"
 String monthLabel(DateTime d) => DateFormat.LLLL(appLocale.languageCode).format(d);
 
-String ago(DateTime d) {
-  final now = DateTime.now();
-  final days = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+String ago(DateTime d, [DateTime? at]) {
+  final now = at ?? DateTime.now();
+  // In UTC every day has 24 hours; a local one has 23 when the clocks go forward, which inDays drops.
+  final days = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
   return switch (days) { <= 0 => tr.today, 1 => tr.yesterday, _ => tr.daysAgo(days) };
 }
 

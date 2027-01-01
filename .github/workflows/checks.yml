@@ -39,6 +39,8 @@ jobs:
         run: flutter analyze
 
       - name: Tests
+        env:
+          TZ: Europe/Berlin # with daylight saving, which UTC would hide
         run: flutter test
 
       - name: Web build

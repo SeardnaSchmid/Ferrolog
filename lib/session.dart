@@ -139,10 +139,7 @@ class _SessionPageState extends State<SessionPage> {
     await store.updateExercise(log.name, (e) => e.loadStep = null);
     if (!mounted || !s.exercises.contains(log)) return;
     final fresh = ExerciseLog.fromJson(log.toJson()..remove('loadStep'));
-    setState(() {
-      if (rirAsk == log) rirAsk = fresh;
-      replaceLog(log, [fresh]);
-    });
+    setState(() => replaceLog(log, [fresh]));
     await store.saveActive(s);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -413,6 +410,8 @@ class _SessionPageState extends State<SessionPage> {
       cardKeys[same] = key;
     }
     if (openDone.remove(old) && same != null) openDone.add(same);
+    // The reserve is still asked, unless sets were added or the question doesn't fit any more.
+    if (rirAsk == old) rirAsk = same != null && askRir(same) ? same : null;
     if (hold case final h? when h.log == old) {
       hold = same == null ? null : (log: same, set: h.set, start: h.start);
     }
@@ -537,6 +536,7 @@ class _SessionPageState extends State<SessionPage> {
     );
     setState(() {
       touched = next;
+      rirAsk = null; // the new exercise is on, the question is over
       if (log.setsDone == 0) {
         replaceLog(log, [next]);
       } else {
@@ -830,7 +830,20 @@ class _SessionPageState extends State<SessionPage> {
     }
   }
 
+  /// Set while finishing asks or saves, so a double tap neither asks nor finishes twice.
+  bool finishing = false;
+
   Future<void> finish() async {
+    if (finishing) return;
+    finishing = true;
+    try {
+      await _finish();
+    } finally {
+      finishing = false;
+    }
+  }
+
+  Future<void> _finish() async {
     dropUndo();
     if (s.exercises.every((e) => e.setsDone == 0)) {
       if (!await confirm(context, tr.noSetsDiscard)) return;
@@ -1546,11 +1559,7 @@ class _SessionPageState extends State<SessionPage> {
     final fresh = ExerciseLog.fromJson({...log.toJson()..remove('barbellSetups')..remove('barbell'),
       'barbell': ?barbell,
       if (setups.isNotEmpty) 'barbellSetups': barbellSetupsToJson(setups)});
-    setState(() {
-      if (rirAsk == log) rirAsk = fresh;
-      if (touched == log) touched = fresh;
-      replaceLog(log, [fresh]);
-    });
+    setState(() => replaceLog(log, [fresh]));
     await store.saveActive(s);
   }
 

@@ -11,8 +11,8 @@ void main() {
     store = await Store.open();
     final now = DateTime.now();
     final w = Workout(name: 'Push A', exercises: [Exercise(name: 'Bankdrücken')]);
-    // Two trainings this month on different days (day 1 is always in the month, today too).
-    for (final d in {DateTime(now.year, now.month, 1, 9), now}) {
+    // Two trainings this month on different days: the 1st and today, or the 2nd when today is the 1st.
+    for (final d in [DateTime(now.year, now.month, 1, 9), now.day == 1 ? DateTime(now.year, now.month, 2, 9) : now]) {
       await store.finishSession(Session(workoutId: w.id, workoutName: 'Push A', date: d, exercises: [
         ExerciseLog(name: 'Bankdrücken', weight: 60, targetReps: 5, reps: [5, 5, 5]),
       ]));
@@ -25,10 +25,18 @@ void main() {
     expect(find.text('Push A'), findsNWidgets(2));
     expect(find.textContaining('2 Trainings an 2 Tagen im'), findsOneWidget);
 
-    if (now.day != 1) {
-      await tester.tap(find.text('1').first);
-      await tester.pump();
-      expect(find.text('Push A'), findsOneWidget);
+    await tester.tap(find.text('1').first);
+    await tester.pump();
+    expect(find.text('Push A'), findsOneWidget);
+  });
+
+  // Only a time zone with daylight saving can fail here; the checks on GitHub run in Europe/Berlin for it.
+  test('the day after is yesterday all year, also when the clocks change', () {
+    for (var i = 0; i < 366; i++) {
+      final day = DateTime(2027, 1, 1 + i, 18);
+      expect(ago(day, DateTime(2027, 1, 1 + i, 23)), 'heute', reason: '$day');
+      expect(ago(day, DateTime(2027, 1, 2 + i, 9)), 'gestern', reason: '$day');
+      expect(ago(day, DateTime(2027, 1, 8 + i, 9)), 'vor 7 Tagen', reason: '$day');
     }
   });
 

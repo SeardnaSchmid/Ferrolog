@@ -2190,7 +2190,9 @@ class Store extends ChangeNotifier {
   /// Stores the session and adjusts next time's weights: every exercise where all sets hit the
   /// target gets `increment` added; after `failsToDeload` misses in a row it drops by `decrement`.
   /// Exercises skipped entirely stay as they are. The plan before is kept on the session, see [Session.planBefore].
+  /// A training in the history already is left alone: finished twice, it would count twice.
   Future<void> finishSession(Session s, {DateTime? at}) async {
+    if (sessions.any((x) => x.id == s.id)) return;
     s.finishedAt = at ?? DateTime.now();
     s.restStartedAt = s.restPausedAt = s.restSeconds = null; // only for the running training
     s.pulseRest = null;
